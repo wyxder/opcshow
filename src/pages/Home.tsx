@@ -50,6 +50,39 @@ const colorMap: Record<string, string> = {
 
 const hobbyIcons = [Utensils, Bike, Coffee, Camera, Film, BookOpen]
 
+/** 兴趣爱好卡片：优先真实照片，加载失败回退到彩色图标块，绝不出现破图 */
+function HobbyCard({ hobby, index }: { hobby: (typeof hobbies)[number]; index: number }) {
+  const [failed, setFailed] = useState(false)
+  const Icon = hobbyIcons[index % hobbyIcons.length]
+  return (
+    <div
+      className="group relative overflow-hidden rounded-lg border-1.5 border-ink bg-cream text-center transition-transform hover:-translate-y-1 hover:rotate-0"
+      style={{ transform: `rotate(${hobby.rotate}deg)` }}
+    >
+      <div className="relative h-16 overflow-hidden rounded-t-md" style={{ background: `color-mix(in srgb, ${colorMap[hobby.color]} 50%, transparent)` }}>
+        {hobby.image && !failed ? (
+          <img
+            src={hobby.image}
+            alt={hobby.title}
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailed(true)}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <Icon size={22} />
+          </div>
+        )}
+      </div>
+      <div className="px-1 py-1.5">
+        <p className="text-[10.5px] font-semibold leading-tight">{hobby.title}</p>
+        <p className="font-hand text-[11.5px] leading-tight text-ink/45">{hobby.note}</p>
+      </div>
+    </div>
+  )
+}
+
 /* -------------------------------- typewriter ------------------------------- */
 /** 身份句随机切换的候选短语——每次从「不是当前这条」里随机挑一个，避免连着重复 */
 const heroRoles = [
@@ -1279,22 +1312,9 @@ function LifeTeaser() {
               <span className="font-hand text-[16px] text-ink/45">周末去哪儿</span>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2">
-              {hobbies.map((h, i) => {
-                const Icon = hobbyIcons[i % hobbyIcons.length]
-                return (
-                  <div
-                    key={h.title}
-                    className="group relative rounded-lg border-1.5 border-ink bg-cream p-2 text-center transition-transform hover:-translate-y-1 hover:rotate-0"
-                    style={{ transform: `rotate(${h.rotate}deg)` }}
-                  >
-                    <div className="flex h-12 items-center justify-center rounded-md" style={{ background: `color-mix(in srgb, ${colorMap[h.color]} 50%, transparent)` }}>
-                      <Icon size={18} />
-                    </div>
-                    <p className="mt-1.5 text-[10.5px] font-semibold leading-tight">{h.title}</p>
-                    <p className="font-hand text-[12px] leading-tight text-ink/45">{h.note}</p>
-                  </div>
-                )
-              })}
+              {hobbies.map((h, i) => (
+                <HobbyCard key={h.title} hobby={h} index={i} />
+              ))}
             </div>
           </div>
         </div>

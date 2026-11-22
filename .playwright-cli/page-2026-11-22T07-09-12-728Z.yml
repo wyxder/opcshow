@@ -1,0 +1,342 @@
+- generic [ref=e4]:
+  - link "跳到主内容" [ref=e5] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e6]:
+    - generic [ref=e8]:
+      - link "晓叶 · WYX.SPACE 标志 晓叶 WYX.SPACE / 2026" [ref=e9] [cursor=pointer]:
+        - /url: /
+        - img "晓叶 · WYX.SPACE 标志" [ref=e11]
+        - generic [ref=e12]:
+          - generic [ref=e13]: 晓叶
+          - generic [ref=e14]: WYX.SPACE / 2026
+      - navigation "主导航" [ref=e15]:
+        - link "01 首页" [ref=e17] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e18]: "01"
+          - text: 首页
+        - link "02 AI知识库" [ref=e20] [cursor=pointer]:
+          - /url: /learn
+          - generic [ref=e21]: "02"
+          - text: AI知识库
+        - link "03 生活" [ref=e26] [cursor=pointer]:
+          - /url: /life/moments
+          - generic [ref=e28]: "03"
+          - text: 生活
+        - link "04 我的" [ref=e33] [cursor=pointer]:
+          - /url: /me
+          - generic [ref=e34]: "04"
+          - text: 我的
+        - link "05 AI分身" [ref=e39] [cursor=pointer]:
+          - /url: /ai
+          - generic [ref=e40]: "05"
+          - text: AI分身
+      - generic [ref=e44]:
+        - generic [ref=e45]:
+          - button "搜索" [ref=e46] [cursor=pointer]:
+            - generic [ref=e51]: ⌘K
+          - button "切换主题，当前 纸感极简" [ref=e53] [cursor=pointer]
+        - link "后台管理" [ref=e68] [cursor=pointer]:
+          - /url: /admin
+        - button "交个朋友" [ref=e72] [cursor=pointer]
+  - main [ref=e74]:
+    - generic [ref=e75]:
+      - generic [ref=e76]:
+        - generic [ref=e77]:
+          - paragraph [ref=e78]: 04 / LIFE · LOVE LOG
+          - heading "等待相遇 · 一个人也很好" [level=1] [ref=e79]
+        - generic [ref=e81]:
+          - paragraph [ref=e82]: STILL WAITING
+          - paragraph [ref=e83]: 1,282天
+      - generic [ref=e87]:
+        - paragraph [ref=e88]: WAITING FOR THE ONE
+        - paragraph [ref=e89]: 总有一个人，正在穿过人海向我走来
+        - generic [ref=e90]:
+          - generic [ref=e91]:
+            - img "晓叶" [ref=e96]
+            - generic [ref=e97]: 晓叶
+          - generic [ref=e103]:
+            - img "待寻找" [ref=e108]
+            - generic [ref=e109]: 待寻找
+        - paragraph [ref=e110]: 这是我等待相遇的时间
+        - generic [ref=e111]:
+          - generic [ref=e112]:
+            - generic [ref=e113]: "1282"
+            - generic [ref=e115]: 天
+          - generic [ref=e119]:
+            - generic [ref=e120]: "15"
+            - generic [ref=e122]: 时
+          - generic [ref=e126]:
+            - generic [ref=e127]: "09"
+            - generic [ref=e129]: 分
+          - generic [ref=e133]:
+            - generic [ref=e134]: "11"
+            - generic [ref=e136]: 秒
+        - generic [ref=e137]:
+          - generic [ref=e138]: 一个人也要闪闪发光
+          - generic [ref=e141]: 对的人，值得慢慢等
+      - generic [ref=e144]:
+        - generic [ref=e146]:
+          - paragraph [ref=e147]: 1,282天
+          - paragraph [ref=e148]: 等待相遇
+        - generic [ref=e150]:
+          - paragraph [ref=e151]: ∞次
+          - paragraph [ref=e152]: 期待见面
+        - generic [ref=e154]:
+          - paragraph [ref=e155]: 11座城市
+          - paragraph [ref=e156]: 想去的地方
+        - generic [ref=e158]:
+          - paragraph [ref=e159]: 待定
+          - paragraph [ref=e160]: 未来的合影
+      - generic [ref=e161]:
+        - generic [ref=e162]:
+          - generic [ref=e163]:
+            - button "全部" [ref=e164] [cursor=pointer]
+            - button "起点" [ref=e165] [cursor=pointer]
+            - button "日常" [ref=e166] [cursor=pointer]
+            - button "旅行" [ref=e167] [cursor=pointer]
+            - button "惊喜" [ref=e168] [cursor=pointer]
+            - button "成长" [ref=e169] [cursor=pointer]
+          - generic [ref=e172]:
+            - article [ref=e178]:
+              - generic [ref=e179]:
+                - img "图书馆四楼，借走同一本《深度学习》" [ref=e180]
+                - generic [ref=e181]: 起点
+              - generic [ref=e182]:
+                - generic [ref=e183]:
+                  - generic [ref=e184]: 2023-05-20
+                  - generic [ref=e185]: 西安 · 未央
+                - heading "图书馆四楼，借走同一本《深度学习》" [level=3] [ref=e189]
+                - paragraph [ref=e190]: 她先伸手，我把书让了出去，然后要到了微信。那天西安 29 度，我在图书馆门口站了十分钟才敢发第一条消息。
+            - article [ref=e196]:
+              - generic [ref=e197]:
+                - img "第一次一起去吃重庆小面" [ref=e198]
+                - generic [ref=e199]: 日常
+              - generic [ref=e200]:
+                - generic [ref=e201]:
+                  - generic [ref=e202]: 2023-09-17
+                  - generic [ref=e203]: 西安 · 万州面馆
+                - heading "第一次一起去吃重庆小面" [level=3] [ref=e207]
+                - paragraph [ref=e208]: 她吃微辣，我吃特辣，然后她被辣到眼泪汪汪还硬说好吃。后来我才知道她其实不能吃辣。
+            - article [ref=e216]:
+              - generic [ref=e217]:
+                - img "异地第一年，寄了一箱「时间胶囊」" [ref=e218]
+                - generic [ref=e219]: 惊喜
+              - generic [ref=e220]:
+                - generic [ref=e221]:
+                  - generic [ref=e222]: 2024-02-14
+                  - generic [ref=e223]: 西安 ↔ 重庆
+                - heading "异地第一年，寄了一箱「时间胶囊」" [level=3] [ref=e227]
+                - paragraph [ref=e228]: 365 张纸条，每天抽一张。她抽到的第一张写着「今天可以要求我唱一首歌」。
+            - article [ref=e236]:
+              - generic [ref=e237]:
+                - img "成都 · 一起看了第一场演唱会" [ref=e238]
+                - generic [ref=e239]: 旅行
+              - generic [ref=e240]:
+                - generic [ref=e241]:
+                  - generic [ref=e242]: 2024-07-21
+                  - generic [ref=e243]: 成都 · 东安湖
+                - heading "成都 · 一起看了第一场演唱会" [level=3] [ref=e247]
+                - paragraph [ref=e248]: 她在副歌的时候哭了，我在旁边偷偷录像，回来剪成了一支 3 分钟的片子。
+            - article [ref=e258]:
+              - generic [ref=e259]:
+                - img "因为「谁该先挂电话」吵了一架" [ref=e260]
+                - generic [ref=e261]: 成长
+              - generic [ref=e262]:
+                - generic [ref=e263]:
+                  - generic [ref=e264]: 2024-11-03
+                  - generic [ref=e265]: 异地
+                - heading "因为「谁该先挂电话」吵了一架" [level=3] [ref=e269]
+                - paragraph [ref=e270]: 吵完她发来一条消息：「我们不吵隔夜架，你先睡，我明天继续喜欢你。」
+            - article [ref=e276]:
+              - generic [ref=e277]:
+                - img "重庆 · 带她回家吃外婆做的饭" [ref=e278]
+                - generic [ref=e279]: 旅行
+              - generic [ref=e280]:
+                - generic [ref=e281]:
+                  - generic [ref=e282]: 2025-05-01
+                  - generic [ref=e283]: 重庆 · 万州
+                - heading "重庆 · 带她回家吃外婆做的饭" [level=3] [ref=e287]
+                - paragraph [ref=e288]: 外婆塞给她一大袋腊肉，她一路抱回西安，说这是「通关文牒」。
+            - article [ref=e294]:
+              - generic [ref=e295]:
+                - img "读研开学，她把我的工位贴满便签" [ref=e296]
+                - generic [ref=e297]: 日常
+              - generic [ref=e298]:
+                - generic [ref=e299]:
+                  - generic [ref=e300]: 2025-09-10
+                  - generic [ref=e301]: 西安 · 陕科大
+                - heading "读研开学，她把我的工位贴满便签" [level=3] [ref=e305]
+                - paragraph [ref=e306]: 每张便签一句「代码写不出来就先吃饭」。现在还在我显示器下面贴着。
+            - article [ref=e314]:
+              - generic [ref=e315]:
+                - img "三周年，用作品集当礼物" [ref=e316]
+                - generic [ref=e317]: 惊喜
+              - generic [ref=e318]:
+                - generic [ref=e319]:
+                  - generic [ref=e320]: 2026-05-20
+                  - generic [ref=e321]: 西安
+                - heading "三周年，用作品集当礼物" [level=3] [ref=e325]
+                - paragraph [ref=e326]: 把这个网站做出来了。她说比花好，因为「这个能一直更新」。
+        - complementary [ref=e327]:
+          - generic [ref=e328]:
+            - paragraph [ref=e329]: TO BE CONTINUED
+            - paragraph [ref=e332]: 故事未完待续
+            - paragraph [ref=e333]: 空白的那一页，留给还没出现的人。
+            - paragraph [ref=e334]: 「在那个人到来之前，先把自己的生活过成喜欢的样子。」
+          - generic [ref=e335]:
+            - paragraph [ref=e336]: MY PROMISE
+            - heading "给未来的三个小约定" [level=3] [ref=e337]
+            - list [ref=e338]:
+              - listitem [ref=e339]: 好好吃饭，认真生活
+              - listitem [ref=e342]: 把日子过成想分享的样子
+              - listitem [ref=e345]: 相遇之前，先成为更好的自己
+          - generic [ref=e348]:
+            - generic [ref=e350]:
+              - img "待寻找" [ref=e351]
+              - generic [ref=e352]:
+                - paragraph [ref=e353]: 待寻找
+                - paragraph [ref=e354]: 那个还没出现的人 · 留白
+            - paragraph [ref=e355]: 「未来的某一天，这段留白会写上你的名字。」
+  - contentinfo [ref=e356]:
+    - generic [ref=e359]:
+      - generic [ref=e360]:
+        - generic [ref=e361]:
+          - generic [ref=e362]: OPEN TO INTERNSHIP
+          - generic [ref=e363]: ✦
+        - generic [ref=e364]:
+          - generic [ref=e365]: AI 全栈 / 智能体开发
+          - generic [ref=e366]: ✦
+        - generic [ref=e367]:
+          - generic [ref=e368]: AI大模型/多模态算法
+          - generic [ref=e369]: ✦
+        - generic [ref=e370]:
+          - generic [ref=e371]: 有梦你就来
+          - generic [ref=e372]: ✦
+        - generic [ref=e373]:
+          - generic [ref=e374]: LET'S BUILD !
+          - generic [ref=e375]: ✦
+      - generic [ref=e376]:
+        - generic [ref=e377]:
+          - generic [ref=e378]: OPEN TO INTERNSHIP
+          - generic [ref=e379]: ✦
+        - generic [ref=e380]:
+          - generic [ref=e381]: AI 全栈 / 智能体开发
+          - generic [ref=e382]: ✦
+        - generic [ref=e383]:
+          - generic [ref=e384]: AI大模型/多模态算法
+          - generic [ref=e385]: ✦
+        - generic [ref=e386]:
+          - generic [ref=e387]: 有梦你就来
+          - generic [ref=e388]: ✦
+        - generic [ref=e389]:
+          - generic [ref=e390]: LET'S BUILD !
+          - generic [ref=e391]: ✦
+    - generic [ref=e392]:
+      - generic [ref=e393]:
+        - generic [ref=e394]:
+          - paragraph [ref=e395]: LET'S BUILD SOMETHING
+          - link "一起做点有用的东西" [ref=e396] [cursor=pointer]:
+            - /url: mailto:wyxcode@qq.com
+          - generic [ref=e397]:
+            - button "点击复制Email：wyxcode@qq.com" [ref=e398] [cursor=pointer]: wyxcode@qq.com
+            - button "点击复制微信：wyx200265" [ref=e402] [cursor=pointer]: wyx200265
+        - generic [ref=e409]:
+          - generic [ref=e410]:
+            - paragraph [ref=e411]:
+              - generic [ref=e412]: "01"
+              - text: 首页
+            - list [ref=e413]:
+              - listitem [ref=e414]:
+                - link "今日概览" [ref=e415] [cursor=pointer]:
+                  - /url: /#top
+              - listitem [ref=e417]:
+                - link "精选项目" [ref=e418] [cursor=pointer]:
+                  - /url: /#projects
+              - listitem [ref=e420]:
+                - link "技能图谱" [ref=e421] [cursor=pointer]:
+                  - /url: /#skills
+              - listitem [ref=e423]:
+                - link "竞赛荣誉" [ref=e424] [cursor=pointer]:
+                  - /url: /#awards
+          - generic [ref=e426]:
+            - paragraph [ref=e427]:
+              - generic [ref=e428]: "02"
+              - text: AI知识库
+            - list [ref=e429]:
+              - listitem [ref=e430]:
+                - link "知识库" [ref=e431] [cursor=pointer]:
+                  - /url: /learn
+              - listitem [ref=e433]:
+                - link "百宝箱" [ref=e434] [cursor=pointer]:
+                  - /url: /work/toolbox
+              - listitem [ref=e436]:
+                - link "资源中心" [ref=e437] [cursor=pointer]:
+                  - /url: /work/files
+          - generic [ref=e439]:
+            - paragraph [ref=e440]:
+              - generic [ref=e441]: "03"
+              - text: 生活
+            - list [ref=e442]:
+              - listitem [ref=e443]:
+                - link "朋友圈" [ref=e444] [cursor=pointer]:
+                  - /url: /life/moments
+              - listitem [ref=e446]:
+                - link "旅拍相册" [ref=e447] [cursor=pointer]:
+                  - /url: /life/travel
+              - listitem [ref=e449]:
+                - link "恋爱记录" [ref=e450] [cursor=pointer]:
+                  - /url: /life/love
+              - listitem [ref=e452]:
+                - link "音乐盒" [ref=e453] [cursor=pointer]:
+                  - /url: /life/music
+          - generic [ref=e455]:
+            - paragraph [ref=e456]:
+              - generic [ref=e457]: "04"
+              - text: 我的
+            - list [ref=e458]:
+              - listitem [ref=e459]:
+                - link "自媒体矩阵" [ref=e460] [cursor=pointer]:
+                  - /url: /me/media
+              - listitem [ref=e462]:
+                - link "留言弹幕墙" [ref=e463] [cursor=pointer]:
+                  - /url: /me/guestbook
+              - listitem [ref=e465]:
+                - link "友链" [ref=e466] [cursor=pointer]:
+                  - /url: /me/friends
+          - generic [ref=e468]:
+            - paragraph [ref=e469]:
+              - generic [ref=e470]: "05"
+              - text: AI分身
+            - list [ref=e471]:
+              - listitem [ref=e472]:
+                - link "声音克隆" [ref=e473] [cursor=pointer]:
+                  - /url: /ai?tab=voice
+              - listitem [ref=e475]:
+                - link "形象复刻" [ref=e476] [cursor=pointer]:
+                  - /url: /ai?tab=avatar
+              - listitem [ref=e478]:
+                - link "数字人对话" [ref=e479] [cursor=pointer]:
+                  - /url: /ai?tab=chat
+        - generic [ref=e481]:
+          - generic [ref=e482]:
+            - img "微信二维码" [ref=e484]
+            - paragraph [ref=e485]: 微信
+            - paragraph [ref=e486]: 扫码加我 · 备注来意
+          - generic [ref=e487]:
+            - img "QQ群二维码" [ref=e489]
+            - paragraph [ref=e490]: QQ群
+            - paragraph [ref=e491]: AI / Agent 交流群
+      - generic [ref=e492]:
+        - generic [ref=e493]: © 2026 晓叶 · 用 React 手搓，AI 只负责打下手
+        - generic [ref=e494]:
+          - generic [ref=e495]: BUILD 2026.10.29
+          - link "sitemap" [ref=e496] [cursor=pointer]:
+            - /url: /sitemap.xml
+          - link "RSS" [ref=e497] [cursor=pointer]:
+            - /url: /rss.xml
+          - link "后台" [ref=e498] [cursor=pointer]:
+            - /url: /admin
+  - button "晓叶的 AI 分身头像 问问 AI 分身":
+    - generic:
+      - img "晓叶的 AI 分身头像"
+    - generic: 问问 AI 分身

@@ -258,10 +258,10 @@ export const research = [
 ]
 
 export const hobbies = [
-  { title: '逛菜市场', note: '找当季的菜', emoji: '🥬', color: 'lime', rotate: -3 },
-  { title: '城市骑行', note: '西安 42km 环线', emoji: '🚲', color: 'sky', rotate: 2 },
-  { title: '手冲咖啡', note: '浅烘 · V60', emoji: '☕', color: 'sand', rotate: -1 },
-  { title: '拍延时', note: '大雁塔的黄昏', emoji: '📷', color: 'coral', rotate: 3 },
-  { title: '胶片相机', note: 'Contax T2', emoji: '🎞️', color: 'rose', rotate: -2 },
-  { title: '看论文', note: '每天早上 30 min', emoji: '📄', color: 'cream', rotate: 1 },
+  { title: '逛菜市场', note: '找当季的菜', emoji: '🥬', color: 'lime', rotate: -3, image: '/images/hobbies/market.webp' },
+  { title: '城市骑行', note: '西安 42km 环线', emoji: '🚲', color: 'sky', rotate: 2, image: '/images/hobbies/cycling.webp' },
+  { title: '手冲咖啡', note: '浅烘 · V60', emoji: '☕', color: 'sand', rotate: -1, image: '/images/hobbies/coffee.webp' },
+  { title: '拍延时', note: '大雁塔的黄昏', emoji: '📷', color: 'coral', rotate: 3, image: '/images/hobbies/timelapse.webp' },
+  { title: '胶片相机', note: 'Contax T2', emoji: '🎞️', color: 'rose', rotate: -2, image: '/images/hobbies/camera.webp' },
+  { title: '看论文', note: '每天早上 30 min', emoji: '📄', color: 'cream', rotate: 1, image: '/images/hobbies/paper.webp' },
 ]

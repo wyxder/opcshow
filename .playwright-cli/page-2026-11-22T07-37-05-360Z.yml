@@ -1,0 +1,1103 @@
+- generic [ref=e4]:
+  - link "跳到主内容" [ref=e5] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e6]:
+    - generic [ref=e8]:
+      - link "晓叶 · WYX.SPACE 标志 晓叶 WYX.SPACE / 2026" [ref=e9] [cursor=pointer]:
+        - /url: /
+        - img "晓叶 · WYX.SPACE 标志" [ref=e11]
+        - generic [ref=e12]:
+          - generic [ref=e13]: 晓叶
+          - generic [ref=e14]: WYX.SPACE / 2026
+      - navigation "主导航" [ref=e15]:
+        - link "01 首页" [ref=e17] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e19]: "01"
+          - text: 首页
+        - link "02 AI知识库" [ref=e21] [cursor=pointer]:
+          - /url: /learn
+          - generic [ref=e22]: "02"
+          - text: AI知识库
+        - link "03 AI分身" [ref=e27] [cursor=pointer]:
+          - /url: /ai
+          - generic [ref=e28]: "03"
+          - text: AI分身
+        - link "04 生活" [ref=e33] [cursor=pointer]:
+          - /url: /life/moments
+          - generic [ref=e34]: "04"
+          - text: 生活
+        - link "05 我的" [ref=e39] [cursor=pointer]:
+          - /url: /me
+          - generic [ref=e40]: "05"
+          - text: 我的
+      - generic [ref=e44]:
+        - generic [ref=e45]:
+          - button "搜索" [ref=e46] [cursor=pointer]:
+            - generic [ref=e51]: ⌘K
+          - button "切换主题，当前 纸感极简" [ref=e53] [cursor=pointer]
+        - link "后台管理" [ref=e68] [cursor=pointer]:
+          - /url: /admin
+        - button "交个朋友" [ref=e72] [cursor=pointer]
+  - main [ref=e74]:
+    - generic [ref=e75]:
+      - generic [ref=e76]:
+        - generic: PORTFOLIO / 2026 — 01
+        - generic [ref=e77]:
+          - generic [ref=e78]:
+            - generic [ref=e79]: 正在寻找 AI 应用与智能体开发实习 · 可实习 6 个月+
+            - heading "HELLO 你好，我是 晓叶" [level=1] [ref=e86]:
+              - generic [ref=e87]:
+                - generic [ref=e88]: HELLO
+                - generic [ref=e90]: 你好，我是
+              - generic [ref=e91]:
+                - generic [ref=e92]: 晓叶
+                - generic [aria-hidden] [ref=e93]: 👋
+            - generic [ref=e94]:
+              - paragraph [ref=e95]:
+                - text: 我是一名
+                - generic "AI 应用与智能体开发者，RAG 工程化实践者，把 Agent 做成产品的人，多模态 AI 方向研究生，AI 商业产品创造者" [ref=e96]:
+                  - generic [aria-hidden] [ref=e97]: AI 应用与智能体开发者
+              - paragraph [ref=e99]: 陕西科技大学多模态 AI 方向硕士在读，CCF-A 学生一作在投，7 款 AI 商业产品上线者，2.3w 粉 AI 自媒体博主。信奉「把 Agent 做成产品，把产品做成事业」。
+            - generic [ref=e100]:
+              - generic [ref=e101]:
+                - link "看看我的项目" [ref=e102] [cursor=pointer]:
+                  - /url: "#projects"
+                - button "联系我" [ref=e108] [cursor=pointer]
+              - generic [ref=e112]:
+                - generic [ref=e113]: 西安 · 可远程 / 出差
+                - generic [ref=e118]: 6 个月+ · 5 天/周 · 随时到岗
+                - generic [ref=e119]:
+                  - link "简历原件" [ref=e120] [cursor=pointer]:
+                    - /url: /work/files
+                  - link "留句话" [ref=e121] [cursor=pointer]:
+                    - /url: /me/guestbook
+          - generic [ref=e122]:
+            - generic [ref=e124]:
+              - generic [ref=e125]:
+                - term [ref=e126]: 竞赛 & 奖项
+                - definition [ref=e127]:
+                  - generic [ref=e128]: 16+
+                  - generic [ref=e129]: 竞赛 & 奖项
+              - generic [ref=e130]:
+                - term [ref=e131]: 线下黑客松
+                - definition [ref=e132]:
+                  - generic [ref=e133]: "7"
+                  - generic [ref=e134]: 线下黑客松
+              - generic [ref=e135]:
+                - term [ref=e136]: 开源项目
+                - definition [ref=e137]:
+                  - generic [ref=e138]: 20+
+                  - generic [ref=e139]: 开源项目
+              - generic [ref=e140]:
+                - term [ref=e141]: AI 商业产品
+                - definition [ref=e142]:
+                  - generic [ref=e143]: "7"
+                  - generic [ref=e144]: AI 商业产品
+            - generic [ref=e146]:
+              - generic [ref=e147]:
+                - generic [ref=e148]: QUICK LOOK / 2026
+                - generic [ref=e149]: OPEN TO WORK
+              - generic [ref=e152]:
+                - paragraph [ref=e153]: FOCUS / NOW
+                - list [ref=e154]:
+                  - listitem [ref=e155]:
+                    - generic [ref=e156]: "01"
+                    - generic [ref=e158]:
+                      - generic [ref=e159]: RSI 自进化评测中台
+                      - generic [ref=e160]: 影子回归 · 验收写回
+                  - listitem [ref=e161]:
+                    - generic [ref=e162]: "02"
+                    - generic [ref=e164]:
+                      - generic [ref=e165]: KAMER 微表情识别
+                      - generic [ref=e166]: ICCV 2027 在投
+                  - listitem [ref=e167]:
+                    - generic [ref=e168]: "03"
+                    - generic [ref=e170]:
+                      - generic [ref=e171]: 2026 实习
+                      - generic [ref=e172]: AI 全栈 / 智能体开发
+        - generic [ref=e173]:
+          - generic [ref=e174]:
+            - text: SCROLL
+            - generic [ref=e178]: 继续往下看项目与经历
+          - generic [ref=e179]: WYX.SPACE / 2026
+          - generic [ref=e180]: 01 — HELLO
+      - generic [ref=e183]:
+        - generic [ref=e184]:
+          - generic [ref=e185]:
+            - generic [ref=e186]:
+              - text: 2026 上海星火计划 OPC 超级个体
+              - generic [ref=e190]: 国赛一等奖
+            - generic [ref=e191]: ✦
+          - generic [ref=e192]:
+            - generic [ref=e193]:
+              - text: 2026 高校 AI 黑客松 · 西安交通大学站
+              - generic [ref=e197]: 第一名
+            - generic [ref=e198]: ✦
+          - generic [ref=e199]:
+            - generic [ref=e200]:
+              - text: 2026 长沙 CSDN Agent 创新大赛
+              - generic [ref=e204]: 决赛第二名
+            - generic [ref=e205]: ✦
+          - generic [ref=e206]:
+            - generic [ref=e207]:
+              - text: 第十届高校计算机大赛 AIGC 创新
+              - generic [ref=e211]: 国赛二等奖
+            - generic [ref=e212]: ✦
+          - generic [ref=e213]:
+            - generic [ref=e214]:
+              - text: 第九届「远见者」杯创新就业大赛
+              - generic [ref=e218]: 国赛二等奖
+            - generic [ref=e219]: ✦
+          - generic [ref=e220]:
+            - generic [ref=e221]:
+              - text: 第十五届蓝桥杯 人工智能设计+
+              - generic [ref=e225]: 国赛二等奖
+            - generic [ref=e226]: ✦
+          - generic [ref=e227]:
+            - generic [ref=e228]:
+              - text: 第十二届数字媒体科技创意竞赛
+              - generic [ref=e232]: 省赛一等奖
+            - generic [ref=e233]: ✦
+          - generic [ref=e234]:
+            - generic [ref=e235]:
+              - text: 第八届传智杯 AI 大模型创新应用赛
+              - generic [ref=e239]: 一等奖
+            - generic [ref=e240]: ✦
+        - generic [ref=e241]:
+          - generic [ref=e242]:
+            - generic [ref=e243]:
+              - text: 2026 上海星火计划 OPC 超级个体
+              - generic [ref=e247]: 国赛一等奖
+            - generic [ref=e248]: ✦
+          - generic [ref=e249]:
+            - generic [ref=e250]:
+              - text: 2026 高校 AI 黑客松 · 西安交通大学站
+              - generic [ref=e254]: 第一名
+            - generic [ref=e255]: ✦
+          - generic [ref=e256]:
+            - generic [ref=e257]:
+              - text: 2026 长沙 CSDN Agent 创新大赛
+              - generic [ref=e261]: 决赛第二名
+            - generic [ref=e262]: ✦
+          - generic [ref=e263]:
+            - generic [ref=e264]:
+              - text: 第十届高校计算机大赛 AIGC 创新
+              - generic [ref=e268]: 国赛二等奖
+            - generic [ref=e269]: ✦
+          - generic [ref=e270]:
+            - generic [ref=e271]:
+              - text: 第九届「远见者」杯创新就业大赛
+              - generic [ref=e275]: 国赛二等奖
+            - generic [ref=e276]: ✦
+          - generic [ref=e277]:
+            - generic [ref=e278]:
+              - text: 第十五届蓝桥杯 人工智能设计+
+              - generic [ref=e282]: 国赛二等奖
+            - generic [ref=e283]: ✦
+          - generic [ref=e284]:
+            - generic [ref=e285]:
+              - text: 第十二届数字媒体科技创意竞赛
+              - generic [ref=e289]: 省赛一等奖
+            - generic [ref=e290]: ✦
+          - generic [ref=e291]:
+            - generic [ref=e292]:
+              - text: 第八届传智杯 AI 大模型创新应用赛
+              - generic [ref=e296]: 一等奖
+            - generic [ref=e297]: ✦
+      - generic [ref=e298]:
+        - generic [ref=e299]:
+          - generic [ref=e300]:
+            - generic [ref=e301]:
+              - generic [ref=e302]:
+                - generic [ref=e303]: "01"
+                - heading "技能图谱" [level=2] [ref=e304]
+                - generic [ref=e305]: MODULES
+              - paragraph [ref=e306]: 不是罗列关键词，是每个方向都有一两个能拿出来的结果。
+            - generic [ref=e307]: 点击模块展开，查看我实际在用的能力 →
+          - generic [ref=e308]:
+            - generic [ref=e309]:
+              - paragraph [ref=e310]: 一套从模型原理到交付上线的完整回路。
+              - generic [ref=e311]:
+                - generic [ref=e312]: Python
+                - generic [ref=e313]: Java
+                - generic [ref=e314]: TypeScript
+                - generic [ref=e315]: Vue 3
+                - generic [ref=e316]: React
+                - generic [ref=e317]: Next.js
+                - generic [ref=e318]: FastAPI
+                - generic [ref=e319]: Spring Boot
+                - generic [ref=e320]: LangChain4j
+                - generic [ref=e321]: LangGraph
+                - generic [ref=e322]: CrewAI
+                - generic [ref=e323]: Redis
+                - generic [ref=e324]: PostgreSQL
+                - generic [ref=e325]: SQLite
+                - generic [ref=e326]: Docker
+                - generic [ref=e327]: Three.js
+                - generic [ref=e328]: uniapp
+                - generic [ref=e329]: MCP
+                - generic [ref=e330]: RAGAS
+                - generic [ref=e331]: Langfuse
+                - generic [ref=e332]: Vercel
+                - generic [ref=e333]: Coze
+                - generic [ref=e334]: DashScope
+                - generic [ref=e335]: Seedance
+              - paragraph [ref=e336]: 持续迭代中 · last update 2026.10
+              - generic [ref=e338]:
+                - generic [ref=e339]:
+                  - generic [ref=e340]: FOCUS / NOW
+                  - generic [ref=e341]: 03 ITEMS
+                - generic [ref=e342]:
+                  - generic [ref=e343]: "01"
+                  - generic [ref=e344]: RSI 自进化评测中台
+                  - generic [ref=e345]: 影子回归 · 验收写回
+                - generic [ref=e346]:
+                  - generic [ref=e347]: "02"
+                  - generic [ref=e348]: KAMER 微表情识别
+                  - generic [ref=e349]: ICCV 2027 在投
+                - generic [ref=e350]:
+                  - generic [ref=e351]: "03"
+                  - generic [ref=e352]: 2026 实习
+                  - generic [ref=e353]: AI 全栈 / 智能体开发
+            - generic [ref=e354]:
+              - button "01 RAG 技术 切片 · 双路召回 · 重排" [ref=e356] [cursor=pointer]:
+                - generic [ref=e357]: "01"
+                - generic [ref=e358]:
+                  - generic [ref=e359]: RAG 技术
+                  - generic [ref=e360]: 切片 · 双路召回 · 重排
+                - generic "熟练度 92%" [ref=e361]
+              - button "02 Agent 开发 ReAct · MCP · Multi-Agent" [ref=e366] [cursor=pointer]:
+                - generic [ref=e367]: "02"
+                - generic [ref=e368]:
+                  - generic [ref=e369]: Agent 开发
+                  - generic [ref=e370]: ReAct · MCP · Multi-Agent
+                - generic "熟练度 94%" [ref=e371]
+              - button "03 全栈开发 React · Vue · Java" [ref=e376] [cursor=pointer]:
+                - generic [ref=e377]: "03"
+                - generic [ref=e378]:
+                  - generic [ref=e379]: 全栈开发
+                  - generic [ref=e380]: React · Vue · Java
+                - generic "熟练度 88%" [ref=e381]
+              - button "04 评测迭代 指标体系 · Badcase · A/B 盲测" [ref=e386] [cursor=pointer]:
+                - generic [ref=e387]: "04"
+                - generic [ref=e388]:
+                  - generic [ref=e389]: 评测迭代
+                  - generic [ref=e390]: 指标体系 · Badcase · A/B 盲测
+                - generic "熟练度 86%" [ref=e391]
+              - button "05 大模型原理 Transformer · MoE · GRPO" [ref=e396] [cursor=pointer]:
+                - generic [ref=e397]: "05"
+                - generic [ref=e398]:
+                  - generic [ref=e399]: 大模型原理
+                  - generic [ref=e400]: Transformer · MoE · GRPO
+                - generic "熟练度 82%" [ref=e401]
+              - button "06 AI 编程 Codex · WorkBuddy · Vibe Coding" [ref=e406] [cursor=pointer]:
+                - generic [ref=e407]: "06"
+                - generic [ref=e408]:
+                  - generic [ref=e409]: AI 编程
+                  - generic [ref=e410]: Codex · WorkBuddy · Vibe Coding
+                - generic "熟练度 96%" [ref=e411]
+              - paragraph [ref=e415]:
+                - text: 每一条结果都能在下面的项目、简历或论文里找到出处
+                - link "看结果落在哪" [ref=e416] [cursor=pointer]:
+                  - /url: "#projects"
+        - generic [ref=e421]:
+          - generic [ref=e422]:
+            - generic [ref=e423]:
+              - generic [ref=e424]: "02"
+              - generic [ref=e425]:
+                - heading "精选项目" [level=2] [ref=e426]
+                - paragraph [ref=e427]: FEATURED PROJECTS / BUILD LOG
+            - generic [ref=e428]:
+              - button "上一个项目" [ref=e429] [cursor=pointer]
+              - generic [ref=e432]: 02 / 07
+              - button "下一个项目" [ref=e433] [cursor=pointer]
+          - group "精选项目，可用左右方向键切换" [ref=e436]:
+            - generic [ref=e437]:
+              - generic [ref=e441]:
+                - generic [ref=e442]:
+                  - generic [ref=e443]: 01 / 07 · AI 全栈开发
+                  - generic [ref=e444]: 上海星火 OPC 决赛第一名 · 最佳商业价值奖
+                - generic [ref=e449]:
+                  - generic [ref=e461]: COVER / AI 全栈
+                  - generic [ref=e462]:
+                    - generic [ref=e463]: COMMERCE STUDIO
+                    - generic [ref=e464]: 2026.05 — 至今
+                - heading [level=3] [ref=e466]: 跨境电商 AIGC 带货视频创作平台
+                - paragraph [ref=e467]: 一款跨境电商带货视频 AI 生成工具，跑通「商品 URL 卖点提取 → 数字人口播 → AI 带货视频生成 → 云端剪辑 → 多平台分发」的闭环。
+                - generic [ref=e468]:
+                  - generic [ref=e469]:
+                    - paragraph [ref=e470]: 2 天 → 3 分钟
+                    - paragraph [ref=e472]: 制作周期
+                  - generic [ref=e473]:
+                    - paragraph [ref=e474]: ≈ 2 元
+                    - paragraph [ref=e476]: 单条成本
+                  - generic [ref=e477]:
+                    - paragraph [ref=e478]: 1.2w
+                    - paragraph [ref=e480]: 上线收益
+                - generic [ref=e481]:
+                  - generic [ref=e482]: 商业化落地
+                  - generic [ref=e483]: 视频生成
+                  - generic [ref=e484]: 订阅制
+                - generic [ref=e485]:
+                  - generic [ref=e486]: 2026.05 — 至今
+                  - generic [ref=e487]: ONLINE · AI 全栈
+              - generic [ref=e494]:
+                - generic [ref=e495]:
+                  - generic [ref=e496]: 02 / 07 · AI 应用开发
+                  - generic [ref=e497]: 字节跳动 AI 工程训练营 · 试点商家接待量下降 45%
+                - generic [ref=e502]:
+                  - generic [ref=e512]: COVER / Agent 开发
+                  - generic [ref=e513]:
+                    - generic [ref=e514]: RAG SERVICE DESK
+                    - generic [ref=e515]: 2025.06 — 2025.09
+                - heading "抖音电商 RAG 企业客服与智慧运营系统" [level=3] [ref=e517]
+                - paragraph [ref=e518]: 面向 B 端的生产级智能客服产品，集成多模态 AI、多智能体意图识别与 RAG 知识库问答，解决商家人工客服成本高、知识分散的痛点。
+                - generic [ref=e519]:
+                  - generic [ref=e520]:
+                    - paragraph [ref=e521]: "0.93"
+                    - paragraph [ref=e523]: Recall@5
+                  - generic [ref=e524]:
+                    - paragraph [ref=e525]: 60s → 3s
+                    - paragraph [ref=e527]: 响应时间
+                  - generic [ref=e528]:
+                    - paragraph [ref=e529]: ↓ 45%
+                    - paragraph [ref=e531]: 接待量
+                - generic [ref=e532]:
+                  - generic [ref=e533]: RAG
+                  - generic [ref=e534]: 多智能体
+                  - generic [ref=e535]: 生产级
+                - generic [ref=e536]:
+                  - generic [ref=e537]: 2025.06 — 2025.09
+                  - generic [ref=e538]: ONLINE · Agent 开发
+              - generic [ref=e545]:
+                - generic [ref=e546]:
+                  - generic [ref=e547]: 03 / 07 · Agent 开发
+                  - generic [ref=e548]: 长沙 CSDN Agent 创新大赛决赛第二名
+                - generic [ref=e553]:
+                  - generic [ref=e569]: COVER / Agent 开发
+                  - generic [ref=e570]:
+                    - generic [ref=e571]: EVAL & RSI LAB
+                    - generic [ref=e572]: 2026.08 — 至今
+                - heading [level=3] [ref=e574]: Agent 与 RSI 自进化评测中台
+                - paragraph [ref=e575]: 面向 RAG、AI Agent、多轮对话的评测工作台，把「数据 → 场景指标 → Judge 模型 → 自动执行 → 人工复核 → 报告」串成一条流水线。
+                - generic [ref=e576]:
+                  - generic [ref=e577]:
+                    - paragraph [ref=e578]: "22"
+                    - paragraph [ref=e580]: 内置指标
+                  - generic [ref=e581]:
+                    - paragraph [ref=e582]: "16"
+                    - paragraph [ref=e584]: REST 接口
+                  - generic [ref=e585]:
+                    - paragraph [ref=e586]: "42"
+                    - paragraph [ref=e588]: 用例覆盖
+                - generic [ref=e589]:
+                  - generic [ref=e590]: 评测
+                  - generic [ref=e591]: RSI
+                  - generic [ref=e592]: 可审计
+                - generic [ref=e593]:
+                  - generic [ref=e594]: 2026.08 — 至今
+                  - generic [ref=e595]: ONLINE · Agent 开发
+        - generic [ref=e599]:
+          - generic [ref=e600]:
+            - generic [ref=e601]:
+              - generic [ref=e602]:
+                - generic [ref=e603]: "03"
+                - heading "竞赛荣誉" [level=2] [ref=e604]
+                - generic [ref=e605]: AWARDS
+              - paragraph [ref=e606]: 2026 年跑了 7 场黑客松，6 次进决赛。奖项放在这里，作品在上面。
+            - button "全部 16 项" [ref=e607] [cursor=pointer]
+          - generic [ref=e611]:
+            - generic [ref=e612]:
+              - tablist "奖项筛选" [ref=e613]:
+                - tab "全部" [selected] [ref=e614] [cursor=pointer]
+                - tab "国赛" [ref=e615] [cursor=pointer]
+                - tab "省赛" [ref=e616] [cursor=pointer]
+                - tab "黑客松" [ref=e617] [cursor=pointer]
+                - tab "决赛" [ref=e618] [cursor=pointer]
+                - tab "实践" [ref=e619] [cursor=pointer]
+              - generic [ref=e620]:
+                - generic [ref=e621]:
+                  - generic [ref=e622]: "2026"
+                  - generic [ref=e623]:
+                    - generic [ref=e624]: 2026 上海星火计划 OPC 超级个体
+                    - generic [ref=e625]: 国赛一等奖
+                  - generic [ref=e626]: 国赛
+                - generic [ref=e630]:
+                  - generic [ref=e631]: "2026"
+                  - generic [ref=e632]:
+                    - generic [ref=e633]: 2026 高校 AI 黑客松 · 西安交通大学站
+                    - generic [ref=e634]: 第一名
+                  - generic [ref=e635]: 黑客松
+                - generic [ref=e639]:
+                  - generic [ref=e640]: "2026"
+                  - generic [ref=e641]:
+                    - generic [ref=e642]: 2026 长沙 CSDN Agent 创新大赛
+                    - generic [ref=e643]: 决赛第二名
+                  - generic [ref=e644]: 国赛
+                - generic [ref=e648]:
+                  - generic [ref=e649]: "2026"
+                  - generic [ref=e650]:
+                    - generic [ref=e651]: 第十届高校计算机大赛 AIGC 创新
+                    - generic [ref=e652]: 国赛二等奖
+                  - generic [ref=e653]: 国赛
+                - generic [ref=e657]:
+                  - generic [ref=e658]: "2026"
+                  - generic [ref=e659]:
+                    - generic [ref=e660]: 第九届「远见者」杯创新就业大赛
+                    - generic [ref=e661]: 国赛二等奖
+                  - generic [ref=e662]: 国赛
+                - generic [ref=e666]:
+                  - generic [ref=e667]: "2026"
+                  - generic [ref=e668]:
+                    - generic [ref=e669]: 第十五届蓝桥杯 人工智能设计+
+                    - generic [ref=e670]: 国赛二等奖
+                  - generic [ref=e671]: 国赛
+                - generic [ref=e675]:
+                  - generic [ref=e676]: "2025"
+                  - generic [ref=e677]:
+                    - generic [ref=e678]: 第十二届数字媒体科技创意竞赛
+                    - generic [ref=e679]: 省赛一等奖
+                  - generic [ref=e680]: 省赛
+            - generic [ref=e685]:
+              - generic [ref=e688]:
+                - paragraph [ref=e690]: ANNUAL RECORD · 2026
+                - generic [ref=e697]:
+                  - generic [ref=e698]:
+                    - generic [ref=e699]:
+                      - generic [ref=e700]: "0"
+                      - generic [ref=e701]: 场
+                    - paragraph [ref=e702]: 黑客松现场
+                  - generic [ref=e703]:
+                    - generic [ref=e704]:
+                      - generic [ref=e705]: "0"
+                      - generic [ref=e706]: 次
+                    - paragraph [ref=e707]: 进决赛
+                  - generic [ref=e708]:
+                    - generic [ref=e709]:
+                      - generic [ref=e710]: "0"
+                      - generic [ref=e711]: 次
+                    - paragraph [ref=e712]: 上台路演
+                  - generic [ref=e713]:
+                    - generic [ref=e714]:
+                      - generic [ref=e715]: "0"
+                      - generic [ref=e716]: 项
+                    - paragraph [ref=e717]: 奖项总数
+              - generic [ref=e718]:
+                - paragraph [ref=e722]: 黑客松不是比赛，是 48 小时的真实产品课。
+                - paragraph [ref=e723]: 6 场决赛、5 次上台路演、3 个评委追问：你的付费模型怎么走通？
+                - generic [ref=e724]: "2026"
+        - generic [ref=e725]:
+          - generic [ref=e726]:
+            - generic [ref=e727]:
+              - generic [ref=e728]:
+                - heading "现场瞬间" [level=2] [ref=e729]
+                - generic [ref=e730]: SNAP SHOTS
+              - paragraph [ref=e731]: 手机相册里没整理的那些：凌晨的实验室、决赛的展台、路过的落日。
+            - generic [ref=e732]:
+              - generic [ref=e733]: 朋友圈
+              - generic [ref=e737]: 旅拍
+              - link "进入生活频道 →" [ref=e740] [cursor=pointer]:
+                - /url: /life/moments
+          - generic [ref=e741]:
+            - group "比赛现场 · 第一排，向左连续滚动" [ref=e742]:
+              - generic [ref=e743]:
+                - generic [ref=e744]:
+                  - button "比赛现场：路演现场，把项目讲给评委听（点击查看大图）" [ref=e745] [cursor=pointer]:
+                    - img "路演现场，把项目讲给评委听" [ref=e747]
+                    - generic [ref=e748]:
+                      - paragraph [ref=e749]: 路演现场，把项目讲给评委听
+                      - paragraph [ref=e750]:
+                        - generic [ref=e754]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：决赛展台前的一张留影（点击查看大图）" [ref=e755] [cursor=pointer]:
+                    - img "决赛展台前的一张留影" [ref=e757]
+                    - generic [ref=e758]:
+                      - paragraph [ref=e759]: 决赛展台前的一张留影
+                      - paragraph [ref=e760]:
+                        - generic [ref=e764]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：最佳实践奖 · 团队合影（点击查看大图）" [ref=e765] [cursor=pointer]:
+                    - img "最佳实践奖 · 团队合影" [ref=e767]
+                    - generic [ref=e768]:
+                      - paragraph [ref=e769]: 最佳实践奖 · 团队合影
+                      - paragraph [ref=e770]:
+                        - generic [ref=e774]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：Demo Day 的蓝色大屏（点击查看大图）" [ref=e775] [cursor=pointer]:
+                    - img "Demo Day 的蓝色大屏" [ref=e777]
+                    - generic [ref=e778]:
+                      - paragraph [ref=e779]: Demo Day 的蓝色大屏
+                      - paragraph [ref=e780]:
+                        - generic [ref=e784]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：XI-HACK 2026，开物成器（点击查看大图）" [ref=e785] [cursor=pointer]:
+                    - img "XI-HACK 2026，开物成器" [ref=e787]
+                    - generic [ref=e788]:
+                      - paragraph [ref=e789]: XI-HACK 2026，开物成器
+                      - paragraph [ref=e790]:
+                        - generic [ref=e794]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：凌晨还在改最后一版 PPT（点击查看大图）" [ref=e795] [cursor=pointer]:
+                    - img "凌晨还在改最后一版 PPT" [ref=e797]
+                    - generic [ref=e798]:
+                      - paragraph [ref=e799]: 凌晨还在改最后一版 PPT
+                      - paragraph [ref=e800]:
+                        - generic [ref=e804]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：拿到参赛证的那一刻（点击查看大图）" [ref=e805] [cursor=pointer]:
+                    - img "拿到参赛证的那一刻" [ref=e807]
+                    - generic [ref=e808]:
+                      - paragraph [ref=e809]: 拿到参赛证的那一刻
+                      - paragraph [ref=e810]:
+                        - generic [ref=e814]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：和队友在展区合影（点击查看大图）" [ref=e815] [cursor=pointer]:
+                    - img "和队友在展区合影" [ref=e817]
+                    - generic [ref=e818]:
+                      - paragraph [ref=e819]: 和队友在展区合影
+                      - paragraph [ref=e820]:
+                        - generic [ref=e824]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：评审提问环节（点击查看大图）" [ref=e825] [cursor=pointer]:
+                    - img "评审提问环节" [ref=e827]
+                    - generic [ref=e828]:
+                      - paragraph [ref=e829]: 评审提问环节
+                      - paragraph [ref=e830]:
+                        - generic [ref=e834]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：路演候场（点击查看大图）" [ref=e835] [cursor=pointer]:
+                    - img "路演候场" [ref=e837]
+                    - generic [ref=e838]:
+                      - paragraph [ref=e839]: 路演候场
+                      - paragraph [ref=e840]:
+                        - generic [ref=e844]: 2026 · 黑客松与竞赛
+                - generic [ref=e845]:
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 路演现场，把项目讲给评委听
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 决赛展台前的一张留影
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 最佳实践奖 · 团队合影
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: Demo Day 的蓝色大屏
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: XI-HACK 2026，开物成器
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 凌晨还在改最后一版 PPT
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 拿到参赛证的那一刻
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 和队友在展区合影
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 评审提问环节
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 路演候场
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+            - group "比赛现场 · 第二排，向右连续滚动" [ref=e846]:
+              - generic [ref=e847]:
+                - generic [ref=e848]:
+                  - button "比赛现场：获奖公示墙（点击查看大图）" [ref=e849] [cursor=pointer]:
+                    - img "获奖公示墙" [ref=e851]
+                    - generic [ref=e852]:
+                      - paragraph [ref=e853]: 获奖公示墙
+                      - paragraph [ref=e854]:
+                        - generic [ref=e858]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：赛场外的合影（点击查看大图）" [ref=e859] [cursor=pointer]:
+                    - img "赛场外的合影" [ref=e861]
+                    - generic [ref=e862]:
+                      - paragraph [ref=e863]: 赛场外的合影
+                      - paragraph [ref=e864]:
+                        - generic [ref=e868]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：演示 specimen 的展台（点击查看大图）" [ref=e869] [cursor=pointer]:
+                    - img "演示 specimen 的展台" [ref=e871]
+                    - generic [ref=e872]:
+                      - paragraph [ref=e873]: 演示 specimen 的展台
+                      - paragraph [ref=e874]:
+                        - generic [ref=e878]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：拿到奖杯的瞬间（点击查看大图）" [ref=e879] [cursor=pointer]:
+                    - img "拿到奖杯的瞬间" [ref=e881]
+                    - generic [ref=e882]:
+                      - paragraph [ref=e883]: 拿到奖杯的瞬间
+                      - paragraph [ref=e884]:
+                        - generic [ref=e888]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：团队讨论方案（点击查看大图）" [ref=e889] [cursor=pointer]:
+                    - img "团队讨论方案" [ref=e891]
+                    - generic [ref=e892]:
+                      - paragraph [ref=e893]: 团队讨论方案
+                      - paragraph [ref=e894]:
+                        - generic [ref=e898]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：决赛现场的观众席（点击查看大图）" [ref=e899] [cursor=pointer]:
+                    - img "决赛现场的观众席" [ref=e901]
+                    - generic [ref=e902]:
+                      - paragraph [ref=e903]: 决赛现场的观众席
+                      - paragraph [ref=e904]:
+                        - generic [ref=e908]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：签到处打卡（点击查看大图）" [ref=e909] [cursor=pointer]:
+                    - img "签到处打卡" [ref=e911]
+                    - generic [ref=e912]:
+                      - paragraph [ref=e913]: 签到处打卡
+                      - paragraph [ref=e914]:
+                        - generic [ref=e918]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：赛场外的城市一角（点击查看大图）" [ref=e919] [cursor=pointer]:
+                    - img "赛场外的城市一角" [ref=e921]
+                    - generic [ref=e922]:
+                      - paragraph [ref=e923]: 赛场外的城市一角
+                      - paragraph [ref=e924]:
+                        - generic [ref=e928]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：和同频的人同框（点击查看大图）" [ref=e929] [cursor=pointer]:
+                    - img "和同频的人同框" [ref=e931]
+                    - generic [ref=e932]:
+                      - paragraph [ref=e933]: 和同频的人同框
+                      - paragraph [ref=e934]:
+                        - generic [ref=e938]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：颁奖典礼（点击查看大图）" [ref=e939] [cursor=pointer]:
+                    - img "颁奖典礼" [ref=e941]
+                    - generic [ref=e942]:
+                      - paragraph [ref=e943]: 颁奖典礼
+                      - paragraph [ref=e944]:
+                        - generic [ref=e948]: 2026 · 黑客松与竞赛
+                - generic [ref=e949]:
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 获奖公示墙
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 赛场外的合影
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 演示 specimen 的展台
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 拿到奖杯的瞬间
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 团队讨论方案
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 决赛现场的观众席
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 签到处打卡
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 赛场外的城市一角
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 和同频的人同框
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 颁奖典礼
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+            - group "比赛现场 · 第三排，向左连续滚动" [ref=e950]:
+              - generic [ref=e951]:
+                - generic [ref=e952]:
+                  - button "比赛现场：赛后复盘（点击查看大图）" [ref=e953] [cursor=pointer]:
+                    - img "赛后复盘" [ref=e955]
+                    - generic [ref=e956]:
+                      - paragraph [ref=e957]: 赛后复盘
+                      - paragraph [ref=e958]:
+                        - generic [ref=e962]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：展台前的完整留影（点击查看大图）" [ref=e963] [cursor=pointer]:
+                    - img "展台前的完整留影" [ref=e965]
+                    - generic [ref=e966]:
+                      - paragraph [ref=e967]: 展台前的完整留影
+                      - paragraph [ref=e968]:
+                        - generic [ref=e972]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：现场速记（点击查看大图）" [ref=e973] [cursor=pointer]:
+                    - img "现场速记" [ref=e975]
+                    - generic [ref=e976]:
+                      - paragraph [ref=e977]: 现场速记
+                      - paragraph [ref=e978]:
+                        - generic [ref=e982]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：黑客松的最后一个夜晚（点击查看大图）" [ref=e983] [cursor=pointer]:
+                    - img "黑客松的最后一个夜晚" [ref=e985]
+                    - generic [ref=e986]:
+                      - paragraph [ref=e987]: 黑客松的最后一个夜晚
+                      - paragraph [ref=e988]:
+                        - generic [ref=e992]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：拿到名次的朋友圈（点击查看大图）" [ref=e993] [cursor=pointer]:
+                    - img "拿到名次的朋友圈" [ref=e995]
+                    - generic [ref=e996]:
+                      - paragraph [ref=e997]: 拿到名次的朋友圈
+                      - paragraph [ref=e998]:
+                        - generic [ref=e1002]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：赛道展板的细节（点击查看大图）" [ref=e1003] [cursor=pointer]:
+                    - img "赛道展板的细节" [ref=e1005]
+                    - generic [ref=e1006]:
+                      - paragraph [ref=e1007]: 赛道展板的细节
+                      - paragraph [ref=e1008]:
+                        - generic [ref=e1012]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：赛场清晨（点击查看大图）" [ref=e1013] [cursor=pointer]:
+                    - img "赛场清晨" [ref=e1015]
+                    - generic [ref=e1016]:
+                      - paragraph [ref=e1017]: 赛场清晨
+                      - paragraph [ref=e1018]:
+                        - generic [ref=e1022]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：答辩现场（点击查看大图）" [ref=e1023] [cursor=pointer]:
+                    - img "答辩现场" [ref=e1025]
+                    - generic [ref=e1026]:
+                      - paragraph [ref=e1027]: 答辩现场
+                      - paragraph [ref=e1028]:
+                        - generic [ref=e1032]: 2026 · 黑客松与竞赛
+                  - button "比赛现场：收官合影（点击查看大图）" [ref=e1033] [cursor=pointer]:
+                    - img "收官合影" [ref=e1035]
+                    - generic [ref=e1036]:
+                      - paragraph [ref=e1037]: 收官合影
+                      - paragraph [ref=e1038]:
+                        - generic [ref=e1042]: 2026 · 黑客松与竞赛
+                - generic [ref=e1043]:
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 赛后复盘
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 展台前的完整留影
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 现场速记
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 黑客松的最后一个夜晚
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 拿到名次的朋友圈
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 赛道展板的细节
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 赛场清晨
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 答辩现场
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+                  - generic [aria-hidden]:
+                    - generic:
+                      - paragraph: 收官合影
+                      - paragraph:
+                        - generic: 2026 · 黑客松与竞赛
+        - generic [ref=e1044]:
+          - generic [ref=e1045]:
+            - generic [ref=e1046]:
+              - generic [ref=e1047]:
+                - generic [ref=e1048]: "04"
+                - heading "生活切片" [level=2] [ref=e1049]
+                - generic [ref=e1050]: OFF SCREEN
+              - paragraph [ref=e1051]: 工作之外的那部分，才让这个网站像个人。
+            - link "进入生活频道 →" [ref=e1052] [cursor=pointer]:
+              - /url: /life/moments
+          - generic [ref=e1053]:
+            - link "默认入口 朋友圈 项目的坑、比赛的现场、路上的风景。 去看看" [ref=e1055] [cursor=pointer]:
+              - /url: /life/moments
+              - generic [ref=e1057]: 默认入口
+              - heading "朋友圈" [level=3] [ref=e1062]
+              - paragraph [ref=e1063]: 项目的坑、比赛的现场、路上的风景。
+              - generic [ref=e1064]: 去看看
+            - link "11 座城市 旅拍相册 地图上钉了 11 个点，每个都有故事。 去看看" [ref=e1069] [cursor=pointer]:
+              - /url: /life/travel
+              - generic [ref=e1071]: 11 座城市
+              - heading "旅拍相册" [level=3] [ref=e1077]
+              - paragraph [ref=e1078]: 地图上钉了 11 个点，每个都有故事。
+              - generic [ref=e1079]: 去看看
+            - link "异地第 4 年 恋爱记录 1240 天，86 次见面，11 座城市。 去看看" [ref=e1084] [cursor=pointer]:
+              - /url: /life/love
+              - generic [ref=e1086]: 异地第 4 年
+              - heading "恋爱记录" [level=3] [ref=e1091]
+              - paragraph [ref=e1092]: 1240 天，86 次见面，11 座城市。
+              - generic [ref=e1093]: 去看看
+            - link "6 张歌单 音乐盒 写代码时在听什么，都在这。 去看看" [ref=e1098] [cursor=pointer]:
+              - /url: /life/music
+              - generic [ref=e1100]: 6 张歌单
+              - heading "音乐盒" [level=3] [ref=e1107]
+              - paragraph [ref=e1108]: 写代码时在听什么，都在这。
+              - generic [ref=e1109]: 去看看
+          - generic [ref=e1113]:
+            - generic [ref=e1115]:
+              - generic [ref=e1116]:
+                - heading "兴趣爱好" [level=3] [ref=e1117]
+                - generic [ref=e1118]: 周末去哪儿
+              - generic [ref=e1119]:
+                - generic [ref=e1120]:
+                  - img "逛菜市场" [ref=e1122]
+                  - generic [ref=e1123]:
+                    - paragraph [ref=e1124]: 逛菜市场
+                    - paragraph [ref=e1125]: 找当季的菜
+                - generic [ref=e1126]:
+                  - img "城市骑行" [ref=e1128]
+                  - generic [ref=e1129]:
+                    - paragraph [ref=e1130]: 城市骑行
+                    - paragraph [ref=e1131]: 西安 42km 环线
+                - generic [ref=e1132]:
+                  - img "手冲咖啡" [ref=e1134]
+                  - generic [ref=e1135]:
+                    - paragraph [ref=e1136]: 手冲咖啡
+                    - paragraph [ref=e1137]: 浅烘 · V60
+                - generic [ref=e1138]:
+                  - img "拍延时" [ref=e1140]
+                  - generic [ref=e1141]:
+                    - paragraph [ref=e1142]: 拍延时
+                    - paragraph [ref=e1143]: 大雁塔的黄昏
+                - generic [ref=e1144]:
+                  - img "胶片相机" [ref=e1146]
+                  - generic [ref=e1147]:
+                    - paragraph [ref=e1148]: 胶片相机
+                    - paragraph [ref=e1149]: Contax T2
+                - generic [ref=e1150]:
+                  - img "看论文" [ref=e1152]
+                  - generic [ref=e1153]:
+                    - paragraph [ref=e1154]: 看论文
+                    - paragraph [ref=e1155]: 每天早上 30 min
+            - generic [ref=e1157]:
+              - generic [ref=e1158]:
+                - heading "最近更新" [level=3] [ref=e1159]
+                - link "知识库" [ref=e1162] [cursor=pointer]:
+                  - /url: /learn
+              - generic [ref=e1165]:
+                - link "01 RAG 工程化：从切片到溯源的 7 个决策 2026-09-18 12 min · RAG 工程化" [ref=e1166] [cursor=pointer]:
+                  - /url: /learn/rag-engineering
+                  - generic [ref=e1167]: "01"
+                  - generic [ref=e1168]:
+                    - generic [ref=e1169]: RAG 工程化：从切片到溯源的 7 个决策
+                    - generic [ref=e1170]:
+                      - generic [ref=e1171]: 2026-09-18
+                      - generic [ref=e1173]: 12 min
+                      - generic [ref=e1174]: · RAG 工程化
+                - link "02 Agent 评测别玄学：22 个指标怎么选 2026-09-02 10 min · Agent 评测" [ref=e1178] [cursor=pointer]:
+                  - /url: /learn/agent-eval
+                  - generic [ref=e1179]: "02"
+                  - generic [ref=e1180]:
+                    - generic [ref=e1181]: Agent 评测别玄学：22 个指标怎么选
+                    - generic [ref=e1182]:
+                      - generic [ref=e1183]: 2026-09-02
+                      - generic [ref=e1185]: 10 min
+                      - generic [ref=e1186]: · Agent 评测
+                - link "03 Harness：给 Agent 装上方向盘 2026-08-21 9 min · Agent 评测" [ref=e1190] [cursor=pointer]:
+                  - /url: /learn/harness
+                  - generic [ref=e1191]: "03"
+                  - generic [ref=e1192]:
+                    - generic [ref=e1193]: Harness：给 Agent 装上方向盘
+                    - generic [ref=e1194]:
+                      - generic [ref=e1195]: 2026-08-21
+                      - generic [ref=e1197]: 9 min
+                      - generic [ref=e1198]: · Agent 评测
+                - link "04 RSI 自进化：让评测反向修改系统 2026-08-08 11 min · RAG 工程化" [ref=e1202] [cursor=pointer]:
+                  - /url: /learn/rsi-loop
+                  - generic [ref=e1203]: "04"
+                  - generic [ref=e1204]:
+                    - generic [ref=e1205]: RSI 自进化：让评测反向修改系统
+                    - generic [ref=e1206]:
+                      - generic [ref=e1207]: 2026-08-08
+                      - generic [ref=e1209]: 11 min
+                      - generic [ref=e1210]: · RAG 工程化
+        - generic [ref=e1214]:
+          - generic [ref=e1217]:
+            - generic [ref=e1218]:
+              - paragraph [ref=e1219]: NEXT STEP
+              - heading "把 Agent 做成产品， 把产品做成事业。" [level=2] [ref=e1220]: 把 Agent 做成产品，把产品做成事业。
+              - paragraph [ref=e1221]: 研二在读，可以 6 个月以上、每周 5 天，随时到岗。接受加班，也接受被质疑方案——只要最后东西能跑起来。
+            - generic [ref=e1222]:
+              - link "wyxcode@qq.com" [ref=e1223] [cursor=pointer]:
+                - /url: mailto:wyxcode@qq.com
+              - link "下载简历原件" [ref=e1231] [cursor=pointer]:
+                - /url: /work/files
+              - link "在弹幕墙留一句" [ref=e1238] [cursor=pointer]:
+                - /url: /me/guestbook
+          - generic [ref=e1244]:
+            - generic [ref=e1245]: WYX.SPACE
+            - generic [ref=e1247]: UPDATED 2026.10.29
+  - contentinfo [ref=e1248]:
+    - generic [ref=e1251]:
+      - generic [ref=e1252]:
+        - generic [ref=e1253]:
+          - generic [ref=e1254]: 探索AGI星辰大海
+          - generic [ref=e1255]: ✦
+        - generic [ref=e1256]:
+          - generic [ref=e1257]: AI 全栈 / 智能体开发
+          - generic [ref=e1258]: ✦
+        - generic [ref=e1259]:
+          - generic [ref=e1260]: AI大模型/多模态算法
+          - generic [ref=e1261]: ✦
+        - generic [ref=e1262]:
+          - generic [ref=e1263]: 一起来玩耍
+          - generic [ref=e1264]: ✦
+        - generic [ref=e1265]:
+          - generic [ref=e1266]: LET'S BUILD !
+          - generic [ref=e1267]: ✦
+      - generic [ref=e1268]:
+        - generic [ref=e1269]:
+          - generic [ref=e1270]: 探索AGI星辰大海
+          - generic [ref=e1271]: ✦
+        - generic [ref=e1272]:
+          - generic [ref=e1273]: AI 全栈 / 智能体开发
+          - generic [ref=e1274]: ✦
+        - generic [ref=e1275]:
+          - generic [ref=e1276]: AI大模型/多模态算法
+          - generic [ref=e1277]: ✦
+        - generic [ref=e1278]:
+          - generic [ref=e1279]: 一起来玩耍
+          - generic [ref=e1280]: ✦
+        - generic [ref=e1281]:
+          - generic [ref=e1282]: LET'S BUILD !
+          - generic [ref=e1283]: ✦
+    - generic [ref=e1284]:
+      - generic [ref=e1285]:
+        - generic [ref=e1286]:
+          - paragraph [ref=e1287]: LET'S BUILD SOMETHING
+          - link "一起做点有用的东西" [ref=e1288] [cursor=pointer]:
+            - /url: mailto:wyxcode@qq.com
+          - generic [ref=e1289]:
+            - button "点击复制Email：wyxcode@qq.com" [ref=e1290] [cursor=pointer]: wyxcode@qq.com
+            - button "点击复制微信：wyx200265" [ref=e1294] [cursor=pointer]: wyx200265
+        - generic [ref=e1301]:
+          - generic [ref=e1302]:
+            - paragraph [ref=e1303]:
+              - generic [ref=e1304]: "01"
+              - text: 首页
+            - list [ref=e1305]:
+              - listitem [ref=e1306]:
+                - link "今日概览" [ref=e1307] [cursor=pointer]:
+                  - /url: /#top
+              - listitem [ref=e1309]:
+                - link "精选项目" [ref=e1310] [cursor=pointer]:
+                  - /url: /#projects
+              - listitem [ref=e1312]:
+                - link "技能图谱" [ref=e1313] [cursor=pointer]:
+                  - /url: /#skills
+              - listitem [ref=e1315]:
+                - link "竞赛荣誉" [ref=e1316] [cursor=pointer]:
+                  - /url: /#awards
+          - generic [ref=e1318]:
+            - paragraph [ref=e1319]:
+              - generic [ref=e1320]: "02"
+              - text: AI知识库
+            - list [ref=e1321]:
+              - listitem [ref=e1322]:
+                - link "知识库" [ref=e1323] [cursor=pointer]:
+                  - /url: /learn
+              - listitem [ref=e1325]:
+                - link "百宝箱" [ref=e1326] [cursor=pointer]:
+                  - /url: /work/toolbox
+              - listitem [ref=e1328]:
+                - link "资源中心" [ref=e1329] [cursor=pointer]:
+                  - /url: /work/files
+          - generic [ref=e1331]:
+            - paragraph [ref=e1332]:
+              - generic [ref=e1333]: "03"
+              - text: AI分身
+            - list [ref=e1334]:
+              - listitem [ref=e1335]:
+                - link "声音克隆" [ref=e1336] [cursor=pointer]:
+                  - /url: /ai?tab=voice
+              - listitem [ref=e1338]:
+                - link "形象复刻" [ref=e1339] [cursor=pointer]:
+                  - /url: /ai?tab=avatar
+              - listitem [ref=e1341]:
+                - link "数字人对话" [ref=e1342] [cursor=pointer]:
+                  - /url: /ai?tab=chat
+          - generic [ref=e1344]:
+            - paragraph [ref=e1345]:
+              - generic [ref=e1346]: "04"
+              - text: 生活
+            - list [ref=e1347]:
+              - listitem [ref=e1348]:
+                - link "朋友圈" [ref=e1349] [cursor=pointer]:
+                  - /url: /life/moments
+              - listitem [ref=e1351]:
+                - link "旅拍相册" [ref=e1352] [cursor=pointer]:
+                  - /url: /life/travel
+              - listitem [ref=e1354]:
+                - link "恋爱记录" [ref=e1355] [cursor=pointer]:
+                  - /url: /life/love
+              - listitem [ref=e1357]:
+                - link "音乐盒" [ref=e1358] [cursor=pointer]:
+                  - /url: /life/music
+          - generic [ref=e1360]:
+            - paragraph [ref=e1361]:
+              - generic [ref=e1362]: "05"
+              - text: 我的
+            - list [ref=e1363]:
+              - listitem [ref=e1364]:
+                - link "自媒体矩阵" [ref=e1365] [cursor=pointer]:
+                  - /url: /me/media
+              - listitem [ref=e1367]:
+                - link "留言弹幕墙" [ref=e1368] [cursor=pointer]:
+                  - /url: /me/guestbook
+              - listitem [ref=e1370]:
+                - link "友链" [ref=e1371] [cursor=pointer]:
+                  - /url: /me/friends
+        - generic [ref=e1373]:
+          - generic [ref=e1374]:
+            - img "微信二维码" [ref=e1376]
+            - paragraph [ref=e1377]: 微信
+            - paragraph [ref=e1378]: 扫码加我 · 备注来意
+          - generic [ref=e1379]:
+            - img "QQ群二维码" [ref=e1381]
+            - paragraph [ref=e1382]: QQ群
+            - paragraph [ref=e1383]: AI / Agent 交流群
+      - generic [ref=e1384]:
+        - generic [ref=e1385]: © 2026 晓叶 · 用 React 手搓，AI 只负责打下手
+        - generic [ref=e1386]:
+          - generic [ref=e1387]: BUILD 2026.10.29
+          - link "sitemap" [ref=e1388] [cursor=pointer]:
+            - /url: /sitemap.xml
+          - link "RSS" [ref=e1389] [cursor=pointer]:
+            - /url: /rss.xml
+          - link "后台" [ref=e1390] [cursor=pointer]:
+            - /url: /admin
+  - button "晓叶的 AI 分身头像 问问 AI 分身" [ref=e1391] [cursor=pointer]:
+    - img "晓叶的 AI 分身头像" [ref=e1393]
+    - generic [ref=e1395]: 问问 AI 分身

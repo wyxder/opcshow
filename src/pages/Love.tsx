@@ -1,4 +1,4 @@
-import { CalendarHeart, Coffee, Gift, Heart, MapPin, Music, Plane, Sun } from 'lucide-react'
+import { Coffee, Gift, Heart, MapPin, Music, Plane, Sparkles, Sun } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import LoveHeartbeat from '@/components/LoveHeartbeat'
 import { PageHead, Reveal } from '@/components/ui/primitives'
@@ -22,29 +22,21 @@ export default function Love() {
   const days = daysBetween(loveMeta.startDate)
 
   useSeo({
-    title: '恋爱记录 · 晓叶',
-    description: `${loveMeta.motto} ${loveRecords.length} 段记录，从图书馆四楼到异地 1,100 公里。`,
+    title: '等待相遇 · 晓叶',
+    description: '一个人也很好，一个人也在认真生活。写给未来那个人的信，和等待相遇的每一天。',
     path: '/life/love',
   })
 
   const list = useMemo(() => (type === '全部' ? loveRecords : loveRecords.filter((r) => r.type === type)), [type])
 
-  const nextAnniversary = useMemo(() => {
-    const start = new Date(loveMeta.startDate)
-    const now = new Date()
-    const next = new Date(now.getFullYear(), start.getMonth(), start.getDate())
-    if (next.getTime() < now.getTime()) next.setFullYear(now.getFullYear() + 1)
-    return { date: next, left: Math.ceil((next.getTime() - now.getTime()) / 86400000) }
-  }, [])
-
   return (
     <div className="shell">
       <PageHead
         kicker="04 / LIFE · LOVE LOG"
-        title={`异地第 ${Math.floor(days / 365) + 1} 年 · ${loveMeta.city}`}
+        title="等待相遇 · 一个人也很好"
         right={
           <div className="rounded-xl border-1.5 border-ink bg-cream px-4 py-2 text-center">
-            <p className="font-mono text-[9px] tracking-[0.2em] text-ink/40">TOGETHER</p>
+            <p className="font-mono text-[9px] tracking-[0.2em] text-ink/40">STILL WAITING</p>
             <p className="font-display text-[22px] font-extrabold leading-none">{days.toLocaleString()}<span className="ml-1 text-[10px] font-medium text-ink/45">天</span></p>
           </div>
         }
@@ -132,25 +124,23 @@ export default function Love() {
         <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-2xl border-1.5 border-ink bg-lime p-5">
             <p className="flex items-center gap-1.5 font-mono text-[9px] tracking-[0.16em] text-ink/50">
-              <CalendarHeart size={11} /> NEXT ANNIVERSARY
+              <Sparkles size={11} /> TO BE CONTINUED
             </p>
-            <p className="mt-2 font-display text-[34px] font-extrabold leading-none">
-              {nextAnniversary.left}
-              <span className="ml-1 text-[12px] font-medium text-ink/50">天后</span>
+            <p className="mt-2 font-display text-[30px] font-extrabold leading-tight">
+              故事未完
+              <span className="ml-1 text-[13px] font-medium text-ink/50">待续</span>
             </p>
-            <p className="mt-1.5 text-[11px] text-ink/60">
-              {nextAnniversary.date.getMonth() + 1} 月 {nextAnniversary.date.getDate()} 日 · 第 {Math.floor(days / 365) + 1} 年
-            </p>
+            <p className="mt-1.5 text-[11px] text-ink/60">空白的那一页，留给还没出现的人。</p>
             <p className="mt-3 border-t border-ink/20 pt-3 font-hand text-[18px] leading-snug text-ink/70">
-              「下次见面，我请她吃两碗面，因为上次她没吃过瘾。」
+              「在那个人到来之前，先把自己的生活过成喜欢的样子。」
             </p>
           </div>
 
           <div className="rounded-2xl border-1.5 border-ink bg-cream p-5">
-            <p className="font-mono text-[9px] tracking-[0.16em] text-ink/35">THE RULES</p>
-            <h3 className="mt-1.5 text-[14px] font-extrabold">我们的三条约定</h3>
+            <p className="font-mono text-[9px] tracking-[0.16em] text-ink/35">MY PROMISE</p>
+            <h3 className="mt-1.5 text-[14px] font-extrabold">给未来的三个小约定</h3>
             <ul className="mt-2.5 space-y-2">
-              {['不吵隔夜架', '每天至少一次语音', '吵架不许提分手'].map((t) => (
+              {['好好吃饭，认真生活', '把日子过成想分享的样子', '相遇之前，先成为更好的自己'].map((t) => (
                 <li key={t} className="flex items-center gap-2 text-[11.5px] text-ink/60">
                   <Heart size={10} className="text-coral" /> {t}
                 </li>
@@ -159,15 +149,21 @@ export default function Love() {
           </div>
 
           <div className="relative overflow-hidden rounded-2xl border-1.5 border-ink bg-cream p-4">
-            <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-rose via-coral to-lime" />
+            <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-sky via-grape to-coral" />
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl border-1.5 border-ink bg-rose/60 font-display text-lg font-extrabold">羊</div>
+              <img
+                src="/image/mystery.webp"
+                alt="待寻找"
+                loading="lazy"
+                onError={(e) => { e.currentTarget.style.display = 'none' }}
+                className="h-12 w-12 rounded-xl border-1.5 border-ink object-cover"
+              />
               <div>
-                <p className="text-[12.5px] font-bold">小羊</p>
-                <p className="font-mono text-[9px] text-ink/40">最严格的读者 · 摄影提供</p>
+                <p className="text-[12.5px] font-bold">待寻找</p>
+                <p className="font-mono text-[9px] text-ink/40">那个还没出现的人 · 留白</p>
               </div>
             </div>
-            <p className="mt-3 font-hand text-[19px] leading-snug text-ink/70">「你写代码的时候，像一个在搭积木的小孩。」</p>
+            <p className="mt-3 font-hand text-[19px] leading-snug text-ink/70">「未来的某一天，这段留白会写上你的名字。」</p>
           </div>
         </aside>
       </div>

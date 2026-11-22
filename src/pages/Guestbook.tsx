@@ -9,7 +9,7 @@ import { STORAGE_KEYS, isStringArray } from '@/lib/storage'
 import { useSeo } from '@/lib/seo'
 import { AbuseBlockedError, guestbook, reportMessage, toggleLike, type GuestMessage } from '@/services/guestbook'
 
-const colors = ['rgb(var(--c-lime))', 'rgb(var(--c-rose))', 'rgb(var(--c-sky))', 'rgb(var(--c-coral))', 'rgb(var(--c-grape))', 'rgb(var(--c-surface))']
+const colors = ['rgb(var(--c-lime))', 'rgb(var(--c-rose))', 'rgb(var(--c-sky))', 'rgb(var(--c-coral))', 'rgb(var(--c-grape))', 'rgb(var(--c-blue))']
 
 /** 数据来源标注（执行要求 2：UI 上要看得出真实 / 预置） */
 const sourceLabel: Record<GuestMessage['source'], string> = {
@@ -117,13 +117,18 @@ export default function Guestbook() {
     show(ok ? '已举报，累计 3 次会重新进入审核' : '举报失败：服务端暂时不可用')
   }
 
-  /** 弹幕胶囊样式：真实 / 预置两层共用，仅尺寸与标签不同 */
+  /** 弹幕胶囊样式：真实 / 预置两层共用，彩色渐变 + 发光 + 高光，仅尺寸与透明度不同 */
   const chipClass = (preset: boolean) =>
     cn(
-      'whitespace-nowrap rounded-full border',
-      preset ? 'border-paper/15 px-2.5 py-1 text-[10.5px] opacity-70' : 'border-paper/25 px-3 py-1.5 text-[11.5px]',
+      'danmaku-chip whitespace-nowrap rounded-full border border-white/40 shadow-[0_4px_16px_-2px_rgba(0,0,0,0.45)] backdrop-blur-sm',
+      preset ? 'px-2.5 py-1 text-[10.5px] opacity-80' : 'px-3 py-1.5 text-[11.5px]',
     )
-  const chipStyle = (m: GuestMessage) => ({ background: m.color, color: readableInk(m.color) })
+  /** 胶囊用「本色 → 白色提亮」的斜向渐变，配同色发光，颜色各不相同且更立体好看 */
+  const chipStyle = (m: GuestMessage) => ({
+    background: `linear-gradient(135deg, ${m.color} 0%, color-mix(in srgb, ${m.color} 62%, white) 100%)`,
+    color: readableInk(m.color),
+    boxShadow: `0 4px 18px -3px color-mix(in srgb, ${m.color} 70%, transparent), inset 0 1px 0 rgba(255,255,255,0.55)`,
+  })
 
   return (
     <div className="shell">
@@ -140,6 +145,13 @@ export default function Guestbook() {
       {/* danmaku wall */}
       <div className="relative overflow-hidden rounded-[26px] border-1.5 border-ink bg-ink py-6 shadow-hard">
         <div className="absolute inset-0 halftone opacity-[0.14]" />
+        {/* 漂浮的彩色光斑：给黑墙加彩色氛围与动感 */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <span className="danmaku-orb absolute -left-10 top-6 h-40 w-40 rounded-full bg-lime/25 blur-3xl" />
+          <span className="danmaku-orb danmaku-orb-b absolute right-[8%] top-1/3 h-52 w-52 rounded-full bg-grape/25 blur-3xl" />
+          <span className="danmaku-orb danmaku-orb-c absolute bottom-0 left-[38%] h-44 w-44 rounded-full bg-coral/20 blur-3xl" />
+          <span className="danmaku-orb danmaku-orb-d absolute right-[30%] top-0 h-36 w-36 rounded-full bg-sky/20 blur-3xl" />
+        </div>
         <div className="pointer-events-none absolute left-0 top-0 z-10 h-full w-16 bg-gradient-to-r from-ink to-transparent" />
         <div className="pointer-events-none absolute right-0 top-0 z-10 h-full w-16 bg-gradient-to-l from-ink to-transparent" />
         <div className="relative flex items-center justify-between px-5 pb-3">

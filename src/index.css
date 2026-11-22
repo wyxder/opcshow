@@ -1058,3 +1058,25 @@
 .moment-target-flash {
   animation: momentFlash 2.6s ease-in-out;
 }
+
+/* 留言弹幕墙：彩色光斑缓慢漂浮 + 弹幕胶囊呼吸发光 */
+@keyframes danmakuOrb {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(24px, -18px, 0) scale(1.12); }
+  66% { transform: translate3d(-18px, 16px, 0) scale(0.92); }
+}
+.danmaku-orb { animation: danmakuOrb 14s ease-in-out infinite; will-change: transform; }
+.danmaku-orb-b { animation-duration: 18s; animation-delay: -4s; }
+.danmaku-orb-c { animation-duration: 16s; animation-delay: -8s; }
+.danmaku-orb-d { animation-duration: 20s; animation-delay: -2s; }
+
+.danmaku-chip { transition: transform 0.25s ease, filter 0.25s ease; }
+.danmaku-chip:hover {
+  transform: translateY(-2px) scale(1.06);
+  filter: saturate(1.25) brightness(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .danmaku-orb { animation: none; }
+  .danmaku-chip { transition: none; }
+}

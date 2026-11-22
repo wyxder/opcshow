@@ -853,11 +853,11 @@ function Footer() {
         <Marquee
           speed={38}
           items={[
-            <span className="font-display text-[15px] tracking-wide">OPEN TO INTERNSHIP</span>,
+            <span className="font-display text-[15px] tracking-wide">探索AGI星辰大海</span>,
             <span className="font-display text-[15px] tracking-wide">AI 全栈 / 智能体开发</span>,
-            <span className="font-display text-[15px] tracking-wide text-lime">6 个月 · 5 天/周 · 随时到岗</span>,
-            <span className="font-display text-[15px] tracking-wide">西安 · 可远程</span>,
-            <span className="font-display text-[15px] tracking-wide text-lime">WYXCODE@QQ.COM</span>,
+            <span className="font-display text-[15px] tracking-wide text-lime">AI大模型/多模态算法</span>,
+            <span className="font-display text-[15px] tracking-wide">一起来玩耍</span>,
+            <span className="font-display text-[15px] tracking-wide text-lime">LET&apos;S BUILD !</span>,
           ]}
           separator="✦"
         />

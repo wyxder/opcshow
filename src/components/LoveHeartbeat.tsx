@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Heart, MapPin, Sparkles } from 'lucide-react'
+import { Sparkles, Star } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Reveal } from '@/components/ui/primitives'
 import { loveMeta } from '@/data/life'
@@ -7,8 +7,8 @@ import { cn, usePrefersReducedMotion } from '@/lib/utils'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** 从在一起的那天开始算：天 / 时 / 分 / 秒，每秒跳一次 */
-function useTogetherClock(startDate: string) {
+/** 等待相遇计时：从起点算起的天 / 时 / 分 / 秒，每秒跳一次 */
+function useWaitingClock(startDate: string) {
   const start = useMemo(() => new Date(`${startDate}T00:00:00`).getTime(), [startDate])
   const [now, setNow] = useState(() => Date.now())
 
@@ -27,52 +27,45 @@ function useTogetherClock(startDate: string) {
 }
 
 export default function LoveHeartbeat() {
-  const { days, hours, minutes, seconds } = useTogetherClock(loveMeta.startDate)
+  const { days, hours, minutes, seconds } = useWaitingClock(loveMeta.startDate)
   const reduce = usePrefersReducedMotion()
-  const startText = useMemo(() => {
-    const [y, m, d] = loveMeta.startDate.split('-')
-    return `始于 ${y} 年 ${Number(m)} 月 ${Number(d)} 日`
-  }, [])
 
   return (
     <Reveal>
-      <div className="relative overflow-hidden rounded-3xl border-1.5 border-ink bg-gradient-to-br from-rose/45 via-cream to-sky/30">
-        {/* 背景光斑：给粉色区域一点层次，固定尺寸不跟着内容走 */}
-        <span className="pointer-events-none absolute -left-10 -top-10 h-44 w-44 rounded-full bg-coral/15 blur-2xl" aria-hidden />
-        <span className="pointer-events-none absolute -bottom-16 right-0 h-52 w-52 rounded-full bg-grape/10 blur-3xl" aria-hidden />
-        <span className="pointer-events-none absolute left-8 top-8 text-coral/50 animate-float" aria-hidden>
-          <Heart size={16} className="fill-current" />
+      <div className="relative overflow-hidden rounded-3xl border-1.5 border-ink bg-gradient-to-br from-sky/30 via-cream to-coral/20">
+        {/* 背景柔光斑：淡蓝与淡紫交错，营造静静等待的氛围 */}
+        <span className="pointer-events-none absolute -left-10 -top-10 h-44 w-44 rounded-full bg-sky/25 blur-2xl" aria-hidden />
+        <span className="pointer-events-none absolute -bottom-16 right-0 h-52 w-52 rounded-full bg-grape/12 blur-3xl" aria-hidden />
+        <span className="pointer-events-none absolute right-10 top-8 text-coral/45 animate-float" aria-hidden>
+          <Star size={15} className="fill-current" />
         </span>
-        <span className="pointer-events-none absolute right-10 top-12 text-rose/70 animate-bob" aria-hidden>
-          <Heart size={11} className="fill-current" />
-        </span>
-        <span className="pointer-events-none absolute left-1/3 bottom-8 text-rose/40 animate-float" aria-hidden>
-          <Heart size={9} className="fill-current" />
+        <span className="pointer-events-none absolute left-10 top-14 text-grape/40 animate-bob" aria-hidden>
+          <Sparkles size={13} />
         </span>
 
-        <div className="relative px-4 py-7 text-center sm:px-8 sm:py-9">
-          <p className="font-mono text-[9.5px] tracking-[0.26em] text-ink/45">TOGETHER WITH YOU</p>
-          <p className="mt-1.5 text-[12px] text-ink/55">那些一起走过的日子</p>
+        <div className="relative px-4 py-8 text-center sm:px-8 sm:py-10">
+          <p className="font-mono text-[9.5px] tracking-[0.26em] text-ink/45">WAITING FOR THE ONE</p>
+          <p className="mt-1.5 text-[12px] text-ink/55">总有一个人，正在穿过人海向我走来</p>
 
-          {/* 两个头像 + 中间爱心：用首字代替真人照片，不拿示意图冒充本人 */}
-          <div className="mt-5 flex items-center justify-center gap-3 sm:gap-6">
-            <PersonAvatar name="晓叶" initial="叶" tone="from-coral/70 to-rose" />
+          {/* 两个头像 + 中间星芒：晓叶本人照 + 神秘人「待寻找」 */}
+          <div className="mt-6 flex items-center justify-center gap-5 sm:gap-10">
+            <PhotoAvatar name="晓叶" src="/image/toux.jpg" initial="叶" tone="from-coral/70 to-rose" />
             <div className="relative flex flex-col items-center">
               <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-ink/15" aria-hidden />
               <motion.span
                 className="relative flex h-9 w-9 items-center justify-center rounded-full border-1.5 border-ink bg-cream shadow-hard-sm sm:h-11 sm:w-11"
-                animate={reduce ? undefined : { scale: [1, 1.14, 1] }}
-                transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+                animate={reduce ? undefined : { scale: [1, 1.14, 1], rotate: [0, 12, 0] }}
+                transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
               >
-                <Heart size={16} className="fill-coral text-coral" />
+                <Sparkles size={17} className="fill-coral/30 text-coral" />
               </motion.span>
             </div>
-            <PersonAvatar name={loveMeta.partner} initial="羊" tone="from-grape/60 to-sky" />
+            <PhotoAvatar name="待寻找" src="https://tse3.mm.bing.net/th/id/OIP.5qzpjkgbDUuGRbw0_4kAhAHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3" initial="?" tone="from-grape/60 to-sky" />
           </div>
 
-          <p className="mt-5 font-mono text-[9.5px] tracking-[0.14em] text-ink/40">这是我们一起走过的时间</p>
+          <p className="mt-6 font-mono text-[9.5px] tracking-[0.14em] text-ink/45">这是我等待相遇的时间</p>
 
-          <div className="mt-2.5 flex items-center justify-center gap-1.5 sm:gap-2.5">
+          <div className="mt-3 flex items-start justify-center gap-2 sm:gap-3">
             <TimeCell value={days} unit="天" />
             <Dot />
             <TimeCell value={pad(hours)} unit="时" />
@@ -82,12 +75,12 @@ export default function LoveHeartbeat() {
             <TimeCell value={pad(seconds)} unit="秒" live />
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-cream/80 px-3 py-1 font-mono text-[10px] text-ink/55 backdrop-blur">
-              <Sparkles size={10} className="text-coral" /> {startText}
+              <Star size={10} className="text-coral" /> 一个人也要闪闪发光
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-cream/80 px-3 py-1 font-mono text-[10px] text-ink/55 backdrop-blur">
-              <MapPin size={10} /> {loveMeta.city}
+              <Sparkles size={10} className="text-grape" /> 对的人，值得慢慢等
             </span>
           </div>
         </div>
@@ -96,28 +89,42 @@ export default function LoveHeartbeat() {
   )
 }
 
-function PersonAvatar({ name, initial, tone }: { name: string; initial: string; tone: string }) {
+/** 真实照片头像：加载失败回退到首字，绝不出现破图 */
+function PhotoAvatar({ name, src, initial, tone }: { name: string; src: string; initial: string; tone: string }) {
+  const [failed, setFailed] = useState(false)
   const reduce = usePrefersReducedMotion()
   return (
     <div className="group flex flex-col items-center">
       <div className="relative">
-        {/* 外层：缓慢旋转的渐变光环（圆锥感由双向渐变近似），营造“头像圆环特效” */}
+        {/* 外层：缓慢旋转的渐变光环 */}
         <motion.span
-          className={`absolute -inset-2 rounded-full bg-gradient-to-tr ${tone} opacity-55 blur-[6px]`}
+          className={`absolute -inset-2 rounded-full bg-gradient-to-tr ${tone} opacity-50 blur-[6px]`}
           animate={reduce ? undefined : { rotate: 360 }}
           transition={{ duration: 9, repeat: Infinity, ease: 'linear' }}
           aria-hidden
         />
-        {/* 内层：呼吸描边环，明暗脉动 */}
+        {/* 内层：呼吸描边环 */}
         <motion.span
           className={`absolute -inset-1 rounded-full bg-gradient-to-br ${tone}`}
           animate={reduce ? undefined : { scale: [1, 1.06, 1], opacity: [0.9, 0.55, 0.9] }}
           transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
           aria-hidden
         />
-        {/* 头像本体：首字头像（无真人素材，不拿照片冒充），白底描边 + 硬阴影 */}
-        <span className="relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-1.5 border-ink bg-cream font-display text-[24px] font-extrabold shadow-hard-sm transition-transform duration-300 group-hover:scale-[1.04] sm:h-[92px] sm:w-[92px] sm:text-[28px]">
-          {initial}
+        <span className="relative block h-[76px] w-[76px] overflow-hidden rounded-full border-1.5 border-ink bg-cream shadow-hard-sm transition-transform duration-300 group-hover:scale-[1.04] sm:h-[92px] sm:w-[92px]">
+          {!failed ? (
+            <img
+              src={src}
+              alt={name}
+              loading="lazy"
+              decoding="async"
+              onError={() => setFailed(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center font-display text-[24px] font-extrabold sm:text-[28px]">
+              {initial}
+            </span>
+          )}
         </span>
       </div>
       <span className="mt-3 text-[12px] font-bold">{name}</span>
@@ -125,38 +132,44 @@ function PersonAvatar({ name, initial, tone }: { name: string; initial: string; 
   )
 }
 
+/** 时间卡片：数字变化时自上滑落淡入，秒数带柔光呼吸 */
 function TimeCell({ value, unit, live }: { value: number | string; unit: string; live?: boolean }) {
   const reduce = usePrefersReducedMotion()
   return (
-    <div className="text-center">
-      <span className="relative inline-flex items-center justify-center">
-        {/* 数字背后的柔光：实时（秒）更亮，营造跳动氛围 */}
+    <div className="flex min-w-[52px] flex-col items-center sm:min-w-[68px]">
+      <div
+        className={cn(
+          'relative flex h-[54px] w-full items-center justify-center overflow-hidden rounded-xl border-1.5 bg-cream shadow-hard-sm sm:h-[64px]',
+          live ? 'border-coral/60' : 'border-ink/80',
+        )}
+      >
         <span
           className={cn(
-            'pointer-events-none absolute inset-x-1 inset-y-0 rounded-full blur-md transition-opacity',
-            live ? 'bg-coral/30 animate-pulse' : 'bg-coral/12',
+            'pointer-events-none absolute inset-0',
+            live ? 'animate-pulse bg-gradient-to-b from-coral/25 to-transparent' : 'bg-gradient-to-b from-grape/10 to-transparent',
           )}
           aria-hidden
         />
-        {/* 值变化时重新挂载 → 数字自上滑落淡入，形成“翻页跳动”特效 */}
         <motion.span
           key={String(value)}
-          initial={reduce ? false : { y: '-58%', opacity: 0.25 }}
+          initial={reduce ? false : { y: '-70%', opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-          className={cn(
-            'relative block bg-gradient-to-b from-coral to-grape bg-clip-text font-display text-[30px] font-extrabold leading-none tabular-nums text-transparent sm:text-[42px]',
-            live && 'min-w-[2.1ch]',
-          )}
+          className="relative bg-gradient-to-b from-coral to-grape bg-clip-text font-display text-[26px] font-extrabold leading-none tabular-nums text-transparent sm:text-[32px]"
         >
           {value}
         </motion.span>
-      </span>
-      <span className="mt-1.5 block font-mono text-[9px] tracking-[0.2em] text-ink/40">{unit}</span>
+      </div>
+      <span className="mt-1.5 font-mono text-[9px] tracking-[0.2em] text-ink/45">{unit}</span>
     </div>
   )
 }
 
 function Dot() {
-  return <span className="mb-4 font-display text-[20px] font-extrabold text-coral/60 sm:text-[26px]">·</span>
+  return (
+    <span className="flex flex-col gap-1.5 pt-4 sm:pt-5" aria-hidden>
+      <span className="h-1 w-1 rounded-full bg-coral/60" />
+      <span className="h-1 w-1 rounded-full bg-coral/60" />
+    </span>
+  )
 }
