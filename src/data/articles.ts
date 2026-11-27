@@ -1,10 +1,18 @@
+export type BlockTag = 'p' | 'code' | 'quote' | 'list' | 'note' | 'table' | 'img' | 'file' | 'math' | 'hr'
+
 export type Block =
   | { t: 'p'; v: string }
   | { t: 'code'; lang: string; v: string }
   | { t: 'quote'; v: string }
-  | { t: 'list'; items: string[] }
+  | { t: 'list'; items: string[]; ordered?: boolean }
   | { t: 'note'; title: string; v: string }
   | { t: 'table'; head: string[]; rows: string[][] }
+  | { t: 'img'; src: string; alt?: string; caption?: string; width?: number; height?: number }
+  | { t: 'file'; name: string; url: string; size?: string }
+  | { t: 'math'; latex: string; display?: boolean }
+  | { t: 'hr' }
+
+export const ALL_BLOCK_TAGS: readonly BlockTag[] = ['p', 'code', 'quote', 'list', 'note', 'table', 'img', 'file', 'math', 'hr']
 
 export type Sub = { id: string; title: string; blocks: Block[] }
 export type Section = { id: string; title: string; lead?: string; subs: Sub[] }
@@ -213,7 +221,8 @@ top = reranker.rerank(query, fused[:20])[:6]`,
             title: '确定性指标优先',
             blocks: [
               { t: 'p', v: '能算出来的不要问模型。工具名对不对、参数结构对不对、JSON 能不能解析，这些用代码判定，零成本且不漂移。' },
-              { t: 'code', lang: 'python', v: `def tool_correctness(call, expected):
+              {
+                t: 'code', lang: 'python', v: `def tool_correctness(call, expected):
     name_ok = call.name == expected.name
     args_ok = all(call.args.get(k) == v for k, v in expected.args.items())
     return 1.0 if name_ok and args_ok else 0.0` },
@@ -249,7 +258,8 @@ top = reranker.rerank(query, fused[:20])[:6]`,
             title: '用哈希打乱左右',
             blocks: [
               { t: 'p', v: 'MD5(sample_id) 的奇偶决定 A/B 展示顺序，避免位置偏置。输出结构化对比与胜率，和自动指标互为证据。' },
-              { t: 'code', lang: 'ts', v: `const flip = md5(String(row.id)).charCodeAt(0) % 2 === 0
+              {
+                t: 'code', lang: 'ts', v: `const flip = md5(String(row.id)).charCodeAt(0) % 2 === 0
 const left = flip ? row.b : row.a
 const right = flip ? row.a : row.b` },
             ],
@@ -288,7 +298,8 @@ const right = flip ? row.a : row.b` },
             title: '越权就返回 404',
             blocks: [
               { t: 'p', v: '工具层做租户隔离与资源鉴权，越权直接拒绝，而不是让模型「礼貌地」跳过。安全靠代码，不靠提示词。' },
-              { t: 'code', lang: 'ts', v: `if (!ctx.ownedResources.has(resourceId)) {
+              {
+                t: 'code', lang: 'ts', v: `if (!ctx.ownedResources.has(resourceId)) {
   throw new NotFoundError() // 不暴露存在性
 }` },
             ],
@@ -333,7 +344,8 @@ const right = flip ? row.a : row.b` },
             title: '失败归因要机器可读',
             blocks: [
               { t: 'p', v: '把 badcase 归到具体维度：检索缺失、引用错误、工具参数错、拒答失败。归因维度固定，优化提案才能被自动化生成。' },
-              { t: 'code', lang: 'json', v: `{
+              {
+                t: 'code', lang: 'json', v: `{
   "case_id": "eval_0341",
   "failure_class": "retrieval_miss",
   "evidence_ids": ["doc_88#p3"],
@@ -410,7 +422,8 @@ const right = flip ? row.a : row.b` },
             id: 'v2-2',
             title: '给 AI 的上下文要像交接文档',
             blocks: [
-              { t: 'code', lang: 'md', v: `## 目标
+              {
+                t: 'code', lang: 'md', v: `## 目标
 把支付回调的积分发放改成幂等
 ## 约束
 - 不改表结构，复用 attempt_id

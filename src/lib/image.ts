@@ -26,7 +26,7 @@ export type ProcessedImage = {
 }
 
 /** 用户能看懂的拒收原因，页面直接把 message 显示出来 */
-export class ImageRejectedError extends Error {}
+export class ImageRejectedError extends Error { }
 
 let mimeCache: string | null = null
 
@@ -118,4 +118,47 @@ export async function compressImage(file: File): Promise<ProcessedImage> {
     if (i >= QUALITY_STEPS.length - 1) scale = Math.max(minScale, scale * 0.78)
   }
   return { src, width, height, bytes: dataUrlBytes(src) }
+}
+function paintBlob(source: CanvasImageSource, w: number, h: number, quality: number): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      reject(new ImageRejectedError('当前浏览器不支持画布压缩，换个浏览器再传'))
+      return
+    }
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, w, h)
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(source, 0, 0, w, h)
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new ImageRejectedError('图片压缩失败，换一张试试'))),
+      outMime(),
+      quality,
+    )
+  })
+}
+
+export type CompressedBlob = { blob: Blob; width: number; height: number; bytes: number }
+
+/** 直传链路专用：返回 Blob 而不是 data URL（服务端不接受 base64 正文）。 */
+export async function compressToBlob(file: File): Promise<CompressedBlob> {
+  validateImage(file)
+  const { source, width, height } = await decode(file)
+  if (!width || !height) throw new ImageRejectedError('这张图的尺寸读不出来，换一张试试')
+
+  const minScale = Math.min(1, MIN_EDGE / Math.max(width, height))
+  let scale = Math.min(1, MAX_EDGE / Math.max(width, height))
+  let blob: Blob | null = null
+  for (let i = 0; i < QUALITY_STEPS.length + 2; i += 1) {
+    const quality = QUALITY_STEPS[Math.min(i, QUALITY_STEPS.length - 1)]
+    blob = await paintBlob(source, Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)), quality)
+    if (blob.size <= TARGET_BYTES) break
+    if (i >= QUALITY_STEPS.length - 1) scale = Math.max(minScale, scale * 0.78)
+  }
+  if (!blob) throw new ImageRejectedError('图片压缩失败，换一张试试')
+  return { blob, width, height, bytes: blob.size }
 }

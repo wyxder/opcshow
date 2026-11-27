@@ -280,19 +280,48 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  label = '视图切换',
 }: {
   options: { key: T; label: string }[]
   value: T
   onChange: (v: T) => void
+  label?: string
 }) {
+  const [focusIndex, setFocusIndex] = useState(() => Math.max(0, options.findIndex((o) => o.key === value)))
+  const refs = useRef<(HTMLButtonElement | null)[]>([])
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') return
+    event.preventDefault()
+    let next = focusIndex
+    if (event.key === 'ArrowRight') next = (focusIndex + 1) % options.length
+    if (event.key === 'ArrowLeft') next = (focusIndex - 1 + options.length) % options.length
+    if (event.key === 'Home') next = 0
+    if (event.key === 'End') next = options.length - 1
+    setFocusIndex(next)
+    refs.current[next]?.focus()
+    onChange(options[next].key)
+  }
+
   return (
-    <div className="inline-flex items-center rounded-full border-1.5 border-ink bg-paper p-1">
-      {options.map((o) => (
+    <div
+      role="group"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      className="inline-flex items-center rounded-full border-1.5 border-ink bg-paper p-1"
+    >
+      {options.map((o, i) => (
         <button
           key={o.key}
+          ref={(node) => {
+            refs.current[i] = node
+          }}
+          aria-pressed={value === o.key}
+          tabIndex={focusIndex === i ? 0 : -1}
+          onFocus={() => setFocusIndex(i)}
           onClick={() => onChange(o.key)}
           className={cn(
-            'rounded-full px-3 py-1 text-[11.5px] transition',
+            'rounded-full px-3 py-1 text-[11.5px] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink',
             value === o.key ? 'bg-cream font-semibold text-ink shadow-hard-sm' : 'text-admin-muted hover:text-ink',
           )}
         >
@@ -443,7 +472,7 @@ export function TrendChart({
 export function Sparkline({ data, color = 'rgb(var(--c-coral))', width = 62, height = 22 }: { data: number[]; color?: string; width?: number; height?: number }) {
   const max = Math.max(...data)
   const min = Math.min(...data)
-  const pts = data.map((d, i) => [ (i / (data.length - 1)) * width, height - 3 - ((d - min) / (max - min || 1)) * (height - 8) ] as [number, number])
+  const pts = data.map((d, i) => [(i / (data.length - 1)) * width, height - 3 - ((d - min) / (max - min || 1)) * (height - 8)] as [number, number])
   return (
     <svg width={width} height={height} className="overflow-visible">
       <path d={smooth(pts)} fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" />

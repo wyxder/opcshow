@@ -14,7 +14,7 @@
  * 用法：npm run prerender（在 vite build 之后执行）
  */
 import esbuild from 'esbuild'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -49,17 +49,29 @@ const esc = (s) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
 
+/** 新增 Block 必须同步此处（React 之外的第二套渲染实现）。 */
 function renderBlock(b) {
   if (b.t === 'p') return `<p>${esc(b.v)}</p>`
   if (b.t === 'quote') return `<blockquote>${esc(b.v)}</blockquote>`
   if (b.t === 'code') return `<pre><code data-lang="${esc(b.lang)}">${esc(b.v)}</code></pre>`
-  if (b.t === 'list') return `<ul>${b.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`
+  if (b.t === 'list') {
+    const tag = b.ordered === true ? 'ol' : 'ul'
+    return `<${tag}>${b.items.map((i) => `<li>${esc(i)}</li>`).join('')}</${tag}>`
+  }
   if (b.t === 'note') return `<aside class="pr-note"><strong>${esc(b.title)}</strong><p>${esc(b.v)}</p></aside>`
   if (b.t === 'table')
     return `<table><thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.rows
       .map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`)
       .join('')}</tbody></table>`
-  return ''
+  if (b.t === 'img')
+    return `<figure><img src="${esc(b.src)}" alt="${esc(b.alt ?? '')}" loading="lazy" />${b.caption ? `<figcaption>${esc(b.caption)}</figcaption>` : ''
+      }</figure>`
+  if (b.t === 'file')
+    return `<p class="pr-file"><a href="${esc(b.url)}" download>${esc(b.name)}</a>${b.size ? ` <span class="pr-meta">${esc(b.size)}</span>` : ''
+      }</p>`
+  if (b.t === 'math') return `<span class="pr-math" data-display="${b.display === true ? 'block' : 'inline'}">${esc(b.latex)}</span>`
+  if (b.t === 'hr') return '<hr />'
+  return `<p class="pr-unknown">不支持的内容节点：${esc(b.t ?? 'unknown')}</p>`
 }
 
 /** 静态正文用最小样式：不依赖 dist 的 hash 化 CSS 类名 */
@@ -142,11 +154,11 @@ function articleOgSvg(article) {
   <rect x="64" y="64" width="168" height="44" rx="22" fill="#c9f56b" stroke="#101010" stroke-width="3"/>
   <text x="148" y="94" font-family="monospace" font-size="20" text-anchor="middle" fill="#101010">${escapeXml(article.category)}</text>
   ${lines
-    .map(
-      (l, i) =>
-        `<text x="64" y="${210 + i * 86}" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="72" font-weight="800" fill="#101010">${escapeXml(l)}</text>`,
-    )
-    .join('\n  ')}
+      .map(
+        (l, i) =>
+          `<text x="64" y="${210 + i * 86}" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="72" font-weight="800" fill="#101010">${escapeXml(l)}</text>`,
+      )
+      .join('\n  ')}
   <text x="64" y="520" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="26" fill="#555">${escapeXml(article.abstract ?? '').slice(0, 46)}</text>
   <text x="64" y="580" font-family="monospace" font-size="20" fill="#888">WYX.SPACE · ${escapeXml(article.date ?? '')} · ${escapeXml(article.readMin ?? 0)} min</text>
   <rect x="980" y="470" width="156" height="96" rx="18" fill="#101010"/>
@@ -172,13 +184,13 @@ function renderArticleBody(a) {
       <h2>${esc(s.title)}</h2>
       ${s.lead ? `<p class="pr-lead">${esc(s.lead)}</p>` : ''}
       ${s.subs
-        .map(
-          (sub) => `<div id="${esc(sub.id)}">
+            .map(
+              (sub) => `<div id="${esc(sub.id)}">
         <h3>${esc(sub.title)}</h3>
         ${sub.blocks.map(renderBlock).join('\n        ')}
       </div>`,
-        )
-        .join('\n      ')}
+            )
+            .join('\n      ')}
     </section>`,
       )
       .join('\n    ')}
@@ -343,6 +355,16 @@ for (const page of pages) {
 }
 
 rmSync(tmp, { recursive: true, force: true })
+
+/* 现代浏览器统一支持 woff2：删除 KaTeX 的 woff/ttf 兼容回退，字体体积从 ~1MB 降到 ~300KB。 */
+try {
+  const assets = join(dist, 'assets')
+  const legacyFonts = readdirSync(assets).filter((n) => /^KaTeX_.*\.(woff|ttf)$/i.test(n))
+  for (const file of legacyFonts) unlinkSync(join(assets, file))
+  if (legacyFonts.length) console.log(`[prerender] 已裁剪 KaTeX 兼容字体 ${legacyFonts.length} 个（保留 woff2）`)
+} catch {
+  /* dist/assets 不存在时忽略 */
+}
 console.log(
   `[prerender] ${pages.length} 个静态页（首页 / AI知识库 / ${articles.length} 篇文章）+ ${articles.length} 张文章 OG`,
 )

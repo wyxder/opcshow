@@ -1,6 +1,6 @@
 import { ArrowUpCircle, Eye, EyeOff, FileText, ImagePlus, Loader2, MapPin, Pencil, Pin, Play, Plus, Star, Trash2, Video } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { adminArticles, adminPosts, adminProjects } from '@/admin/data'
 import {
   AButton,
@@ -22,8 +22,12 @@ import {
   Textarea,
 } from '@/admin/ui'
 import { cn, newId } from '@/lib/utils'
+import { STORAGE_KEYS, readStored } from '@/lib/storage'
 import { STATUS_LABELS, contents, toServerStatus, type PublishStatus } from '@/services/content'
 import { serverConfig } from '@/services/config'
+
+/** L1 回滚入口：mode='json' 时保留旧的 JSON 弹窗（design P4-5）。 */
+const BlogEditorDrawer = lazy(() => import('@/admin/editor/BlogEditorDrawer'))
 
 type Tab = 'articles' | 'projects' | 'moments'
 
@@ -170,6 +174,10 @@ export default function ContentPage({
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [draft, setDraft] = useState({ title: '', category: '工程手记', status: '草稿', abstract: '', sectionsText: '[]' })
+  /** Markdown 抽屉的编辑目标；mode='json' 时仍走下面的旧弹窗 */
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [editorTarget, setEditorTarget] = useState<string | null>(() => searchParams.get('editor'))
+  const [editorMode] = useState<'md' | 'json'>(() => readStored<'md' | 'json'>(STORAGE_KEYS.adminEditorMode, 'md'))
 
   const [projectOpen, setProjectOpen] = useState(false)
   const [editingProject, setEditingProject] = useState<ProjectRow | null>(null)
@@ -261,14 +269,14 @@ export default function ContentPage({
           status: statusLabel(str(r.status)),
           media: Array.isArray(r.media)
             ? (r.media as { label: unknown; kind: unknown; poster?: unknown }[])
-                .filter((x): x is { label: string; kind: 'photo' | 'video'; poster?: unknown } =>
-                  !!x && typeof x.label === 'string' && (x.kind === 'photo' || x.kind === 'video'),
-                )
-                .map((x) => ({
-                  label: x.label,
-                  kind: x.kind,
-                  ...(typeof x.poster === 'string' && x.poster ? { poster: x.poster } : {}),
-                }))
+              .filter((x): x is { label: string; kind: 'photo' | 'video'; poster?: unknown } =>
+                !!x && typeof x.label === 'string' && (x.kind === 'photo' || x.kind === 'video'),
+              )
+              .map((x) => ({
+                label: x.label,
+                kind: x.kind,
+                ...(typeof x.poster === 'string' && x.poster ? { poster: x.poster } : {}),
+              }))
             : [],
           version: typeof r.version === 'number' ? r.version : undefined,
         })),
@@ -283,6 +291,14 @@ export default function ContentPage({
   useEffect(() => {
     void load()
   }, [load])
+
+  // 抽屉与 URL 双向对齐：刷新后仍能回到同一篇，关闭后不残留 ?editor=
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams)
+    if (editorTarget) next.set('editor', editorTarget)
+    else next.delete('editor')
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
+  }, [editorTarget, searchParams, setSearchParams])
 
   // 切 Tab 时重置筛选，避免把「文章」的关键字带到「动态」
   useEffect(() => {
@@ -347,16 +363,47 @@ export default function ContentPage({
     )
   }
 
+  const createArticleDraft = async () => {
+    if (!real) return show(DEMO_NOTE)
+    try {
+      // Q-14：新建先落库为草稿，抽屉只处理已有 id 的 PUT，避免「未落库草稿」双状态
+      const id = newId('article')
+      await contents.create('articles', id, {
+        title: '未命名草稿',
+        category: '工程手记',
+        abstract: '',
+        sections: [],
+        status: 'draft',
+        date: today(),
+        views: 0,
+        comments: 0,
+        words: 0,
+      })
+      await load(false)
+      setEditorTarget(id)
+    } catch (err) {
+      show(`新建失败：${(err as Error).message}`)
+    }
+  }
+
   const openCreate = () => {
-    setDraft({ title: '', category: '工程手记', status: '草稿', abstract: '', sectionsText: '[]' })
-    setFormError('')
-    setCreating(true)
+    if (editorMode === 'json') {
+      setDraft({ title: '', category: '工程手记', status: '草稿', abstract: '', sectionsText: '[]' })
+      setFormError('')
+      setCreating(true)
+      return
+    }
+    void createArticleDraft()
   }
 
   const openEdit = (a: ArticleRow) => {
-    setDraft({ title: a.title, category: a.category, status: a.status, abstract: a.abstract, sectionsText: a.sectionsText ?? '[]' })
-    setFormError('')
-    setEditing(a)
+    if (editorMode === 'json') {
+      setDraft({ title: a.title, category: a.category, status: a.status, abstract: a.abstract, sectionsText: a.sectionsText ?? '[]' })
+      setFormError('')
+      setEditing(a)
+      return
+    }
+    setEditorTarget(a.id)
   }
 
   /** 正文是 src/data/articles.ts 的 Section[] 结构，后台用 JSON 直接编辑；
@@ -1050,8 +1097,25 @@ export default function ContentPage({
         </div>
       )}
 
+      {editorMode === 'md' && editorTarget && (
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/45 font-mono text-[11px] tracking-wide text-paper">
+              正在加载编辑器…
+            </div>
+          }
+        >
+          <BlogEditorDrawer
+            articleId={editorTarget}
+            open
+            onClose={() => setEditorTarget(null)}
+            onSaved={() => void load(false)}
+          />
+        </Suspense>
+      )}
+
       <AdminModal
-        open={creating || editing !== null}
+        open={(creating || editing !== null) && editorMode === 'json'}
         onClose={() => {
           if (saving) return
           setCreating(false)

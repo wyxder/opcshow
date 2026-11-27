@@ -129,6 +129,17 @@ export default defineConfig(({ mode }) => {
             motion: ['framer-motion'],
             // F-12：图标库单独成块，避免每个页面 chunk 各留一份被入口重复计入
             icons: ['lucide-react'],
+            // 编辑器依赖只被后台抽屉动态引用，不得进入首屏 modulepreload
+            'vendor-editor': [
+              '@codemirror/state',
+              '@codemirror/view',
+              '@codemirror/language',
+              '@codemirror/lang-markdown',
+              '@codemirror/commands',
+              'markdown-it',
+            ],
+            // KaTeX 只在公式出现时按需加载，单独成块，避免把 CM6 一起拖进公式路径
+            'vendor-katex': ['katex'],
           },
         },
       },

@@ -33,6 +33,12 @@ export const STORAGE_KEYS = {
   recentSearch: namespaced('recent-search'),
   /** 文章末尾评论（本机存储，按文章 id 归档） */
   articleComments: namespaced('article-comments'),
+  /** 后台编辑器正文形态：md 为 Markdown 抽屉，json 为旧 JSON 弹窗（L1 回滚入口） */
+  adminEditorMode: namespaced('admin-editor-mode'),
+  /** 后台编辑器分屏三态：split / source / preview */
+  adminEditorSplit: namespaced('admin-editor-split'),
+  /** 未保存的 Markdown 草稿（只存文本，不存 sections，避免双真源） */
+  adminEditorDraft: namespaced('admin-editor-draft'),
 } as const
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]
@@ -67,13 +73,13 @@ export const isStringArray: Validator<string[]> = (v): v is string[] => Array.is
 
 export const arrayOf =
   <T>(pred: (item: T) => boolean): Validator<T[]> =>
-  (v): v is T[] =>
-    Array.isArray(v) && v.every((item) => !!item && typeof item === 'object' && pred(item as T))
+    (v): v is T[] =>
+      Array.isArray(v) && v.every((item) => !!item && typeof item === 'object' && pred(item as T))
 
 export const isRecordOf =
   <T>(pred: (item: T) => boolean): Validator<Record<string, T>> =>
-  (v): v is Record<string, T> =>
-    !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v as Record<string, unknown>).every((x) => !!x && pred(x as T))
+    (v): v is Record<string, T> =>
+      !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v as Record<string, unknown>).every((x) => !!x && pred(x as T))
 
 export const isRecordOfStringArray: Validator<Record<string, string[]>> = isRecordOf<string[]>((v) => isStringArray(v))
 
@@ -126,8 +132,51 @@ export function removeStored(key: StorageKey) {
   }
 }
 
+/* ------------------------------ sessionStorage ----------------------------- */
+
+function safeSession(): Storage | null {
+  try {
+    return window.sessionStorage
+  } catch {
+    return null
+  }
+}
+
+/** 只用于「未保存草稿」这类关掉标签页就该消失的数据；key 必须来自 STORAGE_KEYS。 */
+export function readSession<T>(key: StorageKey, fallback: T, validate?: Validator<T>): T {
+  const store = safeSession()
+  if (!store) return fallback
+  try {
+    const raw = store.getItem(key)
+    if (raw === null) return fallback
+    const parsed: unknown = JSON.parse(raw)
+    if (validate && !validate(parsed)) return fallback
+    return parsed as T
+  } catch {
+    return fallback
+  }
+}
+
+export function writeSession<T>(key: StorageKey, value: T) {
+  const store = safeSession()
+  if (!store) return
+  try {
+    store.setItem(key, JSON.stringify(value))
+  } catch {
+    /* 配额满 / 被禁用：草稿只留在内存 */
+  }
+}
+
+export function removeSession(key: StorageKey) {
+  try {
+    safeSession()?.removeItem(key)
+  } catch {
+    /* ignore */
+  }
+}
+
 /** 写满配额 / 存储被禁用：调用方需要把它当成一次失败告诉用户，而不是静默丢掉数据 */
-export class QuotaFullError extends Error {}
+export class QuotaFullError extends Error { }
 
 /**
  * 与 writeStored 的唯一区别：失败会抛。

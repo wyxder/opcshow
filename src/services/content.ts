@@ -9,7 +9,7 @@
  * 写接口（upsert / 状态机 / 乐观锁 version）在未接入时统一抛 NotSupportedError，
  * 由 UI 明确提示「演示模式：不会真的保存」。
  */
-import { articles } from '@/data/articles'
+import { articles, type Article } from '@/data/articles'
 import { moments, playlist, trips } from '@/data/life'
 import { friends } from '@/data/me'
 import { danmakuSeeds } from '@/data/me'
@@ -131,6 +131,31 @@ export const STATUS_LABELS: Record<PublishStatus, string> = {
   pending: '待审核',
   published: '已发布',
   hidden: '已下线',
+}
+
+/** 后台文章的强类型视图：状态与 version 只在服务端返回，不能混进前台 Article。 */
+export type ArticleStatus = PublishStatus
+
+export type AdminArticle = Article & {
+  status: ArticleStatus
+  version: number
+  updatedAt?: string
+  createdAt?: string
+  words?: number
+  comments?: number
+}
+
+/** 后台文章列表：必须拿 scope=admin 才有草稿；未登录时服务端会静默降级，故不能替代路由守卫。 */
+export async function listAdminArticles(): Promise<AdminArticle[]> {
+  if (!serverConfig.enabled) throw new NotSupportedError('后台文章读取')
+  const data = await apiJson<{ items: AdminArticle[] }>('/api/content/articles?scope=admin&limit=200', { cache: 'no-store' })
+  return data.items
+}
+
+/** 单篇读取：404 不吞，由编辑器提示「文章不存在或已被删除」。 */
+export async function getArticle(id: string): Promise<AdminArticle> {
+  if (!serverConfig.enabled) throw new NotSupportedError('后台文章读取')
+  return apiJson<AdminArticle>(`/api/content/articles/${id}`)
 }
 
 export function toServerStatus(label: string): PublishStatus {

@@ -1,9 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Check,
   ChevronRight,
   Clock,
-  Copy,
   Eye,
   Heart,
   ListTree,
@@ -20,128 +18,13 @@ import { Modal } from '@/components/ui/Modal'
 import { Pill } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
 import { setAssistantContext } from '@/lib/assistant'
-import { articleById, articles, type Block } from '@/data/articles'
+import { articleById, articles } from '@/data/articles'
+import { BlockView } from '@/components/content/BlockView'
 import { profile } from '@/data/site'
 import { cn, readableInk, usePrefersReducedMotion } from '@/lib/utils'
 import { articleJsonLd, useSeo } from '@/lib/seo'
 import { STORAGE_KEYS, arrayOf, isRecordOf, readStored, writeStored } from '@/lib/storage'
-import { languageLabel, splitTokenLines, tokenize } from '@/lib/highlight'
 
-function CodeBlock({ block }: { block: Extract<Block, { t: 'code' }> }) {
-  const [copied, setCopied] = useState(false)
-  const lines = useMemo(() => splitTokenLines(tokenize(block.v, block.lang)), [block.v, block.lang])
-  const label = languageLabel(block.lang)
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(block.v)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1600)
-    } catch {
-      /* clipboard blocked */
-    }
-  }
-
-  return (
-    <div className="my-5 overflow-hidden rounded-xl border border-ink/15 bg-[#0d1117] shadow-[0_10px_30px_-24px_rgba(0,0,0,0.6)]">
-      <div className="flex h-9 items-center justify-between gap-3 border-b border-white/[0.08] bg-white/[0.03] px-3 sm:h-10">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#79c0ff]" />
-          <span className="truncate font-mono text-[9.5px] font-medium uppercase tracking-[0.14em] text-white/50">
-            {label}
-          </span>
-        </span>
-        <button
-          onClick={copy}
-          aria-label={copied ? '已复制代码' : '复制代码'}
-          className="flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-[10px] text-white/45 transition hover:bg-white/[0.06] hover:text-white"
-        >
-          {copied ? <Check size={11} /> : <Copy size={11} />}
-          <span className="hidden sm:inline">{copied ? '已复制' : '复制'}</span>
-        </button>
-      </div>
-
-      <div className="code-scroll overflow-x-auto overscroll-x-contain">
-        <pre className="m-0 min-w-max py-3 font-mono text-[11px] leading-[1.8] text-[#e6edf3] [font-variant-ligatures:none] sm:py-3.5 sm:text-[12.5px]">
-          <code className="block">
-            {lines.map((tokens, i) => (
-              <span key={i} className="flex min-h-[1.8em]">
-                <span className="w-7 shrink-0 select-none pr-2 text-right text-[10px] leading-[inherit] text-white/20 sm:w-9 sm:pr-3">
-                  {i + 1}
-                </span>
-                <span className="whitespace-pre pr-5">
-                  {tokens.map((token, j) => (
-                    <span key={j} className={token.type === 'plain' ? undefined : `code-tok-${token.type}`}>
-                      {token.text}
-                    </span>
-                  ))}
-                </span>
-              </span>
-            ))}
-          </code>
-        </pre>
-      </div>
-    </div>
-  )
-}
-
-function BlockView({ block }: { block: Block }) {
-  switch (block.t) {
-    case 'p':
-      return <p>{block.v}</p>
-    case 'code':
-      return <CodeBlock block={block} />
-    case 'quote':
-      return <blockquote>{block.v}</blockquote>
-    case 'list':
-      return (
-        <ul className="my-4 space-y-1.5 pl-1">
-          {block.items.map((item) => (
-            <li key={item} className="flex gap-2 sm:gap-2.5">
-              <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rotate-45 bg-lime" />
-              <span className="text-[13.5px] leading-[1.85] text-ink-soft sm:text-[14px]">{item}</span>
-            </li>
-          ))}
-        </ul>
-      )
-    case 'note':
-      return (
-        <div className="my-5 rounded-xl border-1.5 border-ink/15 border-l-[5px] border-l-coral bg-cream px-3 py-3 sm:px-4 [&_p]:mb-0">
-          <p className="font-mono text-[9px] tracking-[0.16em] text-coral">{block.title.toUpperCase()}</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-ink/75">{block.v}</p>
-        </div>
-      )
-    case 'table':
-      return (
-        <div className="my-5 overflow-x-auto rounded-xl border-1.5 border-ink/15">
-          <table className="w-full border-collapse text-left text-[11.5px] sm:text-[12px]">
-            <thead>
-              <tr className="bg-ink text-paper">
-                {block.head.map((h) => (
-                  <th key={h} className="whitespace-nowrap px-2.5 py-2 font-mono text-[9.5px] font-medium tracking-wide sm:px-3">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {block.rows.map((row, i) => (
-                <tr key={i} className={cn(i % 2 === 1 && 'bg-paper/60')}>
-                  {row.map((c, j) => (
-                    <td key={j} className={cn('px-2.5 py-2 sm:px-3', j === 0 && 'font-medium')}>
-                      {c}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )
-    default:
-      return null
-  }
-}
 
 export default function Reader() {
   const { id } = useParams()
@@ -160,12 +43,12 @@ export default function Reader() {
     ogType: article ? 'article' : 'website',
     jsonLd: article
       ? articleJsonLd({
-          id: article.id,
-          title: article.title,
-          abstract: article.abstract,
-          date: article.date,
-          sectionTitle: article.sections[0]?.title,
-        })
+        id: article.id,
+        title: article.title,
+        abstract: article.abstract,
+        date: article.date,
+        sectionTitle: article.sections[0]?.title,
+      })
       : undefined,
   })
 
