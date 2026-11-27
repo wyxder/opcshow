@@ -18,6 +18,7 @@ import { requireRole, ROLE_ADMIN, audit, hashPassword } from '../lib/auth.mjs'
 import { text, object, arrayOf } from '../lib/validate.mjs'
 import { env } from '../lib/env.mjs'
 import { clearAnalyticsCache } from '../lib/hits.mjs'
+import { isIpRule } from '../lib/ipguard.mjs'
 import { DEFAULT_REVIEW_RULES } from '../lib/review.mjs'
 import { invalidate } from '../ai/indexer.mjs'
 import { saveModules } from '../lib/resume.mjs'
@@ -138,8 +139,9 @@ route('POST', '/api/admin/tokens', async ({ req, res, session }) => {
   admin(session)
   const body = await readJson(req, 16 * 1024)
   const name = text(body.name ?? '未命名令牌', { field: '名称', min: 1, max: 60 })
+  const role = body.role === 'editor' ? 'editor' : 'admin'
   const token = `wyx_${randomBytes(24).toString('hex')}`
-  const record = { id: `tok_${rid()}`, name, prefix: token.slice(0, 12), hash: sha256(token), createdAt: iso(), lastUsedAt: null, revoked: false }
+  const record = { id: `tok_${rid()}`, name, role, prefix: token.slice(0, 12), hash: sha256(token), createdAt: iso(), lastUsedAt: null, revoked: false }
   await (await settingsStore()).update((d) => {
     d.tokens = [...asArray(d.tokens), record].slice(-50)
     d.updatedAt = iso()
@@ -166,11 +168,14 @@ route('GET', '/api/admin/ip-guard', async ({ res, session }) => {
   sendJson(res, 200, data.ipGuard ?? { enabled: false, cidrs: [] })
 })
 
-route('PUT', '/api/admin/ip-guard', async ({ req, res, session }) => {
+route('PUT', '/api/admin/ip-guard', async ({ req, res, reqId, session }) => {
   admin(session)
   const body = await readJson(req, 32 * 1024)
   const cidrs = asArray(body.cidrs).map((x) => String(x).trim()).filter(Boolean).slice(0, 50)
-  const value = { enabled: Boolean(body.enabled), cidrs, updatedAt: iso() }
+  const invalid = cidrs.filter((rule) => !isIpRule(rule))
+  if (invalid.length) return sendError(res, 422, 'INVALID_CIDR', `无效的 IP / CIDR：${invalid.join('、')}`, reqId)
+  if (Boolean(body.enabled) && !cidrs.length) return sendError(res, 422, 'EMPTY_ALLOWLIST', '启用 IP 白名单前至少填写一条规则', reqId)
+  const value = { enabled: Boolean(body.enabled), cidrs, updatedAt: iso(), loopbackAlwaysAllowed: true }
   await (await settingsStore()).update((d) => { d.ipGuard = value; d.updatedAt = iso() })
   await audit(session.user, 'admin.ip-guard.update', 'ipGuard', null, value)
   sendJson(res, 200, value)
@@ -508,7 +513,7 @@ route('DELETE', '/api/admin/files/trashed', async ({ res, session }) => {
   const data = await store.read()
   const targets = asArray(data.files).filter((f) => f.status === 'trashed')
   for (const f of targets) {
-    if (f.storageKey) await rm(join(UPLOAD_DIR, f.storageKey), { force: true }).catch(() => {})
+    if (f.storageKey) await rm(join(UPLOAD_DIR, f.storageKey), { force: true }).catch(() => { })
   }
   const ids = new Set(targets.map((f) => f.id))
   await store.update((d) => {

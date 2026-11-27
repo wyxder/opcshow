@@ -1,4 +1,5 @@
 import { useSentioAsrStore } from '../lib/sentioStore'
+import { apiUrl, serverConfig } from '@/services/config'
 
 /**
  * Service to handle Speech-to-Text (STT) using Silicon Flow API (SenseVoiceSmall)
@@ -118,25 +119,32 @@ export class STTService {
   async stopRecording(): Promise<string> {
     this.cleanupVAD()
     return new Promise((resolve, reject) => {
-      if (!this.mediaRecorder) {
-        return reject('No media recorder found')
-      }
+      const recorder = this.mediaRecorder
+      if (!recorder) return reject(new Error('No media recorder found'))
+      const stream = recorder.stream
 
-      this.mediaRecorder.onstop = async () => {
+      recorder.onstop = async () => {
         try {
-          const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' })
-          const transcription = await this.transcribe(audioBlob)
-          
-          // Stop all tracks to release the microphone
-          this.mediaRecorder?.stream.getTracks().forEach(track => track.stop())
-          
-          resolve(transcription)
+          const audioBlob = new Blob(this.audioChunks, { type: recorder.mimeType || 'audio/webm' })
+          resolve(await this.transcribe(audioBlob))
         } catch (error) {
           reject(error)
+        } finally {
+          // 无论上传 / 转写成功还是失败，都必须释放麦克风与 AudioContext。
+          stream.getTracks().forEach(track => track.stop())
+          this.cleanupVAD()
+          this.mediaRecorder = null
+          this.audioChunks = []
         }
       }
 
-      this.mediaRecorder.stop()
+      try {
+        recorder.stop()
+      } catch (error) {
+        stream.getTracks().forEach(track => track.stop())
+        this.mediaRecorder = null
+        reject(error)
+      }
     })
   }
 
@@ -145,58 +153,27 @@ export class STTService {
    */
   async transcribe(audioBlob: Blob): Promise<string> {
     const asrStore = useSentioAsrStore.getState()
-    
-    let apiKey = import.meta.env.VITE_SILICON_FLOW_API_KEY
-    let baseUrl = 'https://api.siliconflow.cn/v1'
-    let model = 'FunAudioLLM/SenseVoiceSmall'
+    if (!asrStore.enable) return ''
+    if (!serverConfig.enabled) throw new Error('语音识别需要服务端网关，请配置 VITE_API_BASE')
 
-    const customBaseUrl = asrStore.settings?.base_url
-    const isUrlValid = typeof customBaseUrl === 'string' && (customBaseUrl.startsWith('http://') || customBaseUrl.startsWith('https://'))
-
-    if (asrStore.settings?.api_key && isUrlValid) {
-      apiKey = asrStore.settings.api_key
-      baseUrl = asrStore.settings.base_url
-      model = asrStore.settings.model || 'whisper-1'
-    } else if (asrStore.enable && asrStore.engine !== 'default') {
-      if (asrStore.engine === 'whisper-1') {
-        model = 'whisper-1'
-      } else {
-        model = asrStore.engine
-      }
-    }
-
-    if (!apiKey) {
-      throw new Error('ASR API Key not found')
-    }
-
-    const formData = new FormData()
-    formData.append('file', audioBlob, 'record.webm')
-    formData.append('model', model)
-
-    let requestUrl = baseUrl
-    if (!requestUrl.endsWith('/audio/transcriptions')) {
-      requestUrl = requestUrl.replace(/\/$/, '') + '/audio/transcriptions'
-    }
-
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), 60 * 1000)
     try {
-      const response = await fetch(requestUrl, {
+      const response = await fetch(apiUrl('/api/ai/avatar/stt?filename=record.webm'), {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-        },
-        body: formData,
+        credentials: 'include',
+        headers: { 'Content-Type': audioBlob.type || 'audio/webm' },
+        body: audioBlob,
+        signal: controller.signal,
       })
-
-      if (!response.ok) {
-        const err = await response.json()
-        throw new Error(`Transcription failed: ${JSON.stringify(err)}`)
-      }
-
+      if (!response.ok) throw new Error('语音识别服务暂时不可用')
       const data = await response.json()
       return data.text || ''
     } catch (error) {
       console.error('Transcription error:', error)
-      throw error
+      throw new Error('语音识别服务暂时不可用')
+    } finally {
+      window.clearTimeout(timer)
     }
   }
 }

@@ -326,6 +326,14 @@ function ProjectCarousel({ onOpen, paused }: { onOpen: (p: Project) => void; pau
   const [focus, setFocus] = useState(false)
   const reduce = usePrefersReducedMotion()
   const hold = hover || focus || !!paused
+  // 移动端相邻卡多露出一截，才能点击两侧卡片切换（桌面保持 100% 位移）
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)')
+    const onChange = () => setNarrow(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
   // 鼠标拖拽结束的瞬间会紧跟一次 click：用时间戳吞掉这次误触，避免「滑完又打开弹窗」
   const dragEndedAt = useRef(0)
 
@@ -430,15 +438,18 @@ function ProjectCarousel({ onOpen, paused }: { onOpen: (p: Project) => void; pau
                   className="absolute inset-0 flex items-center justify-center px-4 sm:px-6"
                   style={{
                     zIndex: 30 - ar,
-                    pointerEvents: ar <= 1 ? 'auto' : 'none',
+                    // 外层铺满舞台，若可点击会拦住左右相邻卡露出的部分；
+                    // 统一禁用，只在内层真实卡片上恢复点击，点两侧卡即可切换。
+                    pointerEvents: 'none',
                     visibility: ar <= 1 ? 'visible' : 'hidden',
                   }}
                   aria-hidden={!isMain}
                 >
                   <motion.div
                     initial={false}
+                    style={{ pointerEvents: ar <= 1 ? 'auto' : 'none' }}
                     animate={{
-                      x: `${rel * 100}%`,
+                      x: `${rel * (narrow ? 82 : 100)}%`,
                       scale: isMain ? 1 : 0.88,
                       opacity: isMain ? 1 : 0.38,
                     }}

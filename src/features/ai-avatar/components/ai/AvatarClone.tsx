@@ -4,6 +4,7 @@ import { Upload, Camera, User, Check, RefreshCw, Sparkles, Image, Video, Box, Tr
 import type { ThemeConfig } from '../../lib/themes'
 import type { CharacterStyle, AvatarModel } from './types'
 import { avatarCloneService } from '../../services/avatarCloneService'
+import { newId } from '@/lib/utils'
 export type { AvatarModel }
 
 interface AvatarCloneProps {
@@ -21,7 +22,7 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
   const [progressText, setProgressText] = useState('')
   const progressIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
-  
+
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
 
@@ -115,7 +116,7 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
       { progress: 90, text: '正在优化细节效果...', duration: 1500 },
       { progress: 95, text: '即将完成...', duration: 1000 }
     ]
-    
+
     let currentStage = 0
     setProgressText(stages[0].text)
 
@@ -135,7 +136,7 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
       clearInterval(progressIntervalRef.current)
       progressIntervalRef.current = null
     }
-    
+
     if (success) {
       setProgress(100)
       setProgressText('生成完成！')
@@ -155,11 +156,11 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
 
     setIsCloning(true)
     startProgressAnimation()
-    
+
     try {
       // 1. 获取 base64 图片
       const base64 = await fileToBase64(uploadedMedia.file)
-      
+
       // 2. 调用克隆服务
       console.log(`Sending image for cloning (${(base64.length / 1024 / 1024).toFixed(2)} MB)...`)
       const result = await avatarCloneService.cloneAvatar({
@@ -172,7 +173,7 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
       }
 
       const avatarModel: AvatarModel = {
-        id: `avatar-${Date.now()}`,
+        id: newId('avatar'),
         name: `我的数字形象 ${new Date().toLocaleDateString()}`,
         type: uploadedMedia.type,
         url: result.url,
@@ -202,16 +203,16 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
     <div className="h-full flex flex-col">
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 overflow-auto">
         {/* 左侧：上传区域 - 包含标题和标签切换 */}
-        <div 
+        <div
           className="rounded-2xl p-4 md:p-6"
-          style={{ 
+          style={{
             background: themeConfig.colors.surface,
             border: `1px solid ${themeConfig.colors.border}`
           }}
         >
           {/* 标题合并到卡片中 */}
           <div className="mb-4">
-            <motion.h2 
+            <motion.h2
               className="text-lg md:text-xl font-bold mb-1"
               style={{ color: themeConfig.colors.text }}
               initial={{ opacity: 0, y: -10 }}
@@ -250,112 +251,243 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
                 className="hidden"
                 onChange={handleCameraCapture}
               />
-            {!uploadedMedia ? (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 md:grid-cols-1 gap-3 md:gap-4">
-                  {/* 左侧：上传按钮组 */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
-                    <motion.button
-                      onClick={() => fileInputRef.current?.click()}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="p-3 md:p-6 rounded-xl border-2 border-dashed flex flex-col items-center gap-2 md:gap-3 transition-all"
-                      style={{
-                        borderColor: themeConfig.colors.border,
-                        background: themeConfig.colors.bg
-                      }}
-                    >
-                      <div 
-                        className="w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center"
-                        style={{ background: themeConfig.colors.primaryMuted }}
+              {!uploadedMedia ? (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 md:grid-cols-1 gap-3 md:gap-4">
+                    {/* 左侧：上传按钮组 */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
+                      <motion.button
+                        onClick={() => fileInputRef.current?.click()}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="p-3 md:p-6 rounded-xl border-2 border-dashed flex flex-col items-center gap-2 md:gap-3 transition-all"
+                        style={{
+                          borderColor: themeConfig.colors.border,
+                          background: themeConfig.colors.bg
+                        }}
                       >
-                        <Upload size={20} className="md:w-6 md:h-6" style={{ color: themeConfig.colors.primary }} />
-                      </div>
-                      <div className="text-center">
-                        <p className="font-medium text-xs md:text-sm" style={{ color: themeConfig.colors.text }}>
-                          选择文件
-                        </p>
-                        <p className="text-[10px] md:text-xs" style={{ color: themeConfig.colors.textMuted }}>
-                          支持图片/视频
-                        </p>
-                      </div>
-                    </motion.button>
+                        <div
+                          className="w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center"
+                          style={{ background: themeConfig.colors.primaryMuted }}
+                        >
+                          <Upload size={20} className="md:w-6 md:h-6" style={{ color: themeConfig.colors.primary }} />
+                        </div>
+                        <div className="text-center">
+                          <p className="font-medium text-xs md:text-sm" style={{ color: themeConfig.colors.text }}>
+                            选择文件
+                          </p>
+                          <p className="text-[10px] md:text-xs" style={{ color: themeConfig.colors.textMuted }}>
+                            支持图片/视频
+                          </p>
+                        </div>
+                      </motion.button>
 
-                    <motion.button
-                      onClick={() => cameraInputRef.current?.click()}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="p-3 md:p-6 rounded-xl border-2 border-dashed flex flex-col items-center gap-2 md:gap-3 transition-all"
-                      style={{
-                        borderColor: themeConfig.colors.border,
-                        background: themeConfig.colors.bg
-                      }}
-                    >
-                      <div 
-                        className="w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center"
-                        style={{ background: themeConfig.colors.primaryMuted }}
+                      <motion.button
+                        onClick={() => cameraInputRef.current?.click()}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="p-3 md:p-6 rounded-xl border-2 border-dashed flex flex-col items-center gap-2 md:gap-3 transition-all"
+                        style={{
+                          borderColor: themeConfig.colors.border,
+                          background: themeConfig.colors.bg
+                        }}
                       >
-                        <Camera size={20} className="md:w-6 md:h-6" style={{ color: themeConfig.colors.primary }} />
+                        <div
+                          className="w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center"
+                          style={{ background: themeConfig.colors.primaryMuted }}
+                        >
+                          <Camera size={20} className="md:w-6 md:h-6" style={{ color: themeConfig.colors.primary }} />
+                        </div>
+                        <div className="text-center">
+                          <p className="font-medium text-xs md:text-sm" style={{ color: themeConfig.colors.text }}>
+                            拍照
+                          </p>
+                          <p className="text-[10px] md:text-xs" style={{ color: themeConfig.colors.textMuted }}>
+                            使用相机
+                          </p>
+                        </div>
+                      </motion.button>
+                    </div>
+
+                    {/* 右侧：风格选择 */}
+                    <div className="flex flex-col">
+                      <p
+                        className="text-xs md:text-sm font-medium mb-2 md:mb-3"
+                        style={{ color: themeConfig.colors.text }}
+                      >
+                        选择风格
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 h-full">
+                        {styleOptions.map((style) => (
+                          <motion.button
+                            key={style.id}
+                            onClick={() => setSelectedStyle(style.id)}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            className="relative p-2 md:p-4 rounded-xl border-2 flex items-center gap-2 md:gap-3 transition-all h-full md:min-h-[200px] overflow-hidden group"
+                            style={{
+                              borderColor: selectedStyle === style.id
+                                ? themeConfig.colors.primary
+                                : themeConfig.colors.border,
+                              background: themeConfig.colors.bg
+                            }}
+                          >
+                            {/* 背景图片 */}
+                            <div
+                              className="absolute inset-0 z-0 bg-cover bg-center transition-all duration-500"
+                              style={{
+                                backgroundImage: `url(${style.image})`,
+                                filter: selectedStyle === style.id ? 'brightness(0.7) saturate(1.2)' : 'brightness(0.5) grayscale(0.2)',
+                                transform: selectedStyle === style.id ? 'scale(1.1)' : 'scale(1)'
+                              }}
+                            />
+
+                            {/* 选中时的彩色遮罩 */}
+                            {selectedStyle === style.id && (
+                              <div
+                                className="absolute inset-0 z-1 opacity-30"
+                                style={{ background: themeConfig.colors.primary }}
+                              />
+                            )}
+
+                            {/* 内容布局 */}
+                            <div className="relative z-10 flex items-center gap-2 md:gap-3 w-full">
+                              <div
+                                className="w-8 h-8 md:w-10 md:h-10 rounded-lg flex items-center justify-center text-base md:text-xl shrink-0 shadow-lg"
+                                style={{
+                                  background: selectedStyle === style.id
+                                    ? themeConfig.colors.primary
+                                    : 'rgba(0, 0, 0, 0.3)',
+                                  backdropFilter: 'blur(4px)',
+                                  border: `1px solid rgba(255, 255, 255, 0.1)`
+                                }}
+                              >
+                                <span style={{ color: 'white' }}>
+                                  {style.icon}
+                                </span>
+                              </div>
+                              <div className="flex-1 text-left min-w-0">
+                                <p
+                                  className="font-bold text-xs md:text-sm truncate drop-shadow-md"
+                                  style={{ color: 'white' }}
+                                >
+                                  {style.name}
+                                </p>
+                              </div>
+                              {selectedStyle === style.id && (
+                                <motion.div
+                                  initial={{ scale: 0 }}
+                                  animate={{ scale: 1 }}
+                                  className="w-4 h-4 md:w-5 md:h-5 rounded-full flex items-center justify-center shrink-0 shadow-lg"
+                                  style={{ background: themeConfig.colors.primary }}
+                                >
+                                  <Check size={10} className="text-white" />
+                                </motion.div>
+                              )}
+                            </div>
+                          </motion.button>
+                        ))}
                       </div>
-                      <div className="text-center">
-                        <p className="font-medium text-xs md:text-sm" style={{ color: themeConfig.colors.text }}>
-                          拍照
-                        </p>
-                        <p className="text-[10px] md:text-xs" style={{ color: themeConfig.colors.textMuted }}>
-                          使用相机
-                        </p>
-                      </div>
-                    </motion.button>
+                    </div>
                   </div>
 
-                  {/* 右侧：风格选择 */}
-                  <div className="flex flex-col">
-                    <p 
-                      className="text-xs md:text-sm font-medium mb-2 md:mb-3"
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* 预览区域 */}
+                  <div
+                    className="relative rounded-xl overflow-hidden"
+                    style={{ aspectRatio: '4/3', background: themeConfig.colors.bgAlt }}
+                  >
+                    {uploadedMedia.type === 'video' ? (
+                      <video
+                        src={uploadedMedia.url}
+                        controls
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <img
+                        src={uploadedMedia.url}
+                        alt="预览"
+                        className="w-full h-full object-contain"
+                      />
+                    )}
+
+                    {/* 清除按钮 */}
+                    <motion.button
+                      onClick={clearMedia}
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                      className="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center"
+                      style={{
+                        background: 'rgba(244, 63, 94, 0.9)',
+                        color: 'white'
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </motion.button>
+
+                    {/* 类型标签 */}
+                    <div
+                      className="absolute bottom-2 left-2 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1"
+                      style={{
+                        background: themeConfig.colors.primary,
+                        color: 'white'
+                      }}
+                    >
+                      {uploadedMedia.type === 'video' ? <Video size={12} /> : <Image size={12} />}
+                      {uploadedMedia.type === 'video' ? '视频' : '图片'}
+                    </div>
+                  </div>
+
+                  {/* 风格选择（已上传素材时显示） */}
+                  <div className="pt-2">
+                    <p
+                      className="text-sm font-medium mb-3"
                       style={{ color: themeConfig.colors.text }}
                     >
                       选择风格
                     </p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-3 h-full">
+                    <div className="grid grid-cols-2 gap-3">
                       {styleOptions.map((style) => (
                         <motion.button
                           key={style.id}
                           onClick={() => setSelectedStyle(style.id)}
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
-                          className="relative p-2 md:p-4 rounded-xl border-2 flex items-center gap-2 md:gap-3 transition-all h-full md:min-h-[200px] overflow-hidden group"
+                          className="relative p-3 rounded-xl border-2 flex items-center gap-3 transition-all md:min-h-[200px] overflow-hidden group"
                           style={{
-                            borderColor: selectedStyle === style.id 
-                              ? themeConfig.colors.primary 
+                            borderColor: selectedStyle === style.id
+                              ? themeConfig.colors.primary
                               : themeConfig.colors.border,
                             background: themeConfig.colors.bg
                           }}
                         >
                           {/* 背景图片 */}
-                          <div 
+                          <div
                             className="absolute inset-0 z-0 bg-cover bg-center transition-all duration-500"
-                            style={{ 
+                            style={{
                               backgroundImage: `url(${style.image})`,
                               filter: selectedStyle === style.id ? 'brightness(0.7) saturate(1.2)' : 'brightness(0.5) grayscale(0.2)',
                               transform: selectedStyle === style.id ? 'scale(1.1)' : 'scale(1)'
                             }}
                           />
-                          
+
                           {/* 选中时的彩色遮罩 */}
                           {selectedStyle === style.id && (
-                            <div 
+                            <div
                               className="absolute inset-0 z-1 opacity-30"
                               style={{ background: themeConfig.colors.primary }}
                             />
                           )}
 
                           {/* 内容布局 */}
-                          <div className="relative z-10 flex items-center gap-2 md:gap-3 w-full">
-                            <div 
-                              className="w-8 h-8 md:w-10 md:h-10 rounded-lg flex items-center justify-center text-base md:text-xl shrink-0 shadow-lg"
-                              style={{ 
-                                background: selectedStyle === style.id 
-                                  ? themeConfig.colors.primary 
+                          <div className="relative z-10 flex items-center gap-3 w-full">
+                            <div
+                              className="w-10 h-10 rounded-lg flex items-center justify-center text-xl shrink-0 shadow-lg"
+                              style={{
+                                background: selectedStyle === style.id
+                                  ? themeConfig.colors.primary
                                   : 'rgba(0, 0, 0, 0.3)',
                                 backdropFilter: 'blur(4px)',
                                 border: `1px solid rgba(255, 255, 255, 0.1)`
@@ -365,9 +497,9 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
                                 {style.icon}
                               </span>
                             </div>
-                            <div className="flex-1 text-left min-w-0">
-                              <p 
-                                className="font-bold text-xs md:text-sm truncate drop-shadow-md"
+                            <div className="flex-1 text-left">
+                              <p
+                                className="font-bold text-sm drop-shadow-md"
                                 style={{ color: 'white' }}
                               >
                                 {style.name}
@@ -377,10 +509,10 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
                               <motion.div
                                 initial={{ scale: 0 }}
                                 animate={{ scale: 1 }}
-                                className="w-4 h-4 md:w-5 md:h-5 rounded-full flex items-center justify-center shrink-0 shadow-lg"
+                                className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 shadow-lg"
                                 style={{ background: themeConfig.colors.primary }}
                               >
-                                <Check size={10} className="text-white" />
+                                <Check size={12} className="text-white" />
                               </motion.div>
                             )}
                           </div>
@@ -388,218 +520,87 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
                       ))}
                     </div>
                   </div>
-                </div>
 
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {/* 预览区域 */}
-                <div 
-                  className="relative rounded-xl overflow-hidden"
-                  style={{ aspectRatio: '4/3', background: themeConfig.colors.bgAlt }}
-                >
-                  {uploadedMedia.type === 'video' ? (
-                    <video
-                      src={uploadedMedia.url}
-                      controls
-                      className="w-full h-full object-contain"
-                    />
-                  ) : (
-                    <img
-                      src={uploadedMedia.url}
-                      alt="预览"
-                      className="w-full h-full object-contain"
-                    />
-                  )}
-
-                  {/* 清除按钮 */}
+                  {/* 操作按钮 */}
                   <motion.button
-                    onClick={clearMedia}
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                    className="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center"
+                    onClick={cloneAvatar}
+                    disabled={isCloning}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className="w-full py-3 rounded-xl flex items-center justify-center gap-2 font-medium disabled:opacity-50"
                     style={{
-                      background: 'rgba(244, 63, 94, 0.9)',
+                      background: `linear-gradient(135deg, ${themeConfig.colors.primary}, ${themeConfig.colors.primaryGlow})`,
                       color: 'white'
                     }}
                   >
-                    <Trash2 size={16} />
+                    {isCloning ? (
+                      <>
+                        <RefreshCw size={18} className="animate-spin" />
+                        生成中...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={18} />
+                        生成数字形象
+                      </>
+                    )}
                   </motion.button>
 
-                  {/* 类型标签 */}
-                  <div 
-                    className="absolute bottom-2 left-2 px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1"
-                    style={{
-                      background: themeConfig.colors.primary,
-                      color: 'white'
-                    }}
-                  >
-                    {uploadedMedia.type === 'video' ? <Video size={12} /> : <Image size={12} />}
-                    {uploadedMedia.type === 'video' ? '视频' : '图片'}
-                  </div>
-                </div>
-
-                {/* 风格选择（已上传素材时显示） */}
-                <div className="pt-2">
-                  <p 
-                    className="text-sm font-medium mb-3"
-                    style={{ color: themeConfig.colors.text }}
-                  >
-                    选择风格
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    {styleOptions.map((style) => (
-                      <motion.button
-                        key={style.id}
-                        onClick={() => setSelectedStyle(style.id)}
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="relative p-3 rounded-xl border-2 flex items-center gap-3 transition-all md:min-h-[200px] overflow-hidden group"
+                  {/* 进度条 */}
+                  <AnimatePresence>
+                    {isCloning && progress > 0 && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="mt-4 p-4 rounded-xl"
                         style={{
-                          borderColor: selectedStyle === style.id 
-                            ? themeConfig.colors.primary 
-                            : themeConfig.colors.border,
-                          background: themeConfig.colors.bg
+                          background: themeConfig.colors.bgAlt,
+                          border: `1px solid ${themeConfig.colors.border}`
                         }}
                       >
-                        {/* 背景图片 */}
-                        <div 
-                          className="absolute inset-0 z-0 bg-cover bg-center transition-all duration-500"
-                          style={{ 
-                            backgroundImage: `url(${style.image})`,
-                            filter: selectedStyle === style.id ? 'brightness(0.7) saturate(1.2)' : 'brightness(0.5) grayscale(0.2)',
-                            transform: selectedStyle === style.id ? 'scale(1.1)' : 'scale(1)'
-                          }}
-                        />
-                        
-                        {/* 选中时的彩色遮罩 */}
-                        {selectedStyle === style.id && (
-                          <div 
-                            className="absolute inset-0 z-1 opacity-30"
-                            style={{ background: themeConfig.colors.primary }}
-                          />
-                        )}
-
-                        {/* 内容布局 */}
-                        <div className="relative z-10 flex items-center gap-3 w-full">
-                          <div 
-                            className="w-10 h-10 rounded-lg flex items-center justify-center text-xl shrink-0 shadow-lg"
-                            style={{ 
-                              background: selectedStyle === style.id 
-                                ? themeConfig.colors.primary 
-                                : 'rgba(0, 0, 0, 0.3)',
-                              backdropFilter: 'blur(4px)',
-                              border: `1px solid rgba(255, 255, 255, 0.1)`
-                            }}
-                          >
-                            <span style={{ color: 'white' }}>
-                              {style.icon}
-                            </span>
-                          </div>
-                          <div className="flex-1 text-left">
-                            <p 
-                              className="font-bold text-sm drop-shadow-md"
-                              style={{ color: 'white' }}
-                            >
-                              {style.name}
-                            </p>
-                          </div>
-                          {selectedStyle === style.id && (
-                            <motion.div
-                              initial={{ scale: 0 }}
-                              animate={{ scale: 1 }}
-                              className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 shadow-lg"
-                              style={{ background: themeConfig.colors.primary }}
-                            >
-                              <Check size={12} className="text-white" />
-                            </motion.div>
-                          )}
+                        <div className="flex justify-between items-center mb-2">
+                          <p className="text-sm font-medium" style={{ color: themeConfig.colors.text }}>
+                            {progressText}
+                          </p>
+                          <p className="text-sm font-bold" style={{ color: themeConfig.colors.primary }}>
+                            {progress}%
+                          </p>
                         </div>
-                      </motion.button>
-                    ))}
-                  </div>
+                        <div
+                          className="h-2 rounded-full overflow-hidden"
+                          style={{ background: themeConfig.colors.border }}
+                        >
+                          <motion.div
+                            initial={{ width: '0%' }}
+                            animate={{ width: `${progress}%` }}
+                            transition={{ duration: 0.3, ease: 'easeOut' }}
+                            className="h-full rounded-full"
+                            style={{
+                              background: `linear-gradient(90deg, ${themeConfig.colors.primary}, ${themeConfig.colors.primaryGlow})`,
+                              boxShadow: `0 0 10px ${themeConfig.colors.primary}60`
+                            }}
+                          />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
-
-                {/* 操作按钮 */}
-                <motion.button
-                  onClick={cloneAvatar}
-                  disabled={isCloning}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="w-full py-3 rounded-xl flex items-center justify-center gap-2 font-medium disabled:opacity-50"
-                  style={{
-                    background: `linear-gradient(135deg, ${themeConfig.colors.primary}, ${themeConfig.colors.primaryGlow})`,
-                    color: 'white'
-                  }}
-                >
-                  {isCloning ? (
-                    <>
-                      <RefreshCw size={18} className="animate-spin" />
-                      生成中...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={18} />
-                      生成数字形象
-                    </>
-                  )}
-                </motion.button>
-
-                {/* 进度条 */}
-                <AnimatePresence>
-                  {isCloning && progress > 0 && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      className="mt-4 p-4 rounded-xl"
-                      style={{ 
-                        background: themeConfig.colors.bgAlt,
-                        border: `1px solid ${themeConfig.colors.border}`
-                      }}
-                    >
-                      <div className="flex justify-between items-center mb-2">
-                        <p className="text-sm font-medium" style={{ color: themeConfig.colors.text }}>
-                          {progressText}
-                        </p>
-                        <p className="text-sm font-bold" style={{ color: themeConfig.colors.primary }}>
-                          {progress}%
-                        </p>
-                      </div>
-                      <div 
-                        className="h-2 rounded-full overflow-hidden"
-                        style={{ background: themeConfig.colors.border }}
-                      >
-                        <motion.div
-                          initial={{ width: '0%' }}
-                          animate={{ width: `${progress}%` }}
-                          transition={{ duration: 0.3, ease: 'easeOut' }}
-                          className="h-full rounded-full"
-                          style={{ 
-                            background: `linear-gradient(90deg, ${themeConfig.colors.primary}, ${themeConfig.colors.primaryGlow})`,
-                            boxShadow: `0 0 10px ${themeConfig.colors.primary}60`
-                          }}
-                        />
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
 
 
         {/* 右侧：预览区域 */}
-        <div 
+        <div
           className="rounded-2xl p-6"
-          style={{ 
+          style={{
             background: themeConfig.colors.surface,
             border: `1px solid ${themeConfig.colors.border}`
           }}
         >
-          <h3 
+          <h3
             className="text-lg font-semibold mb-4 flex items-center gap-2"
             style={{ color: themeConfig.colors.text }}
           >
@@ -619,7 +620,7 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
                   border: `1px solid ${themeConfig.colors.emerald}`
                 }}
               >
-                <div 
+                <div
                   className="w-10 h-10 rounded-full flex items-center justify-center"
                   style={{ background: `rgba(16, 185, 129, 0.2)` }}
                 >
@@ -636,10 +637,10 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
               </motion.div>
 
               {/* 形象预览 */}
-              <div 
+              <div
                 className="rounded-xl overflow-hidden"
-                style={{ 
-                  aspectRatio: '4/3', 
+                style={{
+                  aspectRatio: '4/3',
                   background: themeConfig.colors.bgAlt,
                   border: `1px solid ${themeConfig.colors.border}`
                 }}
@@ -658,7 +659,7 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <div 
+                    <div
                       className="w-32 h-40 rounded-2xl flex items-center justify-center text-6xl"
                       style={{
                         background: clonedAvatar.style === 'cartoon'
@@ -675,7 +676,7 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
               </div>
 
               {/* 形象信息 */}
-              <div 
+              <div
                 className="p-4 rounded-xl space-y-2"
                 style={{ background: themeConfig.colors.bgAlt }}
               >
@@ -700,11 +701,11 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
               </div>
             </div>
           ) : (
-            <div 
+            <div
               className="h-full flex flex-col items-center justify-center text-center p-8"
               style={{ minHeight: '300px' }}
             >
-              <div 
+              <div
                 className="w-16 h-16 rounded-full flex items-center justify-center mb-4"
                 style={{ background: themeConfig.colors.bgAlt }}
               >

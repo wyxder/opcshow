@@ -63,6 +63,43 @@ export function safeHtml(value, { field = 'html', max = 20000 } = {}) {
     .replace(/javascript:/gi, '')
 }
 
+const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor'])
+
+/**
+ * 内容 payload 的通用 JSON 校验：限制深度、字符串长度、数组长度与键数量，
+ * 拒绝原型污染键，避免后台把任意结构直接写进内容域。
+ */
+export function safeData(value, {
+  field = 'payload',
+  depth = 0,
+  maxDepth = 8,
+  maxString = 500000,
+  maxItems = 1000,
+  maxKeys = 200,
+} = {}) {
+  if (depth > maxDepth) throw fail(`${field} 嵌套层级过深`)
+  if (value === null || typeof value === 'number' || typeof value === 'boolean') return value
+  if (typeof value === 'string') {
+    if (value.length > maxString) throw fail(`${field} 字符串过长`)
+    return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+  }
+  if (Array.isArray(value)) {
+    if (value.length > maxItems) throw fail(`${field} 数组最多 ${maxItems} 项`)
+    return value.map((item, index) => safeData(item, { field: `${field}[${index}]`, depth: depth + 1, maxDepth, maxString, maxItems, maxKeys }))
+  }
+  if (isPlainObject(value)) {
+    const keys = Object.keys(value)
+    if (keys.length > maxKeys) throw fail(`${field} 字段过多`)
+    const out = {}
+    for (const key of keys) {
+      if (FORBIDDEN_KEYS.has(key)) throw fail(`${field} 包含非法字段 ${key}`)
+      out[key] = safeData(value[key], { field: `${field}.${key}`, depth: depth + 1, maxDepth, maxString, maxItems, maxKeys })
+    }
+    return out
+  }
+  throw fail(`${field} 含不支持的数据类型`)
+}
+
 /** 敏感词表（B-04）：命中进 pending 而不是直接拒绝，交人工审核 */
 const BLOCKED = ['操你', '傻逼', '法轮', '赌博', '代开发票', '加微信返利']
 export function containsBlocked(value) {

@@ -124,22 +124,21 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            react: ['react', 'react-dom', 'react-router-dom'],
-            motion: ['framer-motion'],
-            // F-12：图标库单独成块，避免每个页面 chunk 各留一份被入口重复计入
-            icons: ['lucide-react'],
-            // 编辑器依赖只被后台抽屉动态引用，不得进入首屏 modulepreload
-            'vendor-editor': [
-              '@codemirror/state',
-              '@codemirror/view',
-              '@codemirror/language',
-              '@codemirror/lang-markdown',
-              '@codemirror/commands',
-              'markdown-it',
-            ],
-            // KaTeX 只在公式出现时按需加载，单独成块，避免把 CM6 一起拖进公式路径
-            'vendor-katex': ['katex'],
+          // 重依赖按「能力」拆 vendor，页面 chunk 不重复计入体积预算。
+          manualChunks(id) {
+            const file = id.replace(/\\/g, '/')
+            if (file.includes('/src/features/ai-avatar/lib/live2d/')) return 'vendor-live2d'
+            if (!file.includes('/node_modules/')) return undefined
+            if (/node_modules\/(react|react-dom|react-router-dom|scheduler|@remix-run\/router)\//.test(file)) return 'react'
+            if (file.includes('/node_modules/framer-motion/')) return 'motion'
+            if (file.includes('/node_modules/lucide-react/')) return 'icons'
+            if (/node_modules\/(three|@react-three)\//.test(file)) return 'vendor-3d'
+            if (/node_modules\/(echarts|echarts-for-react|zrender)\//.test(file)) return 'vendor-charts'
+            if (/node_modules\/(html2canvas|qrcode)\//.test(file)) return 'vendor-share'
+            if (file.includes('/node_modules/@supabase/')) return 'vendor-supabase'
+            if (/node_modules\/(@codemirror|markdown-it)\//.test(file)) return 'vendor-editor'
+            if (file.includes('/node_modules/katex/')) return 'vendor-katex'
+            return undefined
           },
         },
       },

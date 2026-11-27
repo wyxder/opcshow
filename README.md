@@ -283,6 +283,11 @@ API_CORS_ORIGIN=http://localhost:5273,http://127.0.0.1:5273,http://localhost:417
 | `TRUST_PROXY` | `0` | 设为 `1` 才信任 `X-Real-IP` / `X-Forwarded-For`（部署在 Nginx 后时启用） |
 | `AI_BASE_URL` / `AI_API_KEY` | 空 | OpenAI 兼容网关；**留空则只做检索摘录** |
 | `AI_MODEL` | `deepseek-chat` | 默认模型名 |
+| `AVATAR_AI_BASE_URL` / `AVATAR_AI_API_KEY` | 空 | 数字人聊天独立上游；留空复用 `AI_*` |
+| `AVATAR_AI_MODEL` | 空 | 数字人模型；留空复用 `AI_MODEL` |
+| `AVATAR_FALLBACK_*` | SiliconFlow | 数字人备用模型；无 Key 时不启用 |
+| `SILICONFLOW_API_KEY` | 空 | ASR / TTS 服务端密钥，**禁止使用 `VITE_` 前缀** |
+| `MODELSCOPE_API_KEY` | 空 | 形象生成服务端密钥 |
 | `AI_TIMEOUT_MS` / `AI_FIRST_TOKEN_MS` | `25000` / `8000` | 总超时与首 token 超时 |
 | `AI_MAX_OUTPUT_TOKENS` | `700` | 单次输出上限 |
 | `AI_DAILY_QUOTA` / `AI_MONTHLY_TOKEN_BUDGET` | `60` / `3000000` | 按 IP 日配额 / 月度 token 预算 |

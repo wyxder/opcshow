@@ -87,7 +87,9 @@ const CONTEXT_CASES = [
   { q: 'RSI 怎么闭环？', context: { articleId: 'rsi-loop', sectionId: 'r1', articleTitle: 'RSI 自进化' }, prefix: '/learn/rsi-loop' },
 ]
 
-const index = buildIndex(snapshot.articles ?? [])
+// 与线上索引口径一致：只评测已发布文章；旧 seed 没有 status 时按已发布处理。
+const publishedArticles = (snapshot.articles ?? []).filter((a) => !a.status || a.status === 'published')
+const index = buildIndex(publishedArticles)
 
 let hit = 0
 let mrrSum = 0
@@ -134,7 +136,7 @@ const contextRate = contextResults.filter((x) => x.pass).length / contextResults
 const report = {
   generatedAt: new Date().toISOString(),
   source: snapshotPath.endsWith('server/data/content.json') ? 'runtime' : 'seed',
-  corpus: { articles: snapshot.articles?.length ?? 0, chunks: index.chunks.length },
+  corpus: { articles: publishedArticles.length, chunks: index.chunks.length },
   retrieval: { questions: QUESTIONS.length, hitRate: Number(hitRate.toFixed(3)), mrr: Number(mrr.toFixed(3)), failures },
   context: { cases: CONTEXT_CASES.length, accuracy: Number(contextRate.toFixed(3)), results: contextResults },
   generation: { referenceAccuracy: Number(referenceAccuracy.toFixed(3)) },

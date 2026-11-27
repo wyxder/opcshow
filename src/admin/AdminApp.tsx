@@ -8,14 +8,14 @@ import { getSession, logout, type AdminSession } from '@/services/auth'
 import { serverConfig } from '@/services/config'
 import { apiJsonSafe } from '@/services/http'
 import { listPending } from '@/services/guestbook'
-import AnalyticsPage from '@/admin/pages/AnalyticsPage'
-import ContentPage from '@/admin/pages/ContentPage'
-import FilesAdminPage from '@/admin/pages/FilesAdminPage'
-import ModerationPage from '@/admin/pages/ModerationPage'
-import OverviewPage from '@/admin/pages/OverviewPage'
-import ProfilePage from '@/admin/pages/ProfilePage'
-import SettingsPage from '@/admin/pages/SettingsPage'
-// 重页面拆 chunk，避免 Admin 首包超过 50 kB 预算
+// 所有后台页面按需加载，Admin 壳只保留导航、会话与登录逻辑。
+const AnalyticsPage = lazy(() => import('@/admin/pages/AnalyticsPage'))
+const ContentPage = lazy(() => import('@/admin/pages/ContentPage'))
+const FilesAdminPage = lazy(() => import('@/admin/pages/FilesAdminPage'))
+const ModerationPage = lazy(() => import('@/admin/pages/ModerationPage'))
+const OverviewPage = lazy(() => import('@/admin/pages/OverviewPage'))
+const ProfilePage = lazy(() => import('@/admin/pages/ProfilePage'))
+const SettingsPage = lazy(() => import('@/admin/pages/SettingsPage'))
 const AiConfigPage = lazy(() => import('@/admin/pages/AiConfigPage'))
 const ResumeAdminPage = lazy(() => import('@/admin/pages/ResumeAdminPage'))
 
@@ -144,7 +144,15 @@ export default function AdminApp() {
           <span className="font-mono text-[9.5px] text-ink/45">接入方式：VITE_API_BASE=/api（同源代理到 {serverConfig.authLoginPath}）</span>
         </div>
       )}
-      {page}
+      <Suspense
+        fallback={
+          <div className="flex min-h-[40vh] items-center justify-center font-mono text-[11px] text-admin-muted">
+            正在加载管理模块…
+          </div>
+        }
+      >
+        {page}
+      </Suspense>
       {node}
     </AdminShell>
   )

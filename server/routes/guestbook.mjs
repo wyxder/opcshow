@@ -132,15 +132,25 @@ route('POST', '/api/guestbook/:id/like', async ({ req, res, reqId, params }) => 
 
 route('POST', '/api/guestbook/:id/report', async ({ req, res, reqId, params }) => {
   if (!rateLimit(`report:${clientIp(req)}`, 5, 10 * 60 * 1000).ok) return sendError(res, 429, 'RATE_LIMITED', '举报过于频繁', reqId)
+  const hash = ipHash(req)
+  const now = Date.now()
   const { guestbook } = await getStores()
+  let duplicate = false
   const item = await guestbook.update((data) => {
     const m = data.messages.find((x) => x.id === params.id)
     if (!m) throw Object.assign(new Error('留言不存在'), { status: 404, code: 'NOT_FOUND' })
+    // 同一 IP 7 天内只计一次，防止单人连续举报把正常留言打下墙。
+    m.reportedBy = (m.reportedBy ?? []).filter((r) => now - new Date(r.at).getTime() < 7 * 86400000)
+    if (m.reportedBy.some((r) => r.ipHash === hash)) {
+      duplicate = true
+      return m
+    }
+    m.reportedBy.push({ ipHash: hash, at: new Date(now).toISOString() })
     m.reports = (m.reports ?? 0) + 1
     if (m.reports >= 3) m.status = 'pending'
     return m
   })
-  sendJson(res, 200, { id: item.id, reports: item.reports, status: item.status })
+  sendJson(res, 200, { id: item.id, reports: item.reports, status: item.status, duplicate })
 })
 
 route('DELETE', '/api/guestbook/:id', async ({ req, res, reqId, params }) => {

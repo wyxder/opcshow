@@ -6,6 +6,7 @@ import html2canvas from 'html2canvas'
 import QRCode from 'qrcode'
 import { useTheme } from '../../hooks/useTheme'
 import type { VoiceModel, AvatarModel, CharacterStyle } from './types'
+import { sanitizeShareConfig } from '../../lib/sharePayload'
 
 interface ShareDialogProps {
   isOpen: boolean
@@ -113,7 +114,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
   useEffect(() => {
     if (!isOpen) return
 
-    const configToShare = {
+    const configToShare = sanitizeShareConfig({
       voiceModel,
       avatarModel,
       characterStyle,
@@ -126,7 +127,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
       },
       skills: skills,
       template: currentTemplate
-    }
+    })
 
     try {
       const jsonStr = JSON.stringify(configToShare)
@@ -136,7 +137,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
         .replace(/=+$/, '')
 
       const shareId = `data_${base64}`
-      
+
       const shares = JSON.parse(localStorage.getItem('ai_character_shares') || '{}')
       shares[shareId] = configToShare
       localStorage.setItem('ai_character_shares', JSON.stringify(shares))
@@ -155,12 +156,12 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
           light: '#ffffff'
         }
       })
-      .then(url => {
-        setQrCodeUrl(url)
-      })
-      .catch(err => {
-        console.error('Failed to generate local QR code:', err)
-      })
+        .then(url => {
+          setQrCodeUrl(url)
+        })
+        .catch(err => {
+          console.error('Failed to generate local QR code:', err)
+        })
     } catch (err) {
       console.error('Failed to generate share URL:', err)
     }
@@ -189,10 +190,10 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
   const handleDownloadCard = async () => {
     if (!cardRef.current || downloading) return
     setDownloading(true)
-    
+
     try {
       await new Promise(resolve => setTimeout(resolve, 300))
-      
+
       let exportBg = '#0f172a'
       if (currentTemplate === 'minimal') exportBg = '#ffffff'
       if (currentTemplate === 'artistic') exportBg = '#fef7f0'
@@ -413,21 +414,19 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
             <div className="flex border-b border-white/10 bg-white/5 relative z-10 px-6">
               <button
                 onClick={() => setActiveSection('poster')}
-                className={`flex-1 py-3 text-center text-xs font-bold transition-all border-b-2 ${
-                  activeSection === 'poster'
-                    ? 'border-indigo-500 text-white'
-                    : 'border-transparent text-white/50 hover:text-white/80'
-                }`}
+                className={`flex-1 py-3 text-center text-xs font-bold transition-all border-b-2 ${activeSection === 'poster'
+                  ? 'border-indigo-500 text-white'
+                  : 'border-transparent text-white/50 hover:text-white/80'
+                  }`}
               >
                 生成分享海报
               </button>
               <button
                 onClick={() => setActiveSection('embed')}
-                className={`flex-1 py-3 text-center text-xs font-bold transition-all border-b-2 ${
-                  activeSection === 'embed'
-                    ? 'border-indigo-500 text-white'
-                    : 'border-transparent text-white/50 hover:text-white/80'
-                }`}
+                className={`flex-1 py-3 text-center text-xs font-bold transition-all border-b-2 ${activeSection === 'embed'
+                  ? 'border-indigo-500 text-white'
+                  : 'border-transparent text-white/50 hover:text-white/80'
+                  }`}
               >
                 嵌入到网页 (Iframe/Scripts)
               </button>
@@ -446,11 +445,10 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                       <button
                         key={tpl.id}
                         onClick={() => setCurrentTemplate(tpl.id as TemplateType)}
-                        className={`flex flex-col items-center justify-center p-1.5 rounded-2xl border text-center transition-all ${
-                          currentTemplate === tpl.id 
-                            ? 'border-indigo-400 bg-indigo-500/25 shadow-[0_0_15px_rgba(99,102,241,0.3)]' 
-                            : 'border-white/5 bg-white/5 hover:bg-white/10'
-                        }`}
+                        className={`flex flex-col items-center justify-center p-1.5 rounded-2xl border text-center transition-all ${currentTemplate === tpl.id
+                          ? 'border-indigo-400 bg-indigo-500/25 shadow-[0_0_15px_rgba(99,102,241,0.3)]'
+                          : 'border-white/5 bg-white/5 hover:bg-white/10'
+                          }`}
                       >
                         <div className={`w-8 h-8 rounded-full ${tpl.swatchBg} flex items-center justify-center text-xs font-bold shadow-inner mb-1 border border-white/10 shrink-0`}>
                           {tpl.icon}
@@ -463,9 +461,9 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
 
                 {/* Scrollable Container for Card Preview + Action Buttons */}
                 <div className="flex-1 overflow-y-auto p-6 space-y-6 max-h-[calc(80vh-170px)] custom-scrollbar relative z-10">
-                  
+
                   {/* --- The Sharing Card Canvas (#share-card-content) --- */}
-                  <div 
+                  <div
                     ref={cardRef}
                     id="share-card-content"
                     className={s.wrapper}
@@ -508,18 +506,18 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
 
                     {/* Card Main Columns (Details on left, Digital Human Portrait on right) */}
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 relative z-10">
-                      
+
                       {/* Left Column: User details, DNA & Skill Matrix (7 cols on desktop) */}
                       <div className="sm:col-span-7 flex flex-col justify-between gap-4">
-                        
+
                         {/* Basic Info with Avatar to the Left of Nickname */}
                         <div className="flex flex-col gap-2.5">
                           <div className="flex items-center gap-3 text-left">
                             {/* User Setting Avatar (Left) */}
                             <div className={s.avatar}>
-                              <img 
-                                src={profile.avatar} 
-                                alt="User Profile Avatar" 
+                              <img
+                                src={profile.avatar}
+                                alt="User Profile Avatar"
                                 className="w-full h-full object-cover"
                                 crossOrigin="anonymous"
                                 onError={(e) => {
@@ -599,7 +597,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
 
                       {/* Right Column: 3D/2D Digital Human Portrait on the right of bio (5 cols on desktop) */}
                       <div className="sm:col-span-5 flex flex-col items-center justify-center">
-                        <motion.div 
+                        <motion.div
                           animate={{ y: [0, -6, 0] }}
                           transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
                           className={s.portraitContainer}
@@ -608,11 +606,11 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                           <span className={s.portraitBadge}>
                             {currentTemplate === 'cyber' ? '● 3D ONLINE' : 'AI DIGITAL CLONE'}
                           </span>
-                          
+
                           {/* Portrait Image (Using current customized avatar) */}
-                          <img 
-                            src={avatarUrl} 
-                            alt="AI 3D Clone representation" 
+                          <img
+                            src={avatarUrl}
+                            alt="AI 3D Clone representation"
                             className="w-full h-full object-cover select-none pointer-events-none"
                             crossOrigin="anonymous"
                             onError={(e) => {
@@ -641,14 +639,14 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                           长按或扫描右侧二维码，即可直接进入我的专属数字人界面，体验定制 of 音色、形象及知识库对话。
                         </p>
                       </div>
-                      
+
                       {/* QR Code Container */}
                       <div className={s.qrContainer}>
                         {qrCodeUrl ? (
-                          <img 
-                            src={qrCodeUrl} 
-                            alt="QR Code" 
-                            className="w-full h-full object-contain" 
+                          <img
+                            src={qrCodeUrl}
+                            alt="QR Code"
+                            className="w-full h-full object-contain"
                             crossOrigin="anonymous"
                           />
                         ) : (
@@ -695,12 +693,12 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
               <div className="flex-1 overflow-y-auto p-6 space-y-6 max-h-[calc(80vh-170px)] custom-scrollbar relative z-10">
                 {/* Embed Content */}
                 <div className="space-y-5 text-left text-white font-sans">
-                  
+
                   {/* 1. Share Link Section */}
                   <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-2.5">
                     <div className="flex justify-between items-center">
                       <label className="text-xs font-bold text-slate-350">分享链接</label>
-                      <button 
+                      <button
                         onClick={() => handleCopyText(shareUrl, 'link')}
                         className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
                       >
@@ -717,9 +715,9 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                         )}
                       </button>
                     </div>
-                    <input 
-                      type="text" 
-                      readOnly 
+                    <input
+                      type="text"
+                      readOnly
                       value={shareUrl}
                       className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80 outline-none select-all"
                     />
@@ -732,7 +730,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                         <label className="text-xs font-bold text-slate-350">嵌入到网页 (Iframe)</label>
                         <p className="text-[10px] text-white/50 mt-0.5">将以下 iframe 嵌入到你的网站中的目标位置</p>
                       </div>
-                      <button 
+                      <button
                         onClick={() => handleCopyText(`<iframe src="${shareUrl}" style="width: 100%; height: 100%; min-height: 700px" frameborder="0" allow="microphone"></iframe>`, 'iframe')}
                         className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
                       >
@@ -749,8 +747,8 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                         )}
                       </button>
                     </div>
-                    <textarea 
-                      readOnly 
+                    <textarea
+                      readOnly
                       value={`<iframe src="${shareUrl}" style="width: 100%; height: 100%; min-height: 700px" frameborder="0" allow="microphone"></iframe>`}
                       rows={4}
                       className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80 outline-none font-mono resize-none select-all"
@@ -764,7 +762,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                         <label className="text-xs font-bold text-slate-350">嵌入脚本 (Scripts)</label>
                         <p className="text-[10px] text-white/50 mt-0.5">将以下代码嵌入到你的网站中，在页面右下角显示浮动气泡对话窗口</p>
                       </div>
-                      <button 
+                      <button
                         onClick={() => handleCopyText(`<script>\n  window.sentioConfig = {\n    baseUrl: "${window.location.origin}",\n    appId: "${shareUrl.split('shareId=')[1] || '1e7bafbb-e514-4e52-bb10-cb4b7917fa27'}",\n    dynamicScript: true\n  };\n</script>\n<script src="${window.location.origin}/sentio/embed.js"></script>`, 'script')}
                         className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
                       >
@@ -781,8 +779,8 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                         )}
                       </button>
                     </div>
-                    <textarea 
-                      readOnly 
+                    <textarea
+                      readOnly
                       value={`<script>
   window.sentioConfig = {
     baseUrl: "${window.location.origin}",
@@ -803,7 +801,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
             {/* Modal Footer Info */}
             <div className="px-6 py-3.5 border-t border-white/10 bg-white/5 flex items-center justify-center text-center relative z-10">
               <span className="text-[10px] text-white/50">
-                支持跨设备同步 · 加密链接保证数据私密性
+                支持跨设备同步 · 仅分享公开配置，原始声音与上传人脸不会进入链接
               </span>
             </div>
 

@@ -76,6 +76,41 @@ async function readSid(req) {
   return jar[`__Host-${SESSION_COOKIE}`] ?? jar[SESSION_COOKIE] ?? ''
 }
 
+function sameDigest(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false
+  const left = Buffer.from(a, 'hex')
+  const right = Buffer.from(b, 'hex')
+  return left.length === right.length && timingSafeEqual(left, right)
+}
+
+/** Bearer API 令牌：只比对 hash，不落明文；每次请求校验撤销状态。 */
+async function tokenSession(req) {
+  const header = String(req.headers.authorization ?? '')
+  const matched = /^Bearer\s+(.+)$/i.exec(header.trim())
+  if (!matched) return null
+  const raw = matched[1].trim()
+  if (raw.length < 20 || raw.length > 200) return null
+  const digest = sha256(raw)
+  const { settings } = await getStores()
+  const data = await settings.read()
+  const token = (data.tokens ?? []).find((item) => item && !item.revoked && sameDigest(item.hash, digest))
+  if (!token) return null
+  const now = Date.now()
+  if (!token.lastUsedAt || now - new Date(token.lastUsedAt).getTime() > 60 * 1000) {
+    await settings.update((d) => {
+      const hit = (d.tokens ?? []).find((item) => item.id === token.id && !item.revoked)
+      if (hit) hit.lastUsedAt = new Date(now).toISOString()
+    })
+  }
+  return {
+    mode: 'token',
+    user: token.name || `api:${token.id}`,
+    role: token.role === 'editor' ? 'editor' : 'admin',
+    expiresAt: null,
+    tokenId: token.id,
+  }
+}
+
 export async function login({ user, password }, req) {
   const ip = clientIp(req)
   const limit = rateLimit(`login:${ip}`, 8, 10 * 60 * 1000)
@@ -106,12 +141,15 @@ export function sessionCookie(sid) {
 
 export async function getSession(req) {
   const sid = await readSid(req)
-  if (!sid) return null
-  const { sessions } = await getStores()
-  const data = await sessions.read()
-  const found = data.sessions.find((s) => s.id === sessionKey(sid))
-  if (!found || found.expiresAt < Date.now()) return null
-  return { mode: 'real', user: found.user, role: found.role, expiresAt: new Date(found.expiresAt).toISOString(), sid }
+  if (sid) {
+    const { sessions } = await getStores()
+    const data = await sessions.read()
+    const found = data.sessions.find((s) => s.id === sessionKey(sid))
+    if (found && found.expiresAt >= Date.now()) {
+      return { mode: 'real', user: found.user, role: found.role, expiresAt: new Date(found.expiresAt).toISOString(), sid }
+    }
+  }
+  return tokenSession(req)
 }
 
 export async function logout(req) {

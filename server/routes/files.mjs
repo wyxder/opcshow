@@ -46,6 +46,31 @@ const humanSize = (bytes) => {
 
 const extOf = (name) => extname(name).replace('.', '').toLowerCase()
 
+const starts = (buf, bytes) => bytes.every((byte, index) => buf[index] === byte)
+
+/** 上传内容与扩展名一致性校验；文本类型额外拦截可执行 HTML/SVG。 */
+function assertUploadContent(buf, ext) {
+  const bad = (message) => {
+    throw Object.assign(new Error(message), { status: 422, code: 'CONTENT_MISMATCH' })
+  }
+  const textExt = new Set(['md', 'txt', 'csv', 'py', 'html', 'svg'])
+  if (textExt.has(ext)) {
+    if (buf.includes(0)) bad(`.${ext} 文件包含二进制内容`)
+    const raw = buf.toString('utf8')
+    if (ext === 'svg' && !/<svg[\s>]/i.test(raw)) bad('SVG 内容与扩展名不匹配')
+    if (ext === 'svg' && /<\s*(script|foreignObject|iframe|object|embed|use\s+[^>]*href\s*=\s*["']?https?:)/i.test(raw)) bad('SVG 含可执行或远程引用内容')
+    if (ext === 'html' && /<\s*(script|iframe|object|embed)[\s>]/i.test(raw)) bad('HTML 含可执行嵌入内容')
+    return
+  }
+  if (ext === 'pdf' && !buf.subarray(0, 5).equals(Buffer.from('%PDF-'))) bad('PDF 文件头不匹配')
+  if (ext === 'png' && !starts(buf, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) bad('PNG 文件头不匹配')
+  if ((ext === 'jpg' || ext === 'jpeg') && !starts(buf, [0xff, 0xd8, 0xff])) bad('JPEG 文件头不匹配')
+  if (ext === 'webp' && !(buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP')) bad('WebP 文件头不匹配')
+  if (ext === 'avif' && buf.toString('ascii', 4, 12) !== 'ftypavif' && buf.toString('ascii', 4, 12) !== 'ftypavis') bad('AVIF 文件头不匹配')
+  if (['docx', 'xlsx', 'pptx', 'zip'].includes(ext) && !starts(buf, [0x50, 0x4b, 0x03, 0x04]) && !starts(buf, [0x50, 0x4b, 0x05, 0x06])) bad('.zip / OOXML 文件头不匹配')
+  if (ext === 'fig' && !starts(buf, [0x50, 0x4b, 0x03, 0x04]) && buf.toString('ascii', 0, 8) !== 'fig-kiwi') bad('Figma 文件头不匹配')
+}
+
 /** 手工新建 / 编辑记录共用的状态白名单：pending = 只有元数据、还没上传真实文件 */
 const FILE_STATUS = ['published', 'pending', 'trashed']
 
@@ -93,9 +118,15 @@ route('PUT', '/api/files/upload/:key', async ({ req, res, reqId, params, url }) 
     signatures.delete(params.key)
     return sendError(res, 410, 'SIGNATURE_EXPIRED', '上传签名已过期，请重新申请', reqId)
   }
+  if (sig.user && sig.user !== session.user) return sendError(res, 403, 'SIGNATURE_OWNER_MISMATCH', '上传签名不属于当前账号', reqId)
   const buf = await readBody(req, env.upload.maxBytes)
   if (!buf.length) return sendError(res, 422, 'EMPTY_FILE', '文件为空', reqId)
   if (sig.size && buf.length > sig.size) return sendError(res, 422, 'SIZE_MISMATCH', '文件大小超过签名声明', reqId)
+  try {
+    assertUploadContent(buf, sig.ext)
+  } catch (err) {
+    return sendError(res, err.status ?? 422, err.code ?? 'CONTENT_MISMATCH', err.message, reqId)
+  }
   await mkdir(UPLOAD_DIR, { recursive: true })
   const name = text(url.searchParams.get('name') ?? sig.name ?? params.key, { field: '文件名', max: 200 })
   const category = text(url.searchParams.get('category') ?? '未分类', { field: '分类', max: 40 })

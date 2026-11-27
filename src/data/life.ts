@@ -132,7 +132,438 @@ export type Moment = {
   status?: string
 }
 
-export const moments: Moment[] = []
+export const moments: Moment[] = [
+  {
+    "id": "moment-match-01",
+    "time": "2026-01-24",
+    "text": "选手证拿到手那一刻，路演稿还在改第 8 版。\n站在台下看别人讲的时候，脑子里全是「我们的 demo 能不能撑住」。轮到自己，反而安静了。\n把麦克风握稳，开始讲。",
+    "place": "成都 · 高新区",
+    "likes": 128,
+    "comments": [
+      {
+        "user": "小羊",
+        "text": "海报前这张站得好直，紧张吧哈哈"
+      },
+      {
+        "user": "老陈",
+        "text": "第 8 版还改，你们是真卷"
+      },
+      {
+        "user": "阿哲",
+        "text": "讲得稳！我在下面听着都没敢拍照"
+      }
+    ],
+    "accent": "rgb(var(--c-blue))",
+    "media": [
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-13-09.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 07 / 29"
+      },
+      {
+        "label": "/images/比赛/0.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 01 / 29"
+      },
+      {
+        "label": "/images/比赛/1.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 02 / 29"
+      }
+    ],
+    "tags": [
+      "黑客松",
+      "路演",
+      "现场"
+    ],
+    "status": "published"
+  },
+  {
+    "id": "moment-match-02",
+    "time": "2026-01-24",
+    "text": "路演区从白天排到晚上，AI 赛道的展板一块挨着一块。\n我们那块牌子立在过道口，来回路过的人比想象中多。有人停下来问了一句「你们这个真跑起来了？」——那一刻比拿到名次还开心。",
+    "place": "成都 · 路演区",
+    "likes": 96,
+    "comments": [
+      {
+        "user": "小羊",
+        "text": "过道口那个位置人流确实大，选得好"
+      },
+      {
+        "user": "阿哲",
+        "text": "被问「真跑起来了」说明 demo 够直观"
+      }
+    ],
+    "accent": "rgb(var(--c-sky))",
+    "media": [
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-29-50.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 08 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-29-57.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 09 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-42-52.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 20 / 29"
+      }
+    ],
+    "tags": [
+      "黑客松",
+      "路演",
+      "展台"
+    ],
+    "status": "published"
+  },
+  {
+    "id": "moment-match-03",
+    "time": "2026-01-25",
+    "text": "AI × Connection Collection（叠加场）。\n全国总决赛的舞台比预想的大，屏幕上我们的名字滚过去的时候，队友在后台给我发了个「看见了」。\n有些瞬间，值得单独留一张。",
+    "place": "成都 · 主会场",
+    "likes": 214,
+    "comments": [
+      {
+        "user": "小羊",
+        "text": "大屏上那行字我放大看了三遍"
+      },
+      {
+        "user": "老陈",
+        "text": "叠加场这个主题起得妙"
+      },
+      {
+        "user": "阿哲",
+        "text": "后台那句「看见了」才是重点"
+      }
+    ],
+    "accent": "rgb(var(--c-grape))",
+    "media": [
+      {
+        "label": "/images/比赛/20260124-155837.jpg",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 04 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-33-55.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 10 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-43-09.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 21 / 29"
+      }
+    ],
+    "tags": [
+      "黑客松",
+      "决赛",
+      "合影"
+    ],
+    "status": "published"
+  },
+  {
+    "id": "moment-match-04",
+    "time": "2026-01-25",
+    "text": "最佳时间实践奖（软件赛道）。\n评委念到我们队名的时候愣了一下，然后才反应过来是奖金那个奖。四个人上台，奖杯举得歪歪扭扭。\n浙江大学计算机创新技术研究院的那面墙，也顺手拍了。",
+    "place": "成都 · 颁奖台",
+    "likes": 356,
+    "comments": [
+      {
+        "user": "小羊",
+        "text": "举杯那张别删，歪得很有纪念意义"
+      },
+      {
+        "user": "老陈",
+        "text": "恭喜！奖金够换个新键盘了"
+      },
+      {
+        "user": "阿哲",
+        "text": "软件赛道第一名，实至名归"
+      }
+    ],
+    "accent": "rgb(var(--c-coral))",
+    "media": [
+      {
+        "label": "/images/比赛/20260124-155819.jpg",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 03 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-34-47.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 14 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-06-04.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 05 / 29"
+      }
+    ],
+    "tags": [
+      "获奖",
+      "黑客松",
+      "合影"
+    ],
+    "status": "published"
+  },
+  {
+    "id": "moment-match-05",
+    "time": "2026-01-25",
+    "text": "奖金池真的摆在屏幕上：五万、三万、一万。\n后台金额跳出来那一刻，我盯着看了几秒——不是因为数字，是因为想起半个月前还在为第一个能跑的 demo 熬到凌晨。\n慢一点也没关系，真的。",
+    "place": "成都 · 颁奖台",
+    "likes": 289,
+    "comments": [
+      {
+        "user": "小羊",
+        "text": "这句话比奖金更值钱"
+      },
+      {
+        "user": "老陈",
+        "text": "从第一个 demo 到现在，一路看着过来的"
+      },
+      {
+        "user": "阿哲",
+        "text": "慢一点也没关系，记下了"
+      }
+    ],
+    "accent": "rgb(var(--c-lime))",
+    "media": [
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-06-54.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 06 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-41-20.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 19 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-34-08.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 11 / 29"
+      }
+    ],
+    "tags": [
+      "复盘",
+      "黑客松",
+      "深夜"
+    ],
+    "status": "published"
+  },
+  {
+    "id": "moment-match-06",
+    "time": "2026-11-17",
+    "text": "从浙大的石头走到科大讯飞的园区，中间隔着一整个下午。\nWaytoAGI 的门口贴着签到码，扫完才发现里面坐满了人。\n这座城市对 AI 的热情，不用介绍，走进去就知道了。",
+    "place": "杭州 · 浙江大学",
+    "likes": 142,
+    "comments": [
+      {
+        "user": "老陈",
+        "text": "浙大那块石头每次路过都想拍"
+      },
+      {
+        "user": "小羊",
+        "text": "科大讯飞园区看着好气派"
+      }
+    ],
+    "accent": "rgb(var(--c-sky))",
+    "media": [
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-34-36.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 13 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-34-23.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 12 / 29"
+      },
+      {
+        "label": "/images/比赛/微信图片_2026-11-17_223343_421.jpg",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 25 / 29"
+      }
+    ],
+    "tags": [
+      "现场",
+      "AI",
+      "杭州"
+    ],
+    "status": "published"
+  },
+  {
+    "id": "moment-match-07",
+    "time": "2026-11-17",
+    "text": "初芯 OPC 的发布场，讲的是动漫赛事和 AI 的结合。\n横店学院那块 OPC 社区的牌子立在绿植后面，阿里中心的标识在另一头。\n一个下午走完两条街，笔记记了整整三页。",
+    "place": "杭州 · 未来科技城",
+    "likes": 88,
+    "comments": [
+      {
+        "user": "阿哲",
+        "text": "三页笔记，回去得整理成文章"
+      },
+      {
+        "user": "小羊",
+        "text": "绿植那张构图好看"
+      }
+    ],
+    "accent": "rgb(var(--c-grape))",
+    "media": [
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-35-32.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 15 / 29"
+      },
+      {
+        "label": "/images/比赛/微信图片_2026-11-17_224840_371.jpg",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 29 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-40-55.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 17 / 29"
+      }
+    ],
+    "tags": [
+      "现场",
+      "AI",
+      "分享"
+    ],
+    "status": "published"
+  },
+  {
+    "id": "moment-match-08",
+    "time": "2026-11-17",
+    "text": "QCon 的展台扫了一圈，Aicon 的蓝色立牌在角落里很显眼。\n北京中关村科创区的那块牌子也拍了——AI 的故事，从南到北都在讲。\n杭州的城市大屏亮起来的时候，一天刚好结束。",
+    "place": "杭州 · 会展中心",
+    "likes": 76,
+    "comments": [
+      {
+        "user": "老陈",
+        "text": "QCon 那排立牌信息量很大"
+      },
+      {
+        "user": "小羊",
+        "text": "城市大屏这张当封面吧"
+      }
+    ],
+    "accent": "rgb(var(--c-blue))",
+    "media": [
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-44-45.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 22 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-41-01.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 18 / 29"
+      },
+      {
+        "label": "/images/比赛/微信图片_2026-11-17_223551_473.jpg",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 26 / 29"
+      }
+    ],
+    "tags": [
+      "现场",
+      "技术",
+      "杭州"
+    ],
+    "status": "published"
+  },
+  {
+    "id": "moment-match-09",
+    "time": "2026-11-18",
+    "text": "散场前的大合影，一百多号人挤在台前。\n看台上的灯还亮着，桌上的矿泉水喝了一半， venue 的地毯被踩得有点乱。\n喜欢这种时刻——所有人都在，谁都不用急着走。",
+    "place": "杭州 · 主会场",
+    "likes": 167,
+    "comments": [
+      {
+        "user": "阿哲",
+        "text": "能在人群里找到自己吗哈哈"
+      },
+      {
+        "user": "小羊",
+        "text": "这种大合影最有纪念感了"
+      }
+    ],
+    "accent": "rgb(var(--c-coral))",
+    "media": [
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-35-38.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 16 / 29"
+      },
+      {
+        "label": "/images/比赛/微信图片_2026-11-17_224211_452.jpg",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 28 / 29"
+      },
+      {
+        "label": "/images/比赛/Snipaste_2026-11-17_22-49-37.png",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 23 / 29"
+      }
+    ],
+    "tags": [
+      "现场",
+      "合影",
+      "黑客松"
+    ],
+    "status": "published"
+  },
+  {
+    "id": "moment-match-10",
+    "time": "2026-11-19",
+    "text": "XI-HACK 2026，校物成器。\n开幕那天红色大屏亮起来，收官时又回到这张最佳的合影——一个圈刚好画完。\n把最好的一张再放一次，当作这一季的句号。下一场见。",
+    "place": "杭州 · 收官日",
+    "likes": 198,
+    "comments": [
+      {
+        "user": "小羊",
+        "text": "闭环了，这张确实值得再发一次"
+      },
+      {
+        "user": "老陈",
+        "text": "校物成器，这个主题记下了"
+      },
+      {
+        "user": "阿哲",
+        "text": "下一场继续组队"
+      }
+    ],
+    "accent": "rgb(var(--c-lime))",
+    "media": [
+      {
+        "label": "/images/比赛/微信图片_2026-11-17_221830_110.jpg",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 24 / 29"
+      },
+      {
+        "label": "/images/比赛/微信图片_2026-11-17_224032_903.jpg",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 27 / 29"
+      },
+      {
+        "label": "/images/比赛/20260124-155819.jpg",
+        "kind": "photo",
+        "caption": "比赛现场 SNAP 03 / 29"
+      }
+    ],
+    "tags": [
+      "收官",
+      "黑客松",
+      "复盘"
+    ],
+    "status": "published"
+  }
+];
 
 export type Trip = {
   id: string

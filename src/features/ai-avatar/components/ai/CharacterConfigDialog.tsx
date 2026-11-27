@@ -61,8 +61,8 @@ export function CharacterConfigDialog({ isOpen, onClose, sessions = [] }: Charac
                   数字人多模态配置中心
                 </h3>
               </div>
-              <button 
-                onClick={onClose} 
+              <button
+                onClick={onClose}
                 className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center text-slate-500 hover:text-slate-800"
               >
                 <X size={16} />
@@ -79,11 +79,10 @@ export function CharacterConfigDialog({ isOpen, onClose, sessions = [] }: Charac
                     <button
                       key={tab.id}
                       onClick={() => setActiveTab(tab.id as TabType)}
-                      className={`px-4 py-2 md:py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all text-left whitespace-nowrap shrink-0 ${
-                        activeTab === tab.id
-                          ? 'bg-indigo-600 text-white shadow-[0_4px_12px_rgba(99,102,241,0.25)]'
-                          : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
-                      }`}
+                      className={`px-4 py-2 md:py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all text-left whitespace-nowrap shrink-0 ${activeTab === tab.id
+                        ? 'bg-indigo-600 text-white shadow-[0_4px_12px_rgba(99,102,241,0.25)]'
+                        : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900'
+                        }`}
                     >
                       <Icon size={16} />
                       <span>{tab.name}</span>
@@ -170,55 +169,8 @@ export function CharacterConfigDialog({ isOpen, onClose, sessions = [] }: Charac
                           </button>
                         </div>
                       </div>
-                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col gap-2">
-                        <label className="text-[11px] text-slate-500 font-bold">默认识别引擎</label>
-                        <select 
-                          value={asrStore.engine} 
-                          onChange={(e) => asrStore.setEngine(e.target.value)}
-                          className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                        >
-                          <option value="default">系统默认引擎</option>
-                          <option value="SenseVoiceSmall">FunAudioLLM / SenseVoiceSmall (端侧超快速)</option>
-                          <option value="whisper-1">OpenAI / Whisper-1 (长音频精准)</option>
-                        </select>
-                      </div>
-                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col gap-3">
-                        <label className="text-[11px] text-slate-500 font-bold">第三方 ASR 引擎配置</label>
-                        <div className="flex flex-col gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-500 w-16 shrink-0">Model:</span>
-                            <input 
-                              type="text"
-                              autoComplete="off"
-                              value={asrStore.settings?.model || ''}
-                              onChange={(e) => asrStore.setSettings({ ...asrStore.settings, model: e.target.value })}
-                              placeholder="例如 whisper-1"
-                              className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-500 w-16 shrink-0">Base URL:</span>
-                            <input 
-                              type="text"
-                              autoComplete="off"
-                              value={asrStore.settings?.base_url || ''}
-                              onChange={(e) => asrStore.setSettings({ ...asrStore.settings, base_url: e.target.value })}
-                              placeholder="https://api.openai.com/v1"
-                              className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-500 w-16 shrink-0">API Key:</span>
-                            <input 
-                              type="password"
-                              autoComplete="new-password"
-                              value={asrStore.settings?.api_key || ''}
-                              onChange={(e) => asrStore.setSettings({ ...asrStore.settings, api_key: e.target.value })}
-                              placeholder="第三方 ASR API Key"
-                              className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                        </div>
+                      <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs leading-relaxed text-slate-600">
+                        ASR 模型、密钥与上游地址由服务端 <span className="font-mono">AVATAR_STT_* / SILICONFLOW_API_KEY</span> 统一配置，浏览器不再保存任何 API Key。
                       </div>
                     </div>
                   </div>
@@ -240,56 +192,8 @@ export function CharacterConfigDialog({ isOpen, onClose, sessions = [] }: Charac
                           </button>
                         </div>
                       </div>
-                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col gap-2">
-                        <label className="text-[11px] text-slate-500 font-bold">模型音色库 (Preset Voice)</label>
-                        <select 
-                          value={ttsStore.engine} 
-                          onChange={(e) => ttsStore.setEngine(e.target.value)}
-                          className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                        >
-                          <option value="default">默认音色</option>
-                          <option value="anna">fnlp/MOSS-TTSD-v0.5:anna (温柔女生)</option>
-                          <option value="brian">fnlp/MOSS-TTSD-v0.5:brian (磁性男生)</option>
-                          <option value="cloned">我的克隆声音 (零样本 Zero-shot)</option>
-                        </select>
-                      </div>
-                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col gap-3">
-                        <label className="text-[11px] text-slate-500 font-bold">第三方 TTS 引擎配置</label>
-                        <div className="flex flex-col gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-500 w-16 shrink-0">Model:</span>
-                            <input 
-                              type="text"
-                              autoComplete="off"
-                              value={ttsStore.settings?.model || ''}
-                              onChange={(e) => ttsStore.setSettings({ ...ttsStore.settings, model: e.target.value })}
-                              placeholder="例如 cosyvoice-300b"
-                              className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-500 w-16 shrink-0">Base URL:</span>
-                            <input 
-                              type="text"
-                              autoComplete="off"
-                              value={ttsStore.settings?.base_url || ''}
-                              onChange={(e) => ttsStore.setSettings({ ...ttsStore.settings, base_url: e.target.value })}
-                              placeholder="https://api.siliconflow.cn/v1"
-                              className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-500 w-16 shrink-0">API Key:</span>
-                            <input 
-                              type="password"
-                              autoComplete="new-password"
-                              value={ttsStore.settings?.api_key || ''}
-                              onChange={(e) => ttsStore.setSettings({ ...ttsStore.settings, api_key: e.target.value })}
-                              placeholder="第三方 TTS API Key"
-                              className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                        </div>
+                      <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs leading-relaxed text-slate-600">
+                        TTS 模型、音色与密钥由服务端 <span className="font-mono">AVATAR_TTS_* / SILICONFLOW_API_KEY</span> 统一配置；克隆声音仅作为 zero-shot 参考音频发送到服务端，不保存供应商 Key。
                       </div>
                     </div>
                   </div>
@@ -299,56 +203,8 @@ export function CharacterConfigDialog({ isOpen, onClose, sessions = [] }: Charac
                   <div className="space-y-4">
                     <h4 className="text-sm font-bold text-slate-700 mb-2">AI 智能体配置</h4>
                     <div className="space-y-3">
-                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col gap-2">
-                        <label className="text-[11px] text-slate-500 font-bold">推理大模型模型 (LLM Model)</label>
-                        <select 
-                          value={agentStore.engine} 
-                          onChange={(e) => agentStore.setEngine(e.target.value)}
-                          className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                        >
-                          <option value="default">默认大模型</option>
-                          <option value="deepseek-r1">DeepSeek-R1 (深度思维链推理)</option>
-                          <option value="deepseek-v3">DeepSeek-V3 (极速大语言模型)</option>
-                          <option value="qwen-2.5-72b">Qwen-2.5-72B-Instruct (阿里千问)</option>
-                        </select>
-                      </div>
-                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col gap-3">
-                        <label className="text-[11px] text-slate-500 font-bold">第三方 Agent 大脑配置</label>
-                        <div className="flex flex-col gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-500 w-16 shrink-0">Model:</span>
-                            <input 
-                              type="text"
-                              autoComplete="off"
-                              value={agentStore.settings?.model || ''}
-                              onChange={(e) => agentStore.setSettings({ ...agentStore.settings, model: e.target.value })}
-                              placeholder="例如 deepseek-chat"
-                              className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-500 w-16 shrink-0">Base URL:</span>
-                            <input 
-                              type="text"
-                              autoComplete="off"
-                              value={agentStore.settings?.base_url || ''}
-                              onChange={(e) => agentStore.setSettings({ ...agentStore.settings, base_url: e.target.value })}
-                              placeholder="https://api.deepseek.com/v1"
-                              className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] text-slate-500 w-16 shrink-0">API Key:</span>
-                            <input 
-                              type="password"
-                              autoComplete="new-password"
-                              value={agentStore.settings?.api_key || ''}
-                              onChange={(e) => agentStore.setSettings({ ...agentStore.settings, api_key: e.target.value })}
-                              placeholder="第三方 LLM API Key"
-                              className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-500"
-                            />
-                          </div>
-                        </div>
+                      <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs leading-relaxed text-slate-600">
+                        对话模型由服务端 <span className="font-mono">AVATAR_AI_* / AI_*</span> 统一配置；浏览器不再允许填写自定义 Base URL 或 API Key。
                       </div>
                     </div>
                   </div>

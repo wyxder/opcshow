@@ -13,7 +13,7 @@ import { sendJson, sendError, readJson, paginate, idempotency, rememberIdempoten
 import { getStores } from '../lib/store.mjs'
 import { getSession, requireRole } from '../lib/auth.mjs'
 import { audit } from '../lib/auth.mjs'
-import { text, object, oneOf } from '../lib/validate.mjs'
+import { text, object, oneOf, safeData } from '../lib/validate.mjs'
 import { invalidate } from '../ai/indexer.mjs'
 
 const DOMAINS = ['articles', 'projects', 'moments', 'trips', 'tracks', 'friends', 'awards', 'skills', 'resources', 'danmaku']
@@ -97,7 +97,7 @@ route('PUT', '/api/content/:domain/:id', async ({ req, res, reqId, params }) => 
     if (ifMatch && Number(ifMatch) !== currentVersion) {
       throw Object.assign(new Error(`版本冲突：当前 version=${currentVersion}`), { status: 409, code: 'VERSION_CONFLICT', details: { currentVersion } })
     }
-    const payload = object(body.payload ?? body, 'payload')
+    const payload = safeData(object(body.payload ?? body, 'payload'))
     // BE-04：状态只能走 /status 状态机；直接 PUT 里的 status 一律忽略
     const { status: _ignoredStatus, ...editable } = payload
     const next = {
@@ -166,7 +166,7 @@ route('POST', '/api/content', async ({ req, res, reqId }) => {
   const body = object(await readJson(req, 2 * 1024 * 1024))
   const domain = oneOf(body.domain, DOMAINS, 'domain')
   const id = text(body.id, { field: 'id', min: 1, max: 80 })
-  const payload = object(body.payload ?? {}, 'payload')
+  const payload = safeData(object(body.payload ?? {}, 'payload'))
   // BE-04：新建时校验状态枚举，避免写入 archived 这类永远不可见的非法值
   const status = payload.status ? oneOf(payload.status, STATUSES, 'status') : 'draft'
   const { content } = await getStores()

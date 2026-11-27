@@ -1,7 +1,7 @@
 import type { VoiceModel } from '../components/ai/types'
-import { Live2dManager } from '../lib/live2d/live2dManager'
 import { convertMp3ArrayBufferToWavArrayBuffer } from '../lib/audioUtils'
 import { useSentioTtsStore } from '../lib/sentioStore'
+import { apiUrl, serverConfig } from '@/services/config'
 
 /**
  * Service to handle Text-to-Speech (TTS) using Silicon Flow API
@@ -16,31 +16,16 @@ export class TTSService {
    * Convert text to speech and play it
    */
   async speak(
-    text: string, 
-    voiceModel?: VoiceModel | null, 
-    onStart?: () => void, 
+    text: string,
+    voiceModel?: VoiceModel | null,
+    onStart?: () => void,
     onEnd?: () => void,
     isLive2dActive?: boolean
   ): Promise<void> {
     const ttsStore = useSentioTtsStore.getState()
-    
-    let apiKey = import.meta.env.VITE_SILICON_FLOW_API_KEY || import.meta.env.VITE_SILICONFLOW_API_KEY
-    let baseUrl = 'https://api.siliconflow.cn/v1'
-    let model = 'fnlp/MOSS-TTSD-v0.5'
-
-    const customBaseUrl = ttsStore.settings?.base_url
-    const isUrlValid = typeof customBaseUrl === 'string' && (customBaseUrl.startsWith('http://') || customBaseUrl.startsWith('https://'))
-
-    if (ttsStore.settings?.api_key && isUrlValid) {
-      apiKey = ttsStore.settings.api_key
-      baseUrl = ttsStore.settings.base_url
-      model = ttsStore.settings.model || 'fnlp/MOSS-TTSD-v0.5'
-    } else if (ttsStore.enable && ttsStore.engine !== 'default') {
-      model = ttsStore.engine
-    }
-
-    if (!apiKey) {
-      console.error('Silicon Flow API Key not found')
+    if (!ttsStore.enable) return
+    if (!serverConfig.enabled) {
+      console.warn('[TTS] 需要服务端网关，当前未配置 VITE_API_BASE')
       return
     }
 
@@ -52,75 +37,51 @@ export class TTSService {
       const cleanText = text.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '').trim()
       if (!cleanText) return
 
-      const requestBody: any = {
-        model: model,
-        input: cleanText,
-        response_format: 'mp3',
-        stream: false,
-        speed: 1.1
+      const requestBody = {
+        text: cleanText,
+        voiceId: voiceModel?.id || 'fnlp/MOSS-TTSD-v0.5:anna',
+        referenceAudio: voiceModel?.isCloned && voiceModel.base64Audio
+          ? (voiceModel.base64Audio.startsWith('data:') ? voiceModel.base64Audio : `data:audio/wav;base64,${voiceModel.base64Audio}`)
+          : '',
+        referenceText: voiceModel?.referenceText || '你好，很高兴认识你！',
       }
 
-      // 如果有克隆声音特征，使用 zero-shot 克隆
-      if (voiceModel?.isCloned && voiceModel.base64Audio) {
-        requestBody.references = [
-          {
-            audio: voiceModel.base64Audio.startsWith('data:') 
-              ? voiceModel.base64Audio 
-              : `data:audio/wav;base64,${voiceModel.base64Audio}`,
-            text: voiceModel.referenceText || '你好，很高兴认识你！'
-          }
-        ]
-        // 克隆时也建议使用角色标记
-        if (!requestBody.input.startsWith('[')) {
-          requestBody.input = `[S2]${requestBody.input}`
-        }
-      } else {
-        // 使用预设音色
-        requestBody.voice = voiceModel?.id || 'fnlp/MOSS-TTSD-v0.5:anna'
-        // MOSS-TTSD 通常需要角色标记，如 [S1] 或 [S2]
-        if (!requestBody.input.startsWith('[')) {
-          requestBody.input = `[S2]${requestBody.input}`
-        }
+      const controller = new AbortController()
+      const timer = window.setTimeout(() => controller.abort(), 60 * 1000)
+      let response: Response
+      try {
+        response = await fetch(apiUrl('/api/ai/avatar/tts'), {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify(requestBody),
+        })
+      } finally {
+        window.clearTimeout(timer)
       }
 
-
-      let requestUrl = baseUrl
-      if (!requestUrl.endsWith('/audio/speech')) {
-        requestUrl = requestUrl.replace(/\/$/, '') + '/audio/speech'
-      }
-
-      const response = await fetch(requestUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestBody)
-      })
-
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(`TTS request failed: ${response.status} ${JSON.stringify(errorData)}`)
-      }
-
+      if (!response.ok) throw new Error('TTS 服务暂时不可用')
       const audioBlob = await response.blob()
 
       if (isLive2dActive) {
         // =============== LIVE2D 口型同步核心适配 ===============
+        // Live2D 运行时只在真正需要口型时加载，不进入 /ai 首包。
+        const { Live2dManager } = await import('../lib/live2d/live2dManager')
+        const manager = Live2dManager.getInstance()
         const mp3ArrayBuffer = await audioBlob.arrayBuffer();
         // 1. 将 MP3 转为 WAV PCM 格式以进行振幅解析
         const wavArrayBuffer = await convertMp3ArrayBufferToWavArrayBuffer(mp3ArrayBuffer);
-        
+
         // 2. 将音频载入 Live2D 口型队列
-        Live2dManager.getInstance().pushAudioQueue(wavArrayBuffer);
-        
+        manager.pushAudioQueue(wavArrayBuffer);
+
         this.isPlaying = true;
         if (onStart) onStart();
 
         // 3. 定时检测 Live2D 播放器状态以模拟 onEnd 事件
         this.live2dAudioInterval = setInterval(() => {
-          if (!Live2dManager.getInstance().isAudioPlaying()) {
+          if (!manager.isAudioPlaying()) {
             clearInterval(this.live2dAudioInterval);
             this.isPlaying = false;
             if (onEnd) onEnd();
@@ -158,8 +119,12 @@ export class TTSService {
    * Stop current playback
    */
   stop(): void {
-    // 停止 Live2D 音频播放
-    Live2dManager.getInstance().stopAudio();
+    // 停止 Live2D 音频播放；运行时尚未加载时无需触发额外下载。
+    void import('../lib/live2d/live2dManager')
+      .then(({ Live2dManager }) => Live2dManager.getInstance().stopAudio())
+      .catch(() => {
+        /* Live2D 未加载或已释放 */
+      });
     if (this.live2dAudioInterval) {
       clearInterval(this.live2dAudioInterval);
       this.live2dAudioInterval = null;

@@ -26,6 +26,7 @@ function loadDotEnv() {
 loadDotEnv()
 
 const num = (v, fallback) => {
+  if (v === undefined || v === null || String(v).trim() === '') return fallback
   const n = Number(v)
   return Number.isFinite(n) ? n : fallback
 }
@@ -62,6 +63,26 @@ export const env = {
     dailyQuota: num(process.env.AI_DAILY_QUOTA, 60),
     monthlyTokenBudget: num(process.env.AI_MONTHLY_TOKEN_BUDGET, 3000000),
     pricePer1k: num(process.env.AI_PRICE_PER_1K, 0.002),
+    priceInputPer1k: num(process.env.AI_PRICE_INPUT_PER_1K, num(process.env.AI_PRICE_PER_1K, 0.002)),
+    priceOutputPer1k: num(process.env.AI_PRICE_OUTPUT_PER_1K, num(process.env.AI_PRICE_PER_1K, 0.002)),
+  },
+  /** 数字人：所有供应商密钥只在服务端；浏览器只调用同源 /api/ai/avatar/*。 */
+  avatar: {
+    baseUrl: process.env.AVATAR_AI_BASE_URL || process.env.AI_BASE_URL || '',
+    apiKey: process.env.AVATAR_AI_API_KEY || process.env.AI_API_KEY || '',
+    model: process.env.AVATAR_AI_MODEL || process.env.AI_MODEL || 'deepseek-chat',
+    fallbackBaseUrl: process.env.AVATAR_FALLBACK_BASE_URL || 'https://api.siliconflow.cn/v1',
+    fallbackApiKey: process.env.AVATAR_FALLBACK_API_KEY || process.env.SILICONFLOW_API_KEY || '',
+    fallbackModel: process.env.AVATAR_FALLBACK_MODEL || 'deepseek-ai/DeepSeek-V3',
+    sttBaseUrl: process.env.AVATAR_STT_BASE_URL || 'https://api.siliconflow.cn/v1',
+    sttApiKey: process.env.AVATAR_STT_API_KEY || process.env.SILICONFLOW_API_KEY || '',
+    sttModel: process.env.AVATAR_STT_MODEL || 'FunAudioLLM/SenseVoiceSmall',
+    ttsBaseUrl: process.env.AVATAR_TTS_BASE_URL || 'https://api.siliconflow.cn/v1',
+    ttsApiKey: process.env.AVATAR_TTS_API_KEY || process.env.SILICONFLOW_API_KEY || '',
+    ttsModel: process.env.AVATAR_TTS_MODEL || 'fnlp/MOSS-TTSD-v0.5',
+    imageBaseUrl: process.env.AVATAR_IMAGE_BASE_URL || 'https://api-inference.modelscope.cn',
+    imageApiKey: process.env.AVATAR_IMAGE_API_KEY || process.env.MODELSCOPE_API_KEY || '',
+    imageModel: process.env.AVATAR_IMAGE_MODEL || 'black-forest-labs/FLUX.2-klein-9B',
   },
   upload: {
     maxBytes: num(process.env.UPLOAD_MAX_BYTES, 50 * 1024 * 1024),

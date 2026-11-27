@@ -11,6 +11,7 @@ import { applyCors, setCommonHeaders, sendError, checkOrigin, errorOf, logEvent,
 import { match } from './lib/router.mjs'
 import { ensureUsers, getSession, audit } from './lib/auth.mjs'
 import { cleanupTmpFiles } from './lib/store.mjs'
+import { evaluateIpGuard } from './lib/ipguard.mjs'
 import { getIndex } from './ai/indexer.mjs'
 
 import './routes/auth.mjs'
@@ -19,6 +20,7 @@ import './routes/guestbook.mjs'
 import './routes/files.mjs'
 import './routes/analytics.mjs'
 import './routes/ai.mjs'
+import './routes/avatar.mjs'
 import './routes/system.mjs'
 import './routes/settings.mjs'
 import './routes/admin.mjs'
@@ -42,6 +44,20 @@ const server = createServer(async (req, res) => {
   if (!checkOrigin(req)) {
     logEvent('warn', 'security.origin.rejected', { reqId, origin: req.headers.origin, path: url.pathname })
     return sendError(res, 403, 'ORIGIN_FORBIDDEN', '来源不被允许', reqId)
+  }
+
+  // IP 白名单真实执行：健康探针始终放行，回环地址由 ipguard 内部放行。
+  if (!['/healthz', '/readyz'].includes(url.pathname)) {
+    try {
+      const guard = await evaluateIpGuard(req)
+      if (guard.enabled && !guard.allowed) {
+        logEvent('warn', 'security.ip.rejected', { reqId, ip: guard.ip, path: url.pathname })
+        return sendError(res, 403, 'IP_NOT_ALLOWED', '当前来源不在 IP 白名单内', reqId)
+      }
+    } catch (err) {
+      logEvent('error', 'security.ip_guard.error', { reqId, error: err?.message })
+      return sendError(res, 503, 'IP_GUARD_UNAVAILABLE', 'IP 白名单读取失败，已拒绝请求', reqId)
+    }
   }
 
   const hit = match(req.method ?? 'GET', url.pathname)

@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Mic, Square, Play, Pause, Trash2, Check, Volume2, RefreshCw, Sparkles, Upload, RotateCcw, VolumeX } from 'lucide-react'
 import type { ThemeConfig } from '../../lib/themes'
 import type { VoiceModel } from './types'
+import { newId } from '@/lib/utils'
+import { ttsService } from '../../services/ttsService'
 
 
 const BASE_URL = 'https://api.siliconflow.cn/v1'
@@ -105,7 +107,7 @@ export function VoiceClone({ themeConfig, onVoiceCloned, existingVoice }: VoiceC
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
   const audioRef = useRef<HTMLAudioElement | null>(null)
-const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const [waveform, setWaveform] = useState<number[]>([])
 
   // 生成波形数据
@@ -243,7 +245,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
       }
       const url = URL.createObjectURL(file)
       setRecordedAudio(url)
-      
+
       const audio = new Audio(url)
       audio.onloadedmetadata = () => {
         setRecordingTime(Math.round(audio.duration))
@@ -257,7 +259,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
     setIsCloning(true)
     console.log('开始提取声音特征...')
-    
+
     try {
       // 获取录音的 Blob 并转换为 Base64
       const response = await fetch(recordedAudio)
@@ -269,7 +271,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
       // 创建声音模型信息
       const voiceModel: VoiceModel = {
-        id: `cloned-${Date.now()}`,
+        id: newId('cloned'),
         name: `我的声音模型 ${new Date().toLocaleDateString()}`,
         audioUrl: recordedAudio,
         duration: recordingTime,
@@ -281,7 +283,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
       setClonedVoice(voiceModel)
       onVoiceCloned(voiceModel)
-      
+
       // 预设一段测试文本
       if (!testText) {
         setTestText(sampleTestTexts[3])
@@ -301,62 +303,14 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
     setIsTesting(true)
     console.log('开始测试 MOSS-TTSD 语音合成, voice:', clonedVoice.id)
-    
+
     try {
-      const apiKey = (import.meta.env.VITE_SILICON_FLOW_API_KEY || '').trim()
-      if (!apiKey) throw new Error('Silicon Flow API Key 未配置')
-
-      // MOSS-TTSD 通常需要角色标记，如 [S1] 或 [S2]
-      const inputWithTag = testText.startsWith('[') ? testText : `[S2]${testText}`
-
-      // 构造 MOSS-TTSD zero-shot 克隆请求
-      const requestBody = {
-        model: 'fnlp/MOSS-TTSD-v0.5',
-        input: inputWithTag,
-        response_format: 'mp3',
-        speed: 1.0,
-        references: [
-          {
-            audio: clonedVoice.base64Audio.startsWith('data:') 
-              ? clonedVoice.base64Audio 
-              : `data:audio/wav;base64,${clonedVoice.base64Audio}`,
-            text: clonedVoice.referenceText || trainingText
-          }
-        ]
-      }
-      console.log('请求 MOSS-TTSD 克隆接口:', { ...requestBody, references: [{ text: requestBody.references[0].text, audio: 'DATA_URI' }] })
-
-
-      const response = await fetch('https://api.siliconflow.cn/v1/audio/speech', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestBody)
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: '获取错误信息失败' }))
-        console.error('硅基流动合成失败详情:', errorData)
-        throw new Error(errorData.error?.message || errorData.message || '语音合成失败')
-      }
-
-      const audioBlob = await response.blob()
-      const audioUrl = URL.createObjectURL(audioBlob)
-      
-      if (audioRef.current) {
-        audioRef.current.pause()
-      }
-      
-      const audio = new Audio(audioUrl)
-      audioRef.current = audio
-      audio.volume = isMuted ? 0 : volume
-      audio.onended = () => setIsTesting(false)
-      await audio.play()
+      // 统一走服务端 TTS：浏览器不再读取 SiliconFlow 密钥。
+      await ttsService.speak(testText, clonedVoice, undefined, () => setIsTesting(false), false)
     } catch (error) {
       console.error('MOSS-TTSD 测试异常:', error)
       alert('合成语音失败: ' + (error instanceof Error ? error.message : '未知错误'))
+    } finally {
       setIsTesting(false)
     }
   }
@@ -378,9 +332,9 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
         <div className="lg:col-span-7 space-y-6">
           {isMobile ? (
             /* 移动端：合并示例文本与录制区 - 一行显示 */
-            <section 
+            <section
               className="rounded-2xl p-4"
-              style={{ 
+              style={{
                 background: themeConfig.colors.surface,
                 border: `1px solid ${themeConfig.colors.border}`,
                 boxShadow: themeConfig.shadows.card
@@ -395,9 +349,9 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
                     </div>
                     <h3 className="font-bold text-sm" style={{ color: themeConfig.colors.text }}>训练文本</h3>
                   </div>
-                  <div 
+                  <div
                     className="flex-1 p-3 rounded-xl text-sm leading-relaxed font-medium flex items-center justify-center italic"
-                    style={{ 
+                    style={{
                       background: themeConfig.colors.bgAlt,
                       color: themeConfig.colors.text,
                       border: `1px dashed ${themeConfig.colors.border}`
@@ -408,7 +362,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
                 </div>
 
                 {/* 录音区域 */}
-                <div 
+                <div
                   className="flex flex-col items-center justify-center gap-3 min-w-[120px] p-2 rounded-xl"
                   style={{ background: `${themeConfig.colors.bgAlt}44` }}
                 >
@@ -419,9 +373,9 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
                       whileTap={{ scale: 0.95 }}
                       className="w-16 h-16 rounded-full flex items-center justify-center z-10 relative"
                       style={{
-                        background: isRecording 
+                        background: isRecording
                           ? `linear-gradient(135deg, ${themeConfig.colors.rose}, #ef4444)`
-                          : recordedAudio 
+                          : recordedAudio
                             ? `linear-gradient(135deg, #fbbf24, #f59e0b)`
                             : `linear-gradient(135deg, ${themeConfig.colors.primary}, ${themeConfig.colors.primaryGlow})`,
                         boxShadow: isRecording
@@ -433,7 +387,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
                     </motion.button>
                     <AnimatePresence>
                       {isRecording && (
-                        <motion.div 
+                        <motion.div
                           initial={{ scale: 0.8, opacity: 0 }}
                           animate={{ scale: 1.6, opacity: 0 }}
                           exit={{ opacity: 0 }}
@@ -483,9 +437,9 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
             /* 电脑端：传统的垂直堆叠样式 */
             <>
               {/* 1. 示例文本区域 */}
-              <section 
+              <section
                 className="rounded-2xl p-6"
-                style={{ 
+                style={{
                   background: themeConfig.colors.surface,
                   border: `1px solid ${themeConfig.colors.border}`,
                   boxShadow: themeConfig.shadows.card
@@ -497,9 +451,9 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
                   </div>
                   <h3 className="font-bold text-lg" style={{ color: themeConfig.colors.text }}>训练文本</h3>
                 </div>
-                <div 
+                <div
                   className="p-6 rounded-xl text-xl leading-relaxed font-medium text-center"
-                  style={{ 
+                  style={{
                     background: themeConfig.colors.bgAlt,
                     color: themeConfig.colors.text,
                     border: `1px dashed ${themeConfig.colors.border}`
@@ -513,9 +467,9 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
               </section>
 
               {/* 2. 录制功能区 */}
-              <section 
+              <section
                 className="rounded-2xl p-6"
-                style={{ 
+                style={{
                   background: themeConfig.colors.surface,
                   border: `1px solid ${themeConfig.colors.border}`,
                   boxShadow: themeConfig.shadows.card
@@ -528,7 +482,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
                     </div>
                     <h3 className="font-bold text-lg" style={{ color: themeConfig.colors.text }}>录制音频</h3>
                   </div>
-                  
+
                   {isRecording && (
                     <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 text-red-500 animate-pulse">
                       <div className="w-2 h-2 rounded-full bg-red-500" />
@@ -545,9 +499,9 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
                       whileTap={{ scale: 0.95 }}
                       className="w-24 h-24 rounded-full flex items-center justify-center z-10 relative"
                       style={{
-                        background: isRecording 
+                        background: isRecording
                           ? `linear-gradient(135deg, ${themeConfig.colors.rose}, #ef4444)`
-                          : recordedAudio 
+                          : recordedAudio
                             ? `linear-gradient(135deg, #fbbf24, #f59e0b)`
                             : `linear-gradient(135deg, ${themeConfig.colors.primary}, ${themeConfig.colors.primaryGlow})`,
                         boxShadow: isRecording
@@ -560,7 +514,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
                     <AnimatePresence>
                       {isRecording && (
-                        <motion.div 
+                        <motion.div
                           initial={{ scale: 0.8, opacity: 0 }}
                           animate={{ scale: 2, opacity: 0 }}
                           exit={{ opacity: 0 }}
@@ -608,7 +562,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
                   <div className="flex items-center gap-4 mt-8">
                     {!isRecording && !recordedAudio && (
-                      <label 
+                      <label
                         className="flex items-center gap-2 px-4 py-2 rounded-xl cursor-pointer hover:bg-white/5 transition-all"
                         style={{ border: `1px solid ${themeConfig.colors.border}`, color: themeConfig.colors.textSecondary }}
                       >
@@ -649,9 +603,9 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
         {/* 右侧：测试与控制 (4/12) */}
         <div className="lg:col-span-5 space-y-6">
           {/* 4. 测试播放区域 */}
-          <section 
+          <section
             className="rounded-2xl p-6 h-full flex flex-col"
-            style={{ 
+            style={{
               background: themeConfig.colors.surface,
               border: `1px solid ${themeConfig.colors.border}`,
               boxShadow: themeConfig.shadows.card
@@ -667,7 +621,7 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
             {clonedVoice ? (
               <div className="flex-1 flex flex-col space-y-5">
                 {/* 模型信息 */}
-                <div 
+                <div
                   className="p-4 rounded-xl flex items-center gap-3 bg-emerald-500/5 border border-emerald-500/20"
                 >
                   <div className="w-10 h-10 rounded-full flex items-center justify-center bg-emerald-500/10 text-emerald-500">
@@ -713,17 +667,17 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
                 {/* 5. 音频控制 */}
                 <div className="pt-4 space-y-4">
                   <div className="flex items-center gap-4 px-2">
-                    <button 
+                    <button
                       onClick={() => setIsMuted(!isMuted)}
                       style={{ color: themeConfig.colors.textSecondary }}
                     >
                       {isMuted || volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
                     </button>
-                    <input 
-                      type="range" 
-                      min="0" 
-                      max="1" 
-                      step="0.1" 
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.1"
                       value={volume}
                       onChange={(e) => setVolume(parseFloat(e.target.value))}
                       className="flex-1 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-indigo-500"
@@ -754,11 +708,11 @@ const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
                 </div>
               </div>
             ) : (
-              <div 
+              <div
                 className="flex-1 flex flex-col items-center justify-center text-center p-8 border-2 border-dashed rounded-2xl"
                 style={{ borderColor: themeConfig.colors.border }}
               >
-                <div 
+                <div
                   className="w-20 h-20 rounded-full flex items-center justify-center mb-4 bg-white/5"
                 >
                   <Sparkles size={40} className="text-gray-600" />

@@ -36,7 +36,7 @@ export function applyCors(req, res) {
     res.setHeader('Vary', 'Origin')
     res.setHeader('Access-Control-Allow-Credentials', 'true')
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,If-Match,Idempotency-Key,X-CSRF-Token')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,If-Match,Idempotency-Key,X-CSRF-Token')
     // BE-11：让跨域前端能读到版本与缓存头，便于做乐观锁与 304 判定
     res.setHeader('Access-Control-Expose-Headers', 'ETag,X-Content-Version,X-Request-Id')
     res.setHeader('Access-Control-Max-Age', '600')

@@ -6,24 +6,31 @@ import { getStores } from '../lib/store.mjs'
 import { buildIndex } from './rag.mjs'
 
 let current = null
-let building = false
+let inflight = null
+let generation = 0
 
 export async function getIndex() {
   if (current) return current
-  if (building) return current ?? { chunks: [], docs: [], df: new Map(), avgdl: 1 }
-  building = true
-  try {
+  if (inflight) return inflight
+  const token = generation
+  inflight = (async () => {
     const { content } = await getStores()
     const data = await content.read()
     const published = (data.articles ?? []).filter((a) => a.status === 'published')
-    current = { ...buildIndex(published), articles: published }
-    return current
+    const built = { ...buildIndex(published), articles: published }
+    // 构建期间内容又被修改：本次请求可以先拿到结果，但不缓存旧索引。
+    if (token === generation) current = built
+    return built
+  })()
+  try {
+    return await inflight
   } finally {
-    building = false
+    inflight = null
   }
 }
 
 export function invalidate() {
+  generation += 1
   current = null
 }
 

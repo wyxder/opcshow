@@ -11,9 +11,9 @@ import { getStores } from '../lib/store.mjs'
 
 export const today = () => new Date().toISOString().slice(0, 10)
 
-export const cacheKey = (message, context, promptVersion) =>
+export const cacheKey = (message, context, promptVersion, extra = {}) =>
   createHash('sha256')
-    .update(`${message.trim().toLowerCase()}|${JSON.stringify(context ?? null)}|v${promptVersion}`)
+    .update(`${message.trim().toLowerCase()}|${JSON.stringify(context ?? null)}|v${promptVersion}|${JSON.stringify(extra)}`)
     .digest('hex')
 
 /**
@@ -58,14 +58,42 @@ export async function checkQuota(ip) {
   }
 }
 
-/** AI-05：月度 token 预算硬拦截（超限直接走检索，不再调模型） */
+/** AI-05：月度 token 预算只统计真实模型消耗，不把检索 / 降级估算算进去。 */
 export async function checkBudget() {
   const { ai } = await getStores()
   const data = await ai.read()
   const limits = await effectiveLimits()
   const month = today().slice(0, 7)
-  const used = data.usage.filter((u) => u.day.startsWith(month)).reduce((s, u) => s + (u.tokens ?? 0), 0)
+  const used = data.usage
+    .filter((u) => u.day.startsWith(month) && u.source === 'model' && u.ok !== false)
+    .reduce((s, u) => s + (u.tokens ?? 0), 0)
   return { ok: used < limits.monthlyTokenBudget, used, limit: limits.monthlyTokenBudget, source: limits.source }
+}
+
+/** 原子预留配额：检查与自增在同一把存储写锁内完成，避免并发超额。 */
+export async function reserveQuota(ip) {
+  const { ai } = await getStores()
+  const limits = await effectiveLimits()
+  const day = today()
+  let outcome = null
+  await ai.update((data) => {
+    data.quota = data.quota ?? {}
+    const used = data.quota[`${day}|${ip}`] ?? 0
+    const globalUsed = data.quota[`${day}|__all__`] ?? 0
+    const limit = Math.min(limits.dailyQuota, limits.perVisitorDailyLimit)
+    if (used >= limit) {
+      outcome = { ok: false, used, limit, globalUsed, globalLimit: limits.dailyQuota, reason: 'visitor', source: limits.source }
+      return
+    }
+    if (globalUsed >= limits.dailyQuota) {
+      outcome = { ok: false, used, limit, globalUsed, globalLimit: limits.dailyQuota, reason: 'global', source: limits.source }
+      return
+    }
+    data.quota[`${day}|${ip}`] = used + 1
+    data.quota[`${day}|__all__`] = globalUsed + 1
+    outcome = { ok: true, used: used + 1, limit, globalUsed: globalUsed + 1, globalLimit: limits.dailyQuota, reason: null, source: limits.source }
+  })
+  return outcome
 }
 
 export async function consumeQuota(ip) {
@@ -148,5 +176,7 @@ export function priceOf(tokens) {
 
 /** AI-06：输入 + 输出分开计费，不再只算 completion */
 export function costOf(promptTokens, completionTokens) {
-  return Number((((promptTokens + completionTokens) / 1000) * env.ai.pricePer1k).toFixed(4))
+  const input = (promptTokens / 1000) * env.ai.priceInputPer1k
+  const output = (completionTokens / 1000) * env.ai.priceOutputPer1k
+  return Number((input + output).toFixed(4))
 }

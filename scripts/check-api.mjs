@@ -23,7 +23,23 @@ const EDITOR_PASS = 'wyx-editor-2026'
 
 const child = spawn(process.execPath, [join(root, 'server', 'index.mjs')], {
   // BE-01：服务端不再内置口令，测试实例必须显式提供
-  env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', API_DATA_DIR: dataDir, ADMIN_PASS, EDITOR_PASS, LOG_LEVEL: 'error' },
+  env: {
+    ...process.env,
+    PORT: String(port),
+    HOST: '127.0.0.1',
+    API_DATA_DIR: dataDir,
+    ADMIN_PASS,
+    EDITOR_PASS,
+    LOG_LEVEL: 'error',
+    // 契约测试固定走检索 / 未配置模式，避免开发机 .env 中的真实密钥影响结果。
+    AI_BASE_URL: '',
+    AI_API_KEY: '',
+    AVATAR_AI_BASE_URL: '',
+    AVATAR_AI_API_KEY: '',
+    AVATAR_FALLBACK_API_KEY: '',
+    SILICONFLOW_API_KEY: '',
+    MODELSCOPE_API_KEY: '',
+  },
   stdio: ['ignore', 'pipe', 'pipe'],
 })
 child.stderr.on('data', (d) => {
@@ -105,6 +121,29 @@ try {
   if (session.status !== 200 || session.body.user !== 'admin') fail(`会话读取失败：${session.status}`)
   else pass('会话读取')
 
+  /* ---------------------------- API 令牌 / IP Guard --------------------------- */
+  const tokenCreate = await call('/api/admin/tokens', { method: 'POST', body: JSON.stringify({ name: '契约测试令牌', role: 'admin' }) })
+  const rawToken = tokenCreate.body.token
+  const savedCookie = cookie
+  cookie = ''
+  const tokenUse = await call('/api/ai/usage', { headers: { Authorization: `Bearer ${rawToken}` } })
+  cookie = savedCookie
+  if (tokenCreate.status !== 201 || !rawToken || tokenUse.status !== 200) fail(`Bearer 令牌鉴权失败：create=${tokenCreate.status} use=${tokenUse.status}`)
+  else pass('Bearer API 令牌可访问受限接口')
+
+  const revoke = await call(`/api/admin/tokens/${tokenCreate.body.id}`, { method: 'DELETE' })
+  cookie = ''
+  const tokenAfterRevoke = await call('/api/ai/usage', { headers: { Authorization: `Bearer ${rawToken}` } })
+  cookie = savedCookie
+  if (revoke.status !== 200 || tokenAfterRevoke.status !== 401) fail(`令牌撤销后仍可用：revoke=${revoke.status} use=${tokenAfterRevoke.status}`)
+  else pass('撤销后的 API 令牌失效')
+
+  const badCidr = await call('/api/admin/ip-guard', { method: 'PUT', body: JSON.stringify({ enabled: true, cidrs: ['999.1.1.1/33'] }) })
+  const emptyCidr = await call('/api/admin/ip-guard', { method: 'PUT', body: JSON.stringify({ enabled: true, cidrs: [] }) })
+  const guardOff = await call('/api/admin/ip-guard', { method: 'PUT', body: JSON.stringify({ enabled: false, cidrs: [] }) })
+  if (badCidr.status !== 422 || emptyCidr.status !== 422 || guardOff.status !== 200) fail(`IP Guard 校验异常：${badCidr.status}/${emptyCidr.status}/${guardOff.status}`)
+  else pass('IP Guard 拒绝非法 CIDR 与空允许列表')
+
   /* -------------------------------- 内容 -------------------------------- */
   const articles = await call('/api/content/articles')
   if (articles.status !== 200 || !Array.isArray(articles.body) || articles.body.length < 6) fail(`文章读取失败：${articles.status}`)
@@ -145,7 +184,7 @@ try {
   else pass('POST 非法 status 被拒绝')
 
   /* -------------------------------- 留言 -------------------------------- */
-  const post = await call('/api/guestbook', { method: 'POST', body: JSON.stringify({ user: '冒烟测试', text: '这是一条 API 冒烟测试留言', color: 'lime' }) })
+  const post = await call('/api/guestbook', { method: 'POST', body: JSON.stringify({ user: '冒烟测试', text: '这是一条 API 冒烟测试留言', email: 'smoke@example.com', color: 'lime' }) })
   if (post.status !== 201 || post.body.status !== 'pending') fail(`留言提交失败：${post.status}`)
   else pass('留言提交 → pending')
 
@@ -165,6 +204,11 @@ try {
   if (like.status !== 200 || like.body.liked !== true) fail(`点赞失败：${like.status}`)
   else pass('留言点赞（IP 哈希去重）')
 
+  const report1 = await call(`/api/guestbook/${post.body.id}/report`, { method: 'POST' })
+  const report2 = await call(`/api/guestbook/${post.body.id}/report`, { method: 'POST' })
+  if (report1.body.reports !== 1 || report2.body.reports !== 1 || report2.body.duplicate !== true) fail(`举报未按 IP 去重：${JSON.stringify(report1.body)} / ${JSON.stringify(report2.body)}`)
+  else pass('举报按 IP 哈希去重')
+
   /* ------------------------------ 文件链路 ------------------------------ */
   const unsigned = await fetch(`${base}/api/files/upload/nope.txt`, {
     method: 'PUT',
@@ -173,6 +217,15 @@ try {
   })
   if (unsigned.status !== 410) fail(`无签名上传应 410，实际 ${unsigned.status}`)
   else pass('无签名上传被拒绝')
+
+  const badSign = await call('/api/files/sign', { method: 'POST', body: JSON.stringify({ name: 'fake.png', size: 5 }) })
+  const badUpload = await fetch(`${base}${badSign.body.uploadUrl}`, {
+    method: 'PUT',
+    headers: { Cookie: cookie, 'Content-Type': 'application/octet-stream' },
+    body: Buffer.from('hello'),
+  })
+  if (badSign.status !== 200 || badUpload.status !== 422) fail(`伪装扩展名上传应 422，实际 ${badUpload.status}`)
+  else pass('上传内容与扩展名一致性校验')
 
   const fileBody = Buffer.from('wyx file smoke test')
   const sign = await call('/api/files/sign', { method: 'POST', body: JSON.stringify({ name: 'smoke.txt', size: fileBody.length, type: 'text/plain' }) })
@@ -226,6 +279,11 @@ try {
   const usage = await call('/api/ai/usage')
   if (usage.status !== 200 || !Array.isArray(usage.body.daily)) fail(`用量读取失败：${usage.status}`)
   else pass('AI 用量汇总可读（含 prompt 预算字段）')
+
+  const avatarChat = await call('/api/ai/avatar/chat', { method: 'POST', body: JSON.stringify({ messages: [{ role: 'user', content: '你好' }] }) })
+  const avatarTts = await call('/api/ai/avatar/tts', { method: 'POST', body: JSON.stringify({ text: '你好' }) })
+  if (avatarChat.status !== 503 || avatarTts.status !== 503) fail(`数字人未配置时应 503，实际 chat=${avatarChat.status} tts=${avatarTts.status}`)
+  else pass('数字人网关未配置时明确返回 503')
 
   /* ------------------------------- 埋点/看板 ------------------------------ */
   const track = await call('/api/track', { method: 'POST', body: JSON.stringify({ path: '/learn', stayMs: 1200 }) })
@@ -355,10 +413,17 @@ try {
   const backup = await call('/api/admin/backup', { method: 'POST' })
   if (backup.status !== 201) fail(`备份失败：${backup.status}`)
   else {
-    const file = readdirSync(join(dataDir, 'backups')).filter((n) => n.endsWith('.json'))[0]
+    const file = readdirSync(join(dataDir, 'backups')).filter((n) => n.endsWith('.json')).sort().reverse()[0]
     const snapshot = JSON.parse(readFileSync(join(dataDir, 'backups', file), 'utf8'))
-    if (snapshot.snapshot?.sessions) fail('备份包含 sessions（BE-06）')
-    else pass('备份快照不含会话（BE-06）')
+    const privateLeak = snapshot.snapshot?.sessions || snapshot.snapshot?.ai?.sessions?.length || Object.keys(snapshot.snapshot?.ai?.cache ?? {}).length
+    const emailLeak = (snapshot.snapshot?.guestbook?.messages ?? []).some((m) => m.email)
+    if (privateLeak || emailLeak || snapshot.snapshot?.__meta?.includeSensitive !== false) {
+      fail(`备份包含隐私字段：${JSON.stringify({ privateLeak, emailLeak, meta: snapshot.snapshot?.__meta })}`)
+    } else pass('安全备份不含会话 / AI 缓存 / 邮箱')
+
+    const restore = await call(`/api/admin/backup/${encodeURIComponent(file)}/restore`, { method: 'POST' })
+    if (restore.status !== 200 || !restore.body.preRestoreId) fail(`恢复未生成预恢复快照：${restore.status} ${JSON.stringify(restore.body)}`)
+    else pass('恢复前自动生成预恢复快照')
 
     const restoreBad = await call('/api/admin/backup/..%2F..%2Fpackage.json/restore', { method: 'POST' })
     if (restoreBad.status !== 404) fail(`非法备份 id 应 404，实际 ${restoreBad.status}`)

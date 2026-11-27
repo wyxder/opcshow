@@ -4,6 +4,18 @@ import type { ResourceModel, ChatMessage } from '@/features/ai-avatar/lib/protoc
 import { CHAT_MODE, APP_TYPE, IFER_TYPE } from '@/features/ai-avatar/lib/protocol';
 import * as CONSTANTS from '@/features/ai-avatar/lib/constants';
 
+/** 浏览器只保留非敏感偏好；供应商 Key 与 Base URL 已迁到服务端。 */
+const sanitizeSettings = (settings: unknown) => {
+    if (!settings || typeof settings !== 'object') return {};
+    const { api_key, base_url, ...safe } = settings as Record<string, unknown>;
+    return safe;
+};
+
+const sanitizePersisted = (persisted: unknown) => {
+    const value = persisted && typeof persisted === 'object' ? persisted as Record<string, unknown> : {};
+    return { ...value, settings: sanitizeSettings(value.settings) };
+};
+
 // ==================== 聊天记录 ==================
 interface SentioChatRecordState {
     chatRecord: ChatMessage[],
@@ -18,9 +30,9 @@ export const useChatRecordStore = create<SentioChatRecordState>()(
         (set) => ({
             chatRecord: [],
             addChatRecord: (message: ChatMessage) => set((state) => ({ chatRecord: [...state.chatRecord, message] })),
-            getLastRecord: () => { 
+            getLastRecord: () => {
                 const chatRecord: ChatMessage[] = useChatRecordStore.getState().chatRecord;
-                return chatRecord.length > 0 ? chatRecord[chatRecord.length - 1] : undefined; 
+                return chatRecord.length > 0 ? chatRecord[chatRecord.length - 1] : undefined;
             },
             updateLastRecord: (message: ChatMessage) => set((state) => ({ chatRecord: [...state.chatRecord.slice(0, -1), message] })),
             deleteLastRecord: () => set((state) => ({ chatRecord: [...state.chatRecord.slice(0, -1)] })),
@@ -80,10 +92,13 @@ export const useSentioAsrStore = create<SentioAsrState>()(
             setEnable: (enable: boolean) => set((state) => ({ enable: enable })),
             setInferType: (infer_type: IFER_TYPE) => set((state) => ({ infer_type: infer_type })),
             setEngine: (by: string) => set((state) => ({ engine: by })),
-            setSettings: (by: { [key: string]: any }) => set((state) => ({ settings: by })),
+            setSettings: (by: { [key: string]: any }) => set((state) => ({ settings: sanitizeSettings(by) })),
         }),
         {
             name: 'sentio-asr-storage',
+            version: 2,
+            migrate: sanitizePersisted as any,
+            merge: (persisted, current) => ({ ...current, ...(sanitizePersisted(persisted) as any) }),
         }
     )
 )
@@ -110,10 +125,13 @@ export const useSentioTtsStore = create<SentioTtsState>()(
             setEnable: (enable: boolean) => set((state) => ({ enable: enable })),
             setInferType: (infer_type: IFER_TYPE) => set((state) => ({ infer_type: infer_type })),
             setEngine: (by: string) => set((state) => ({ engine: by })),
-            setSettings: (by: { [key: string]: any }) => set((state) => ({ settings: by }))
+            setSettings: (by: { [key: string]: any }) => set((state) => ({ settings: sanitizeSettings(by) }))
         }),
         {
             name: 'sentio-tts-storage',
+            version: 2,
+            migrate: sanitizePersisted as any,
+            merge: (persisted, current) => ({ ...current, ...(sanitizePersisted(persisted) as any) }),
         }
     )
 )
@@ -141,10 +159,13 @@ export const useSentioAgentStore = create<SentioAgentState>()(
             setEnable: (enable: boolean) => set((state) => ({})),
             setInferType: (infer_type: IFER_TYPE) => set((state) => ({ infer_type: infer_type })),
             setEngine: (by: string) => set((state) => ({ engine: by })),
-            setSettings: (by: { [key: string]: any }) => set((state) => ({ settings: by }))
+            setSettings: (by: { [key: string]: any }) => set((state) => ({ settings: sanitizeSettings(by) }))
         }),
         {
             name: 'sentio-agent-storage',
+            version: 2,
+            migrate: sanitizePersisted as any,
+            merge: (persisted, current) => ({ ...current, ...(sanitizePersisted(persisted) as any) }),
         }
     )
 )

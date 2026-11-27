@@ -5,7 +5,7 @@ import type { CharacterStyle } from './types'
 import type { Message } from './types'
 import { BackgroundCustomizer } from './BackgroundCustomizer'
 import { Live2DCanvas } from './Live2DCanvas'
-import { DEFAULT_AI_AVATAR } from './AvatarSelectionDialog'
+import { DEFAULT_AI_AVATAR } from './defaults'
 
 interface Character3DProps {
   style: CharacterStyle
@@ -14,9 +14,9 @@ interface Character3DProps {
   onStyleChange?: (style: CharacterStyle) => void
   onBackgroundChange?: (background: string) => void
   isMobileVoiceUI?: boolean
-  customAvatar?: { 
-    type: 'image' | 'video' | 'custom' | 'live2d', 
-    url: string, 
+  customAvatar?: {
+    type: 'image' | 'video' | 'custom' | 'live2d',
+    url: string,
     style?: string,
     modelName?: string,
     modelPath?: string
@@ -24,11 +24,11 @@ interface Character3DProps {
   isSpeaking?: boolean
 }
 
-export function Character3D({ 
-  style, 
-  currentMessage, 
-  background, 
-  onStyleChange, 
+export function Character3D({
+  style,
+  currentMessage,
+  background,
+  onStyleChange,
   onBackgroundChange,
   isMobileVoiceUI = false,
   customAvatar,
@@ -50,7 +50,7 @@ export function Character3D({
       setEyeBlinkState(0)
       setTimeout(() => setEyeBlinkState(1), 150)
     }, 3000 + Math.random() * 2000)
-    
+
     return () => clearInterval(blinkInterval)
   }, [])
 
@@ -104,7 +104,7 @@ export function Character3D({
         const lipSyncInterval = setInterval(() => {
           setMouthOpenness(Math.random() * 0.8 + 0.2)
         }, 100)
-        
+
         const timer = setTimeout(() => {
           setIsSpeaking(false)
           setMouthOpenness(0)
@@ -137,54 +137,54 @@ export function Character3D({
 
   const getBackgroundStyle = () => {
     if (customMedia?.type === 'video') return {}
-    
+
     if (background && (background.startsWith('http') || background.startsWith('data:') || background.startsWith('blob:'))) {
-      return { 
+      return {
         backgroundImage: `url(${background})`,
         backgroundSize: 'cover',
         backgroundPosition: 'center'
       }
     }
-    
+
     switch (background) {
       case 'office':
-        return { 
+        return {
           backgroundImage: `url('${isMobileVoiceUI ? '/vibe_images/background/phone/默认.png' : '/vibe_images/background/pc/默认.png'}')`,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }
       case 'living-room':
-        return { 
+        return {
           backgroundImage: `url('${isMobileVoiceUI ? 'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&q=80&w=400' : 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&q=80&w=1600'}')`,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }
       case 'outdoor':
-        return { 
+        return {
           backgroundImage: `url('${isMobileVoiceUI ? 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&q=80&w=400' : 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&q=80&w=1600'}')`,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }
       case 'studio':
-        return { 
+        return {
           backgroundImage: `url('${isMobileVoiceUI ? '/vibe_images/background/phone/重庆.png' : '/vibe_images/background/pc/重庆.png'}')`,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }
       case 'library':
-        return { 
+        return {
           backgroundImage: `url('${isMobileVoiceUI ? '/vibe_images/background/phone/杭州.png' : '/vibe_images/background/pc/杭州.png'}')`,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }
       case 'cafe':
-        return { 
+        return {
           backgroundImage: `url('${isMobileVoiceUI ? '/vibe_images/background/phone/北京.png' : '/vibe_images/background/pc/北京.png'}')`,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }
       default:
-        return { 
+        return {
           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
         }
     }
@@ -212,9 +212,9 @@ export function Character3D({
         // 数字人只在「数字人配置 / 形象选择 / 背景 / 真实 / 历史 / 分享分身」那一行下方展示：
         // 用一个带上下内边距的盒子把 Live2D 画布收小，避免人物压住顶部控件与底部输入区。
         <div className="absolute inset-x-0 top-[128px] bottom-[236px] sm:top-[136px] sm:bottom-[248px]">
-          <Live2DCanvas 
-            currentAvatar={(customAvatar?.type === 'live2d' ? customAvatar : DEFAULT_AI_AVATAR) as any} 
-            isSpeaking={externalIsSpeaking || false} 
+          <Live2DCanvas
+            currentAvatar={(customAvatar?.type === 'live2d' ? customAvatar : DEFAULT_AI_AVATAR) as any}
+            isSpeaking={externalIsSpeaking || false}
           />
         </div>
       ) : (
@@ -247,24 +247,24 @@ export function Character3D({
                   transition={{ y: { duration: 4, repeat: Infinity, ease: "easeInOut" } }}
                 >
                   {customAvatar?.type === 'video' ? (
-                    <video 
-                      src={customAvatar.url} 
-                      autoPlay 
-                      loop 
-                      muted 
-                      playsInline 
-                      className="w-full h-full object-cover select-none" 
+                    <video
+                      src={customAvatar.url}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      className="w-full h-full object-cover select-none"
                     />
                   ) : (
-                    <img 
-                      src={customAvatar?.url || "/vibe_images/person/girl/girl.png"} 
-                      alt="AI Character" 
+                    <img
+                      src={customAvatar?.url || "/vibe_images/person/girl/girl.png"}
+                      alt="AI Character"
                       className="w-full h-full object-cover select-none"
                       referrerPolicy="no-referrer"
                     />
                   )}
                   {isSpeaking && (
-                    <motion.div 
+                    <motion.div
                       className="absolute top-[35%] left-1/2 -translate-x-1/2 w-8 bg-white/20 blur-md rounded-full pointer-events-none"
                       animate={{ height: [2, 10, 2], opacity: [0.3, 0.6, 0.3] }}
                       transition={{ duration: 0.15, repeat: Infinity }}

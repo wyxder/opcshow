@@ -124,8 +124,10 @@ export const presetProvider: AiChatProvider = {
  * SSE 消费：服务端返回 `data: {"delta":"…"}` / `{"done":true,...}` / `{"error":...}`。
  * A-02：首 token 8s 超时、断流重试 1 次、error 事件、AbortController 贯穿停止/关闭。
  */
-const FIRST_TOKEN_MS = 8000
+// 服务端为安全起见会缓冲完整模型输出再发送，超时不再按 8s 首 token 判断。
+const RESPONSE_TIMEOUT_MS = 35000
 const SESSION_KEY = 'wyx:ai-session'
+const SESSION_TOKEN_KEY = 'wyx:ai-session-token'
 
 /** AI-07 / FE-10：会话 id 由前端保存，刷新后可拉回历史 */
 export function readSessionId(): string | null {
@@ -144,9 +146,26 @@ export function saveSessionId(id: string) {
   }
 }
 
+export function readSessionToken(): string | null {
+  try {
+    return sessionStorage.getItem(SESSION_TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function saveSessionToken(token: string) {
+  try {
+    sessionStorage.setItem(SESSION_TOKEN_KEY, token)
+  } catch {
+    /* ignore */
+  }
+}
+
 export function clearSessionId() {
   try {
     sessionStorage.removeItem(SESSION_KEY)
+    sessionStorage.removeItem(SESSION_TOKEN_KEY)
   } catch {
     /* ignore */
   }
@@ -156,7 +175,10 @@ export function clearSessionId() {
 export async function loadRemoteSession(): Promise<{ role: ChatRole; text: string; source?: AnswerSource; references?: ChatReference[] }[]> {
   const id = readSessionId()
   if (!id || !serverConfig.enabled) return []
-  const data = await apiJsonSafe<{ messages?: { role: string; text: string; source?: AnswerSource; references?: ChatReference[] }[] }>(`/api/ai/sessions/${encodeURIComponent(id)}`)
+  const token = readSessionToken()
+  const data = await apiJsonSafe<{ messages?: { role: string; text: string; source?: AnswerSource; references?: ChatReference[] }[] }>(`/api/ai/sessions/${encodeURIComponent(id)}`, {
+    headers: token ? { 'X-Session-Token': token } : {},
+  })
   if (!data?.messages?.length) return []
   return data.messages.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', text: m.text, source: m.source, references: m.references }))
 }
@@ -193,9 +215,10 @@ export const remoteProvider: AiChatProvider = {
     }
 
     const attempt = async () => {
+      const token = readSessionToken()
       const res = await fetch(apiUrl(serverConfig.aiChatPath), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Session-Token': token } : {}) },
         credentials: 'include',
         signal: ac.signal,
         body: JSON.stringify({
@@ -213,8 +236,8 @@ export const remoteProvider: AiChatProvider = {
       firstTokenTimer = window.setTimeout(() => {
         if (finished || cancelled) return
         ac.abort()
-        reportError(new Error('首 token 超时'))
-      }, FIRST_TOKEN_MS)
+        reportError(new Error('回答超时'))
+      }, RESPONSE_TIMEOUT_MS)
 
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
@@ -225,7 +248,7 @@ export const remoteProvider: AiChatProvider = {
       let degraded = false
       let sawDone = false
 
-      for (;;) {
+      for (; ;) {
         const { done, value } = await reader.read()
         if (done) break
         buffer += decoder.decode(value, { stream: true })
@@ -235,7 +258,7 @@ export const remoteProvider: AiChatProvider = {
           if (!line.startsWith('data:')) continue
           const payload = line.slice(5).trim()
           if (!payload || payload === '[DONE]') continue
-          let obj: { delta?: string; done?: boolean; error?: string; reset?: boolean; source?: AnswerSource; references?: ChatReference[]; degraded?: boolean; sessionId?: string }
+          let obj: { delta?: string; done?: boolean; error?: string; reset?: boolean; source?: AnswerSource; references?: ChatReference[]; degraded?: boolean; sessionId?: string; sessionToken?: string }
           try {
             obj = JSON.parse(payload)
           } catch {
@@ -253,6 +276,7 @@ export const remoteProvider: AiChatProvider = {
             onDelta(text, { source: obj.source ?? 'model' })
           }
           if (obj.sessionId) saveSessionId(obj.sessionId)
+          if (obj.sessionToken) saveSessionToken(obj.sessionToken)
           if (obj.references?.length) references = obj.references
           if (obj.source) source = obj.source
           if (typeof obj.degraded === 'boolean') degraded = obj.degraded
@@ -262,13 +286,15 @@ export const remoteProvider: AiChatProvider = {
 
       clearFirstToken()
       if (sawDone) return { source, references, degraded }
-      // 断流：没收到 done 事件。有内容就按断流重试一次，没内容直接报错
+      // 断流：没收到 done 事件。首次先清空 UI 再重试一次，第二次仍无 done 则明确失败。
       if (!text) throw new Error('连接中断，未收到内容')
-      if (!retried) {
-        retried = true
-        return attempt()
-      }
-      return { source, references, degraded }
+      if (retried) throw new Error('连接中断，未收到完整回答')
+      retried = true
+      text = ''
+      references = []
+      degraded = false
+      onDelta('', { source: 'model' })
+      return attempt()
     }
 
     void (async () => {

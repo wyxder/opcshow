@@ -45,7 +45,7 @@ export async function hydrateSiteData(): Promise<void> {
     get<Partial<typeof dataSite.profile>>('/api/profile'),
   ])
 
-  if (articlesData?.length) {
+  if (articlesData) {
     replace(dataArticles.articles, articlesData)
     replace(
       dataIndex.articleMeta,
@@ -62,7 +62,7 @@ export async function hydrateSiteData(): Promise<void> {
       })) as unknown as typeof dataIndex.articleMeta,
     )
   }
-  if (projectsData?.length) {
+  if (projectsData) {
     // 服务端快照只覆盖可编辑字段；封面 / GitHub 属于静态展示配置，
     // 服务端未保存时沿用本地快照，避免水合后卡片丢失封面与入口。
     const localById = new Map(dataProjects.projects.map((p) => [p.id, p]))
@@ -72,12 +72,12 @@ export async function hydrateSiteData(): Promise<void> {
     })
     replace(dataProjects.projects, merged)
   }
-  if (momentsData?.length) replace(dataLife.moments, momentsData)
-  if (tripsData?.length) replace(dataLife.trips, tripsData)
-  if (tracksData?.length) replace(dataLife.playlist, tracksData)
+  if (momentsData) replace(dataLife.moments, momentsData)
+  if (tripsData) replace(dataLife.trips, tripsData)
+  if (tracksData) replace(dataLife.playlist, tracksData)
   if (friendsData) replace(dataMe.friends, friendsData)
-  if (awardsData?.length) replace(dataSite.awards, awardsData)
-  if (skillsData?.length) {
+  if (awardsData) replace(dataSite.awards, awardsData)
+  if (skillsData) {
     // 服务端旧快照可能缺新增字段（如 keywords）：按 key 用本地快照补齐，避免前台整页报错
     const merged = skillsData.map((s) => {
       const local = dataSite.skillGroups.find((g) => g.key === (s as { key?: string }).key)
@@ -85,7 +85,7 @@ export async function hydrateSiteData(): Promise<void> {
     })
     replace(dataSite.skillGroups, merged)
   }
-  if (danmakuData?.length) replace(dataMe.danmakuSeeds, danmakuData)
+  if (danmakuData) replace(dataMe.danmakuSeeds, danmakuData)
   if (resourcesData) replace(dataWork.resourceFiles, resourcesData)
 
   // 后台「个人中心 → 资料」保存后要真的反映到前台：前台页面直接 import data/site.ts 的 profile，

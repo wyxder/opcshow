@@ -60,11 +60,11 @@ export class JsonStore {
       try {
         await rename(tmp, this.path)
       } catch (err) {
-        if (moved) await rename(bak, this.path).catch(() => {})
-        await rm(tmp, { force: true }).catch(() => {})
+        if (moved) await rename(bak, this.path).catch(() => { })
+        await rm(tmp, { force: true }).catch(() => { })
         throw err
       }
-      if (moved) await rm(bak, { force: true }).catch(() => {})
+      if (moved) await rm(bak, { force: true }).catch(() => { })
     }
     this.version += 1
     cache.set(this.path, data)
@@ -79,7 +79,7 @@ export class JsonStore {
       await this.#write(draft)
       return result
     })
-    this.chain = run.catch(() => {})
+    this.chain = run.catch(() => { })
     return run
   }
 
@@ -126,14 +126,35 @@ export async function getStores() {
   return stores
 }
 
-/** 备份/恢复（B-10）：全量快照；BE-06 不导出会话（避免 sid 哈希随备份外流） */
-export async function backupSnapshot() {
+/**
+ * 备份/恢复（B-10）：默认生成“可外发”的安全快照。
+ * 排除登录会话、AI 会话 / 缓存、邮箱与审计前后值；需要完整快照时显式 includeSensitive。
+ */
+export async function backupSnapshot({ includeSensitive = false } = {}) {
   const s = await getStores()
   const snapshot = {}
   for (const [name, store] of Object.entries(s)) {
     if (name === 'sessions') continue
-    snapshot[name] = await store.read()
+    snapshot[name] = structuredClone(await store.read())
   }
+  if (!includeSensitive) {
+    if (snapshot.ai) {
+      snapshot.ai.sessions = []
+      snapshot.ai.cache = {}
+      snapshot.ai.feedback = (snapshot.ai.feedback ?? []).map(({ message, question, ...row }) => row)
+      snapshot.ai.usage = (snapshot.ai.usage ?? []).map(({ ip, ...row }) => row)
+    }
+    if (snapshot.guestbook) {
+      snapshot.guestbook.messages = (snapshot.guestbook.messages ?? []).map(({ email, ipHash, ...row }) => ({ ...row, email: null }))
+    }
+    if (snapshot.analytics) {
+      snapshot.analytics.hits = (snapshot.analytics.hits ?? []).map(({ ipHash, ...row }) => row)
+    }
+    if (snapshot.audit) {
+      snapshot.audit.logs = (snapshot.audit.logs ?? []).map(({ before, after, ...row }) => ({ ...row, before: null, after: null }))
+    }
+  }
+  snapshot.__meta = { includeSensitive, generatedAt: new Date().toISOString(), schemaVersion: 1 }
   return { createdAt: new Date().toISOString(), snapshot }
 }
 
@@ -161,13 +182,21 @@ export async function restoreSnapshot(snapshot) {
     throw Object.assign(new Error('快照缺少有效的 users / content 数据，已拒绝恢复'), { status: 422, code: 'INVALID_SNAPSHOT' })
   }
   const s = await getStores()
-  // 先在内存里校验所有条目可序列化，再逐个落盘，减少半途失败的不一致面
+  const targets = []
+  // 先在内存里校验所有条目可序列化，再保存当前快照作为回滚点。
   for (const [name, data] of Object.entries(snapshot)) {
     if (!s[name] || !data || typeof data !== 'object') continue
     JSON.stringify(data)
+    targets.push([name, data])
   }
-  for (const [name, data] of Object.entries(snapshot)) {
-    if (!s[name] || !data || typeof data !== 'object') continue
-    await s[name].write(data)
+  const rollback = new Map()
+  for (const [name] of targets) rollback.set(name, structuredClone(await s[name].read()))
+  try {
+    for (const [name, data] of targets) await s[name].write(data)
+  } catch (err) {
+    for (const [name, data] of rollback) {
+      await s[name].write(data).catch(() => { })
+    }
+    throw Object.assign(new Error(`恢复失败，已回滚：${err.message}`), { status: 500, code: 'RESTORE_ROLLBACK' })
   }
 }

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useReducer } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout, { MobileTabBar } from '@/components/Layout'
 import { ErrorBoundary, NotFound, RouteErrorBoundary, RouteFallback, lazyWithRetry } from '@/components/ErrorBoundary'
@@ -69,6 +69,14 @@ function AnimatedOutlet() {
 
 export default function App() {
   const location = useLocation()
+  const [, rerenderAfterHydration] = useReducer((n: number) => n + 1, 0)
+
+  // 内容水合在 React 挂载后完成：数组已被原位替换，这里触发一次重渲染。
+  useEffect(() => {
+    const onHydrated = () => rerenderAfterHydration()
+    window.addEventListener('wyx:data-hydrated', onHydrated)
+    return () => window.removeEventListener('wyx:data-hydrated', onHydrated)
+  }, [])
 
   // B7 降级实现：无 Cookie 的本机浏览样本，接服务端后自动改走 /api/track
   useEffect(() => {

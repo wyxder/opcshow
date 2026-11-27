@@ -3,6 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Upload, User, Check, Video, Image as ImageIcon, Sparkles, Bot, RefreshCw } from 'lucide-react'
 import type { AvatarModel, CharacterStyle } from './types'
 import { avatarCloneService } from '../../services/avatarCloneService'
+import { newId } from '@/lib/utils'
+import { DEFAULT_AI_AVATAR } from './defaults'
+
+export { DEFAULT_AI_AVATAR } from './defaults'
 
 export interface AvatarPreset {
     id: string
@@ -16,18 +20,18 @@ export interface AvatarPreset {
 }
 
 const LIVE2D_PRESETS: AvatarPreset[] = [
-  { id: 'l2d-hiyori', name: 'Hiyori (Live2D)', url: '/sentio/characters/free/Hiyori/Hiyori.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Hiyori', modelPath: '/sentio/characters/free/Hiyori/Hiyori.model3.json' },
-  { id: 'l2d-harugreeter', name: 'Haru Greeter (Live2D)', url: '/sentio/characters/free/HaruGreeter/HaruGreeter.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'HaruGreeter', modelPath: '/sentio/characters/free/HaruGreeter/HaruGreeter.model3.json' },
-  { id: 'l2d-haru', name: 'Haru (Live2D)', url: '/sentio/characters/free/Haru/Haru.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Haru', modelPath: '/sentio/characters/free/Haru/Haru.model3.json' },
-  { id: 'l2d-mao', name: 'Mao (Live2D)', url: '/sentio/characters/free/Mao/Mao.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Mao', modelPath: '/sentio/characters/free/Mao/Mao.model3.json' },
-  { id: 'l2d-rice', name: 'Rice (Live2D)', url: '/sentio/characters/free/Rice/Rice.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Rice', modelPath: '/sentio/characters/free/Rice/Rice.model3.json' },
-  { id: 'l2d-chitose', name: 'Chitose (Live2D)', url: '/sentio/characters/free/Chitose/Chitose.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Chitose', modelPath: '/sentio/characters/free/Chitose/Chitose.model3.json' },
-  { id: 'l2d-epsilon', name: 'Epsilon (Live2D)', url: '/sentio/characters/free/Epsilon/Epsilon.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Epsilon', modelPath: '/sentio/characters/free/Epsilon/Epsilon.model3.json' },
-  { id: 'l2d-hibiki', name: 'Hibiki (Live2D)', url: '/sentio/characters/free/Hibiki/Hibiki.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Hibiki', modelPath: '/sentio/characters/free/Hibiki/Hibiki.model3.json' },
-  { id: 'l2d-izumi', name: 'Izumi (Live2D)', url: '/sentio/characters/free/Izumi/Izumi.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Izumi', modelPath: '/sentio/characters/free/Izumi/Izumi.model3.json' },
-  { id: 'l2d-kei', name: 'Kei (Live2D)', url: '/sentio/characters/free/Kei/Kei.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Kei', modelPath: '/sentio/characters/free/Kei/Kei.model3.json' },
-  { id: 'l2d-shizuku', name: 'Shizuku (Live2D)', url: '/sentio/characters/free/Shizuku/Shizuku.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Shizuku', modelPath: '/sentio/characters/free/Shizuku/Shizuku.model3.json' },
-  { id: 'l2d-tsumiki', name: 'Tsumiki (Live2D)', url: '/sentio/characters/free/Tsumiki/Tsumiki.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Tsumiki', modelPath: '/sentio/characters/free/Tsumiki/Tsumiki.model3.json' }
+    { id: 'l2d-hiyori', name: 'Hiyori (Live2D)', url: '/sentio/characters/free/Hiyori/Hiyori.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Hiyori', modelPath: '/sentio/characters/free/Hiyori/Hiyori.model3.json' },
+    { id: 'l2d-harugreeter', name: 'Haru Greeter (Live2D)', url: '/sentio/characters/free/HaruGreeter/HaruGreeter.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'HaruGreeter', modelPath: '/sentio/characters/free/HaruGreeter/HaruGreeter.model3.json' },
+    { id: 'l2d-haru', name: 'Haru (Live2D)', url: '/sentio/characters/free/Haru/Haru.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Haru', modelPath: '/sentio/characters/free/Haru/Haru.model3.json' },
+    { id: 'l2d-mao', name: 'Mao (Live2D)', url: '/sentio/characters/free/Mao/Mao.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Mao', modelPath: '/sentio/characters/free/Mao/Mao.model3.json' },
+    { id: 'l2d-rice', name: 'Rice (Live2D)', url: '/sentio/characters/free/Rice/Rice.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Rice', modelPath: '/sentio/characters/free/Rice/Rice.model3.json' },
+    { id: 'l2d-chitose', name: 'Chitose (Live2D)', url: '/sentio/characters/free/Chitose/Chitose.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Chitose', modelPath: '/sentio/characters/free/Chitose/Chitose.model3.json' },
+    { id: 'l2d-epsilon', name: 'Epsilon (Live2D)', url: '/sentio/characters/free/Epsilon/Epsilon.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Epsilon', modelPath: '/sentio/characters/free/Epsilon/Epsilon.model3.json' },
+    { id: 'l2d-hibiki', name: 'Hibiki (Live2D)', url: '/sentio/characters/free/Hibiki/Hibiki.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Hibiki', modelPath: '/sentio/characters/free/Hibiki/Hibiki.model3.json' },
+    { id: 'l2d-izumi', name: 'Izumi (Live2D)', url: '/sentio/characters/free/Izumi/Izumi.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Izumi', modelPath: '/sentio/characters/free/Izumi/Izumi.model3.json' },
+    { id: 'l2d-kei', name: 'Kei (Live2D)', url: '/sentio/characters/free/Kei/Kei.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Kei', modelPath: '/sentio/characters/free/Kei/Kei.model3.json' },
+    { id: 'l2d-shizuku', name: 'Shizuku (Live2D)', url: '/sentio/characters/free/Shizuku/Shizuku.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Shizuku', modelPath: '/sentio/characters/free/Shizuku/Shizuku.model3.json' },
+    { id: 'l2d-tsumiki', name: 'Tsumiki (Live2D)', url: '/sentio/characters/free/Tsumiki/Tsumiki.png', type: 'live2d', gender: 'live2d', style: 'cartoon', modelName: 'Tsumiki', modelPath: '/sentio/characters/free/Tsumiki/Tsumiki.model3.json' }
 ]
 
 const PRESET_AVATARS: AvatarPreset[] = [
@@ -39,7 +43,7 @@ const PRESET_AVATARS: AvatarPreset[] = [
     { id: 'f5', name: '甜酷辣妹', url: '/vibe_images/person/girl/甜酷辣妹.png', type: 'image', gender: 'female', style: 'realistic' },
     { id: 'f6', name: '赛博朋克少女', url: '/vibe_images/person/girl/赛博朋克少女.png', type: 'image', gender: 'female', style: 'realistic' },
     { id: 'f7', name: '韩系女神', url: '/vibe_images/person/girl/韩系女神.png', type: 'image', gender: 'female', style: 'realistic' },
-    
+
     // Males
     { id: 'm1', name: '元气少年', url: '/vibe_images/person/boy/元气少年.jpg', type: 'image', gender: 'male', style: 'realistic' },
     { id: 'm2', name: '国风公子', url: '/vibe_images/person/boy/国风公子.jpg', type: 'image', gender: 'male', style: 'realistic' },
@@ -50,18 +54,6 @@ const PRESET_AVATARS: AvatarPreset[] = [
     { id: 'm7', name: '街头少年', url: '/vibe_images/person/boy/街头少年.jpg', type: 'image', gender: 'male', style: 'realistic' },
 ]
 
-// 默认AI头像配置为 Hiyori Live2D
-export const DEFAULT_AI_AVATAR: AvatarModel = {
-    id: 'l2d-hiyori',
-    name: 'Hiyori (Live2D)',
-    type: 'live2d',
-    url: '/sentio/characters/free/Hiyori/Hiyori.png',
-    style: 'cartoon',
-    modelName: 'Hiyori',
-    modelPath: '/sentio/characters/free/Hiyori/Hiyori.model3.json',
-    createdAt: Date.now(),
-    isCloned: false
-}
 
 interface AvatarSelectionDialogProps {
     isOpen: boolean
@@ -77,7 +69,7 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
     const [genderFilter, setGenderFilter] = useState<'all' | 'live2d' | 'male' | 'female'>('all')
     const [myStyleFilter, setMyStyleFilter] = useState<CharacterStyle>(myAvatar?.style || 'realistic')
     const [isGeneratingStyle, setIsGeneratingStyle] = useState(false)
-    
+
     // 从 myAvatar 初始化已生成的风格
     const [generatedAvatars, setGeneratedAvatars] = useState<Record<CharacterStyle, AvatarModel | null>>(() => {
         const initial: Record<CharacterStyle, AvatarModel | null> = {
@@ -85,11 +77,11 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
             'cartoon': null,
             'hidden': null
         }
-        
+
         if (myAvatar) {
             // 首先填充当前正在使用的
             initial[myAvatar.style] = myAvatar
-            
+
             // 然后根据 styleUrls 填充其他的
             if (myAvatar.styleUrls) {
                 Object.entries(myAvatar.styleUrls).forEach(([style, url]) => {
@@ -114,16 +106,16 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
     React.useEffect(() => {
         if (myAvatar) {
             setMyStyleFilter(myAvatar.style)
-            
+
             const newGenerated: Record<CharacterStyle, AvatarModel | null> = {
                 'realistic': null,
                 'cartoon': null,
                 'hidden': null
             }
-            
+
             // 恢复当前风格
             newGenerated[myAvatar.style] = myAvatar
-            
+
             // 恢复缓存的其他风格
             if (myAvatar.styleUrls) {
                 Object.entries(myAvatar.styleUrls).forEach(([style, url]) => {
@@ -136,7 +128,7 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
                     }
                 })
             }
-            
+
             setGeneratedAvatars(newGenerated)
         }
     }, [myAvatar])
@@ -174,7 +166,7 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
 
                 const newAvatar: AvatarModel = {
                     ...myAvatar,
-                    id: `avatar-${myStyleFilter}-${Date.now()}`,
+                    id: newId(`avatar-${myStyleFilter}`),
                     url: result.url,
                     style: myStyleFilter,
                     createdAt: Date.now()
@@ -188,7 +180,7 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
                     ...(myAvatar.styleUrls || {}),
                     [myStyleFilter]: result.url
                 }
-                
+
                 onSelectAvatar({
                     ...myAvatar,
                     styleUrls: updatedStyleUrls
@@ -261,19 +253,17 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
 
                         {/* Tabs */}
                         <div className="px-5 py-2.5 flex gap-2">
-                            <button 
+                            <button
                                 onClick={() => setActiveTab('presets')}
-                                className={`flex-1 py-1.5 rounded-xl text-sm font-bold transition-all ${
-                                    activeTab === 'presets' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200' : 'bg-gray-50 text-gray-400'
-                                }`}
+                                className={`flex-1 py-1.5 rounded-xl text-sm font-bold transition-all ${activeTab === 'presets' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200' : 'bg-gray-50 text-gray-400'
+                                    }`}
                             >
                                 预设库
                             </button>
-                             <button 
+                            <button
                                 onClick={() => setActiveTab('my')}
-                                className={`flex-1 py-1.5 rounded-xl text-sm font-bold transition-all ${
-                                    activeTab === 'my' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200' : 'bg-gray-50 text-gray-400'
-                                }`}
+                                className={`flex-1 py-1.5 rounded-xl text-sm font-bold transition-all ${activeTab === 'my' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200' : 'bg-gray-50 text-gray-400'
+                                    }`}
                             >
                                 我的分身
                             </button>
@@ -288,9 +278,8 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
                                             <button
                                                 key={g}
                                                 onClick={() => setGenderFilter(g as any)}
-                                                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all border ${
-                                                    genderFilter === g ? 'bg-indigo-50 border-indigo-200 text-indigo-600' : 'bg-white border-gray-100 text-gray-400'
-                                                }`}
+                                                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all border ${genderFilter === g ? 'bg-indigo-50 border-indigo-200 text-indigo-600' : 'bg-white border-gray-100 text-gray-400'
+                                                    }`}
                                             >
                                                 {g === 'all' ? '全部' : g === 'live2d' ? 'Live2D卡通' : g === 'female' ? '女生' : '男生'}
                                             </button>
@@ -303,18 +292,17 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
                                             <button
                                                 key={p.id}
                                                 onClick={() => {
-                                                    onSelectAvatar({ 
-                                                        type: p.type, 
-                                                        url: p.url, 
+                                                    onSelectAvatar({
+                                                        type: p.type,
+                                                        url: p.url,
                                                         style: p.style,
                                                         modelName: 'modelName' in p ? p.modelName : undefined,
                                                         modelPath: 'modelPath' in p ? p.modelPath : undefined
                                                     })
                                                     onClose()
                                                 }}
-                                                className={`group relative flex flex-col p-1.5 rounded-xl border-2 transition-all ${
-                                                    currentAvatarUrl === p.url ? 'border-indigo-500 bg-indigo-50/30' : 'border-gray-50 hover:border-indigo-100'
-                                                }`}
+                                                className={`group relative flex flex-col p-1.5 rounded-xl border-2 transition-all ${currentAvatarUrl === p.url ? 'border-indigo-500 bg-indigo-50/30' : 'border-gray-50 hover:border-indigo-100'
+                                                    }`}
                                             >
                                                 <div className="w-full aspect-square rounded-lg overflow-hidden mb-1.5 relative">
                                                     <img src={p.url} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" referrerPolicy="no-referrer" />
@@ -334,24 +322,22 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
                                     </div>
                                 </div>
                             ) : (
-                                 <div className="space-y-5 pt-1">
+                                <div className="space-y-5 pt-1">
                                     {/* Style Selection */}
                                     <div className="space-y-3">
                                         <div className="flex gap-2 p-1 bg-gray-50 rounded-2xl">
-                                            <button 
+                                            <button
                                                 onClick={() => setMyStyleFilter('realistic')}
-                                                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-                                                    myStyleFilter === 'realistic' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-400'
-                                                }`}
+                                                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${myStyleFilter === 'realistic' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-400'
+                                                    }`}
                                             >
                                                 <User size={14} />
                                                 真实风格
                                             </button>
-                                            <button 
+                                            <button
                                                 onClick={() => setMyStyleFilter('cartoon')}
-                                                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-                                                    myStyleFilter === 'cartoon' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-400'
-                                                }`}
+                                                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${myStyleFilter === 'cartoon' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-400'
+                                                    }`}
                                             >
                                                 <Sparkles size={14} />
                                                 卡通风格
@@ -427,9 +413,9 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
 
 
                                             </motion.button>
-                                            
+
                                             {/* Quick Clone Button */}
-                                            <button 
+                                            <button
                                                 onClick={() => onGoToClone?.()}
                                                 className="aspect-[3/4] rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-2 hover:border-indigo-300 hover:bg-indigo-50/30 transition-all"
                                             >
@@ -464,13 +450,12 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
                                                     )}
                                                 </motion.button>
                                             )}
-                                            
+
                                             {/* Quick Clone Button */}
-                                            <button 
+                                            <button
                                                 onClick={() => onGoToClone?.()}
-                                                className={`aspect-[3/4] rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-2 hover:border-indigo-300 hover:bg-indigo-50/30 transition-all ${
-                                                    myStyleFilter === 'cartoon' ? 'col-span-2' : ''
-                                                }`}
+                                                className={`aspect-[3/4] rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50 flex flex-col items-center justify-center gap-2 hover:border-indigo-300 hover:bg-indigo-50/30 transition-all ${myStyleFilter === 'cartoon' ? 'col-span-2' : ''
+                                                    }`}
                                             >
                                                 <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-gray-400 group-hover:text-indigo-500">
                                                     <Upload size={20} />
@@ -491,12 +476,12 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
                                 </div>
                             )}
                         </div>
-                        
-                        <input 
+
+                        <input
                             ref={fileInputRef}
-                            type="file" 
+                            type="file"
                             accept="image/*,video/*"
-                            className="hidden" 
+                            className="hidden"
                             onChange={handleFileUpload}
                         />
                         <div className="h-6 sm:hidden bg-white shrink-0" />

@@ -21,6 +21,9 @@ screenshot-*.png
 src/admin/.write-test
 src/admin/write-test.txt
 write-test.txt
+.playwright-cli/
+.security/
+build.log
 
 # 构建期生成，不入库（npm run gen:seo）
 public/sitemap.xml

@@ -21,7 +21,7 @@ import { setAssistantContext } from '@/lib/assistant'
 import { articleById, articles } from '@/data/articles'
 import { BlockView } from '@/components/content/BlockView'
 import { profile } from '@/data/site'
-import { cn, readableInk, usePrefersReducedMotion } from '@/lib/utils'
+import { cn, newId, readableInk, usePrefersReducedMotion } from '@/lib/utils'
 import { articleJsonLd, useSeo } from '@/lib/seo'
 import { STORAGE_KEYS, arrayOf, isRecordOf, readStored, writeStored } from '@/lib/storage'
 
@@ -359,7 +359,7 @@ function ArticleComments({ articleId }: { articleId: string }) {
     }
     setSending(true)
     const c: ArticleComment = {
-      id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: newId('c'),
       articleId,
       name: name.trim() || '匿名读者',
       text: body.slice(0, 200),

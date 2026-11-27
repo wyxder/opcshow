@@ -25,24 +25,38 @@ if (import.meta.env.PROD) {
 }
 
 // 顶层 boundary（fx.md R1）：任何渲染异常都落到兜底版式，不再整页白屏
-// fx2：挂载前先拉一次服务端已发布内容，保证「后台改 → 前台生效」；失败保留本地快照
-async function boot() {
-  try {
-    await hydrateSiteData()
-  } catch {
-    /* 未接服务端 / 网络失败：继续用 src/data 本地快照 */
+// 先渲染本地快照，再在后台水合服务端内容；水合完成后通知已挂载的页面重新读取数据。
+// 最多等待 600ms，避免接口慢时首屏长期空白；接口失败则保持本地快照。
+function boot() {
+  let mounted = false
+  const mount = () => {
+    if (mounted) return
+    mounted = true
+    ReactDOM.createRoot(document.getElementById('root')!).render(
+      <React.StrictMode>
+        <ErrorBoundary boundary="root">
+          <ThemeProvider>
+            <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <App />
+            </BrowserRouter>
+          </ThemeProvider>
+        </ErrorBoundary>
+      </React.StrictMode>,
+    )
   }
-  ReactDOM.createRoot(document.getElementById('root')!).render(
-    <React.StrictMode>
-      <ErrorBoundary boundary="root">
-        <ThemeProvider>
-          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-            <App />
-          </BrowserRouter>
-        </ThemeProvider>
-      </ErrorBoundary>
-    </React.StrictMode>,
-  )
+
+  const hydration = hydrateSiteData()
+    .catch(() => {
+      /* 未接服务端 / 网络失败：继续用 src/data 本地快照 */
+    })
+    .finally(() => {
+      window.dispatchEvent(new CustomEvent('wyx:data-hydrated'))
+    })
+
+  const timeout = new Promise<void>((resolve) => {
+    window.setTimeout(resolve, 600)
+  })
+  void Promise.race([hydration, timeout]).then(mount, mount)
 }
 
-void boot()
+boot()

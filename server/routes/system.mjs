@@ -138,13 +138,15 @@ route('POST', '/api/resume/parse', async ({ req, res }) => {
 
 route('POST', '/api/admin/backup', async ({ req, res }) => {
   const session = requireRole(await getSession(req), ROLE_ADMIN)
+  const body = await readJson(req, 64 * 1024)
+  const includeSensitive = body.includeSensitive === true
   await mkdir(BACKUP_DIR, { recursive: true })
-  const snapshot = await backupSnapshot()
+  const snapshot = await backupSnapshot({ includeSensitive })
   // 同一秒内多次备份不再互相覆盖
   const name = `backup-${snapshot.createdAt.replace(/[:.]/g, '-')}-${randomBytes(3).toString('hex')}.json`
   await writeFile(join(BACKUP_DIR, name), JSON.stringify(snapshot), 'utf8')
-  await audit(session.user, 'backup.create', name, null, null)
-  sendJson(res, 201, { id: name, createdAt: snapshot.createdAt, bytes: JSON.stringify(snapshot).length })
+  await audit(session.user, 'backup.create', name, null, { includeSensitive })
+  sendJson(res, 201, { id: name, createdAt: snapshot.createdAt, bytes: JSON.stringify(snapshot).length, includeSensitive })
 })
 
 route('GET', '/api/admin/backup', async ({ req, res }) => {
@@ -176,13 +178,17 @@ route('POST', '/api/admin/backup/:id/restore', async ({ req, res, reqId, params 
   const full = join(BACKUP_DIR, params.id)
   if (!existsSync(full)) return sendError(res, 404, 'NOT_FOUND', '备份不存在', reqId)
   const content = JSON.parse(await readFile(full, 'utf8'))
+  // 恢复前先落一份完整安全快照，恢复失败时 store 内部还会做文件级回滚。
+  const pre = await backupSnapshot({ includeSensitive: true })
+  const preName = `backup-prerestore-${pre.createdAt.replace(/[:.]/g, '-')}-${randomBytes(3).toString('hex')}.json`
+  await writeFile(join(BACKUP_DIR, preName), JSON.stringify(pre), 'utf8')
   await restoreSnapshot(content.snapshot)
   // 恢复后：问答索引与聚合缓存必须失效，否则会继续用旧内容/旧数字
   invalidate()
   const { clearAnalyticsCache } = await import('../lib/hits.mjs')
   clearAnalyticsCache()
-  await audit(session.user, 'backup.restore', params.id, null, null)
-  sendJson(res, 200, { ok: true, restoredAt: new Date().toISOString() })
+  await audit(session.user, 'backup.restore', params.id, null, { preRestoreId: preName })
+  sendJson(res, 200, { ok: true, restoredAt: new Date().toISOString(), preRestoreId: preName })
 })
 
 /* --------------------------------- metrics -------------------------------- */
@@ -229,8 +235,8 @@ export function articleOgSvg(article) {
   <rect x="64" y="64" width="168" height="44" rx="22" fill="#c9f56b" stroke="#101010" stroke-width="3"/>
   <text x="148" y="94" font-family="monospace" font-size="20" text-anchor="middle" fill="#101010">${escapeXml(article.category)}</text>
   ${lines
-    .map((l, i) => `<text x="64" y="${210 + i * 86}" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="72" font-weight="800" fill="#101010">${escapeXml(l)}</text>`)
-    .join('\n  ')}
+      .map((l, i) => `<text x="64" y="${210 + i * 86}" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="72" font-weight="800" fill="#101010">${escapeXml(l)}</text>`)
+      .join('\n  ')}
   <text x="64" y="520" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="26" fill="#555">${escapeXml(article.abstract ?? '').slice(0, 46)}</text>
   <text x="64" y="580" font-family="monospace" font-size="20" fill="#888">WYX.SPACE · ${escapeXml(article.date ?? '')} · ${escapeXml(article.readMin ?? 0)} min</text>
   <rect x="980" y="470" width="156" height="96" rx="18" fill="#101010"/>
@@ -260,68 +266,69 @@ const openapi = {
     },
   },
   paths: {
-    '/auth/login': { post: { summary: '登录（HttpOnly Cookie）', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['user', 'password'], properties: { user: { type: 'string' }, password: { type: 'string' } } } } } }, responses: { 200: { description: '会话' }, 401: { description: '账号或密码错误', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } } } },
-    '/auth/logout': { post: { summary: '退出登录', responses: { 200: { description: '已清除 Cookie' } } } },
-    '/auth/session': { get: { summary: '当前会话', responses: { 200: { description: '会话' }, 401: { description: '未登录' } } } },
-    '/content/{domain}': { get: { summary: '读内容（只返回 published）', parameters: [{ name: 'domain', in: 'path', required: true, schema: { type: 'string' } }, { name: 'cursor', in: 'query', schema: { type: 'string' } }, { name: 'limit', in: 'query', schema: { type: 'integer', maximum: 100 } }], responses: { 200: { description: '数组或分页对象' }, 304: { description: 'ETag 未变化' } } } },
-    '/content/{domain}/{id}': {
-      put: {
-        summary: '更新内容（If-Match 乐观锁）',
-        parameters: [{ name: 'domain', in: 'path', required: true, schema: { type: 'string' } }, { name: 'id', in: 'path', required: true, schema: { type: 'string' } }, { name: 'If-Match', in: 'header', schema: { type: 'string' } }, { name: 'Idempotency-Key', in: 'header', schema: { type: 'string' } }],
-        responses: { 200: { description: '新 version' }, 409: { description: '版本冲突', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } } },
+    '/auth/login': {
+      post: { summary: '登录（HttpOnly Cookie）', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['user', 'password'], properties: { user: { type: 'string' }, password: { type: 'string' } } } } } }, responses: { 200: { description: '会话' }, 401: { description: '账号或密码错误', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } } } },
+      '/auth/logout': { post: { summary: '退出登录', responses: { 200: { description: '已清除 Cookie' } } } },
+      '/auth/session': { get: { summary: '当前会话', responses: { 200: { description: '会话' }, 401: { description: '未登录' } } } },
+      '/content/{domain}': { get: { summary: '读内容（只返回 published）', parameters: [{ name: 'domain', in: 'path', required: true, schema: { type: 'string' } }, { name: 'cursor', in: 'query', schema: { type: 'string' } }, { name: 'limit', in: 'query', schema: { type: 'integer', maximum: 100 } }], responses: { 200: { description: '数组或分页对象' }, 304: { description: 'ETag 未变化' } } } },
+      '/content/{domain}/{id}': {
+        put: {
+          summary: '更新内容（If-Match 乐观锁）',
+          parameters: [{ name: 'domain', in: 'path', required: true, schema: { type: 'string' } }, { name: 'id', in: 'path', required: true, schema: { type: 'string' } }, { name: 'If-Match', in: 'header', schema: { type: 'string' } }, { name: 'Idempotency-Key', in: 'header', schema: { type: 'string' } }],
+          responses: { 200: { description: '新 version' }, 409: { description: '版本冲突', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } } },
+        },
       },
-    },
-    '/content/{domain}/{id}/status': { post: { summary: '状态机 draft→pending→published→hidden', responses: { 200: { description: '新状态' }, 422: { description: '非法迁移' } } } },
-    '/guestbook': {
-      get: { summary: '公共留言（published）', parameters: [{ name: 'cursor', in: 'query', schema: { type: 'string' } }, { name: 'limit', in: 'query', schema: { type: 'integer' } }], responses: { 200: { description: '分页' } } },
-      post: { summary: '提交留言（进 pending）', responses: { 201: { description: '待审核' }, 429: { description: '频率限制' } } },
-    },
-    '/guestbook/{id}/approve': { post: { summary: '审核通过（幂等）', responses: { 200: { description: '已发布' } } } },
-    '/files/sign': { post: { summary: '直传签名', responses: { 200: { description: '上传地址与有效期' } } } },
-    '/files/share': { post: { summary: '分享短链（密码 / 过期）', responses: { 201: { description: 'token' } } } },
-    '/files/download/{token}': { get: { summary: '下载（Range / 密码）', responses: { 200: { description: '文件流' }, 404: { description: '失效' }, 401: { description: '需要密码' } } } },
-    '/track': { post: { summary: '埋点（IP 哈希）', responses: { 202: { description: '已记录' } } } },
-    '/analytics/summary': { get: { summary: '日聚合（缓存 5 分钟）', responses: { 200: { description: 'summary' } } } },
-    '/ai/chat': {
-      post: {
-        summary: 'AI 对话（SSE：delta / done / error）',
-        requestBody: { required: true, content: { 'application/json': { schema: { type: 'object' } } } },
-        responses: { 200: { description: 'text/event-stream' }, 429: { description: '额度或频率限制' }, 503: { description: '模型不可用' } },
+      '/content/{domain}/{id}/status': { post: { summary: '状态机 draft→pending→published→hidden', responses: { 200: { description: '新状态' }, 422: { description: '非法迁移' } } } },
+      '/guestbook': {
+        get: { summary: '公共留言（published）', parameters: [{ name: 'cursor', in: 'query', schema: { type: 'string' } }, { name: 'limit', in: 'query', schema: { type: 'integer' } }], responses: { 200: { description: '分页' } } },
+        post: { summary: '提交留言（进 pending）', responses: { 201: { description: '待审核' }, 429: { description: '频率限制' } } },
       },
+      '/guestbook/{id}/approve': { post: { summary: '审核通过（幂等）', responses: { 200: { description: '已发布' } } } },
+      '/files/sign': { post: { summary: '直传签名', responses: { 200: { description: '上传地址与有效期' } } } },
+      '/files/share': { post: { summary: '分享短链（密码 / 过期）', responses: { 201: { description: 'token' } } } },
+      '/files/download/{token}': { get: { summary: '下载（Range / 密码）', responses: { 200: { description: '文件流' }, 404: { description: '失效' }, 401: { description: '需要密码' } } } },
+      '/track': { post: { summary: '埋点（IP 哈希）', responses: { 202: { description: '已记录' } } } },
+      '/analytics/summary': { get: { summary: '日聚合（缓存 5 分钟）', responses: { 200: { description: 'summary' } } } },
+      '/ai/chat': {
+        post: {
+          summary: 'AI 对话（SSE：delta / done / error）',
+          requestBody: { required: true, content: { 'application/json': { schema: { type: 'object' } } } },
+          responses: { 200: { description: 'text/event-stream' }, 429: { description: '额度或频率限制' }, 503: { description: '模型不可用' } },
+        },
+      },
+      '/ai/feedback': {
+        get: { summary: '反馈列表（admin）', responses: { 200: { description: '列表' } } },
+        post: { summary: '👍/👎 反馈', responses: { 201: { description: '已记录' } } },
+      },
+      '/ai/feedback/{id}': { patch: { summary: '标记反馈已审阅', responses: { 200: { description: '反馈' } } } },
+      '/ai/prompts': { get: { summary: 'Prompt 版本' }, post: { summary: '新建 Prompt' } },
+      '/ai/prompts/{id}': { put: { summary: '编辑并升版本' }, delete: { summary: '删除 Prompt' } },
+      '/ai/prompts/{id}/rollback': { post: { summary: '回滚上一版', responses: { 200: { description: '新版本号' } } } },
+      '/ai/usage': { get: { summary: '真实用量（admin）', responses: { 200: { description: '按日 / 按模型' } } } },
+      '/ai/models': { get: { summary: '模型列表' }, post: { summary: '登记模型' } },
+      '/ai/models/{id}': { patch: { summary: '启停 / 设为默认' }, delete: { summary: '删除模型' } },
+      '/ai/eval': { get: { summary: '评测报告', responses: { 200: { description: '报告 JSON' } } } },
+      '/resume/parse': { post: { summary: '简历解析任务', responses: { 202: { description: 'job id' } } } },
+      '/jobs/{id}': { get: { summary: '任务状态（失败进入 dead）', responses: { 200: { description: 'job' } } } },
+      '/admin/backup': { get: { summary: '备份列表' }, post: { summary: '创建快照' } },
+      '/admin/backup/{id}/restore': { post: { summary: '恢复快照', responses: { 200: { description: '已恢复' } } } },
+      '/admin/metrics': { get: { summary: '运行指标', responses: { 200: { description: 'metrics' } } } },
+      '/admin/overview': { get: { summary: '后台总览', responses: { 200: { description: 'overview' } } } },
+      '/admin/password': { post: { summary: '修改密码', responses: { 200: { description: 'ok' }, 401: { description: '密码错误' } } } },
+      '/admin/security': { get: { summary: '安全信息', responses: { 200: { description: 'security' } } } },
+      '/admin/sessions': { get: { summary: '会话列表', responses: { 200: { description: 'sessions' } } } },
+      '/admin/sessions/{id}': { delete: { summary: '撤销会话', responses: { 200: { description: 'ok' }, 422: { description: '不能撤销当前会话' } } } },
+      '/admin/audit': { get: { summary: '审计日志', responses: { 200: { description: 'audit' } } } },
+      '/admin/report': { post: { summary: '生成周报（规则，非模型）', responses: { 200: { description: 'report' } } } },
+      '/admin/resume': { get: { summary: '简历模块与版本', responses: { 200: { description: 'resume' } } } },
+      '/admin/resume/modules': { put: { summary: '保存简历模块', responses: { 200: { description: 'modules' } } } },
+      '/admin/resume/versions': { post: { summary: '创建简历版本', responses: { 201: { description: 'version' } } } },
+      '/admin/resume/versions/{id}/restore': { post: { summary: '恢复简历版本', responses: { 200: { description: 'modules' } } } },
+      '/admin/resume/versions/{id}': { delete: { summary: '删除简历版本', responses: { 200: { description: 'ok' } } } },
+      '/admin/backup/{id}': { delete: { summary: '删除备份', responses: { 200: { description: 'ok' } } } },
+      '/og/{file}.svg': { get: { summary: '文章专属 OG 图', responses: { 200: { description: 'image/svg+xml' } } } },
     },
-    '/ai/feedback': {
-      get: { summary: '反馈列表（admin）', responses: { 200: { description: '列表' } } },
-      post: { summary: '👍/👎 反馈', responses: { 201: { description: '已记录' } } },
-    },
-    '/ai/feedback/{id}': { patch: { summary: '标记反馈已审阅', responses: { 200: { description: '反馈' } } } },
-    '/ai/prompts': { get: { summary: 'Prompt 版本' }, post: { summary: '新建 Prompt' } },
-    '/ai/prompts/{id}': { put: { summary: '编辑并升版本' }, delete: { summary: '删除 Prompt' } },
-    '/ai/prompts/{id}/rollback': { post: { summary: '回滚上一版', responses: { 200: { description: '新版本号' } } } },
-    '/ai/usage': { get: { summary: '真实用量（admin）', responses: { 200: { description: '按日 / 按模型' } } } },
-    '/ai/models': { get: { summary: '模型列表' }, post: { summary: '登记模型' } },
-    '/ai/models/{id}': { patch: { summary: '启停 / 设为默认' }, delete: { summary: '删除模型' } },
-    '/ai/eval': { get: { summary: '评测报告', responses: { 200: { description: '报告 JSON' } } } },
-    '/resume/parse': { post: { summary: '简历解析任务', responses: { 202: { description: 'job id' } } } },
-    '/jobs/{id}': { get: { summary: '任务状态（失败进入 dead）', responses: { 200: { description: 'job' } } } },
-    '/admin/backup': { get: { summary: '备份列表' }, post: { summary: '创建快照' } },
-    '/admin/backup/{id}/restore': { post: { summary: '恢复快照', responses: { 200: { description: '已恢复' } } } },
-    '/admin/metrics': { get: { summary: '运行指标', responses: { 200: { description: 'metrics' } } } },
-    '/admin/overview': { get: { summary: '后台总览', responses: { 200: { description: 'overview' } } } },
-    '/admin/password': { post: { summary: '修改密码', responses: { 200: { description: 'ok' }, 401: { description: '密码错误' } } } },
-    '/admin/security': { get: { summary: '安全信息', responses: { 200: { description: 'security' } } } },
-    '/admin/sessions': { get: { summary: '会话列表', responses: { 200: { description: 'sessions' } } } },
-    '/admin/sessions/{id}': { delete: { summary: '撤销会话', responses: { 200: { description: 'ok' }, 422: { description: '不能撤销当前会话' } } } },
-    '/admin/audit': { get: { summary: '审计日志', responses: { 200: { description: 'audit' } } } },
-    '/admin/report': { post: { summary: '生成周报（规则，非模型）', responses: { 200: { description: 'report' } } } },
-    '/admin/resume': { get: { summary: '简历模块与版本', responses: { 200: { description: 'resume' } } } },
-    '/admin/resume/modules': { put: { summary: '保存简历模块', responses: { 200: { description: 'modules' } } } },
-    '/admin/resume/versions': { post: { summary: '创建简历版本', responses: { 201: { description: 'version' } } } },
-    '/admin/resume/versions/{id}/restore': { post: { summary: '恢复简历版本', responses: { 200: { description: 'modules' } } } },
-    '/admin/resume/versions/{id}': { delete: { summary: '删除简历版本', responses: { 200: { description: 'ok' } } } },
-    '/admin/backup/{id}': { delete: { summary: '删除备份', responses: { 200: { description: 'ok' } } } },
-    '/og/{file}.svg': { get: { summary: '文章专属 OG 图', responses: { 200: { description: 'image/svg+xml' } } } },
-  },
-}
+  }
 
 }
 route('GET', '/api/openapi.json', async ({ res }) => {
