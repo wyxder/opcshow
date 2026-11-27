@@ -851,13 +851,21 @@ function Footer() {
     <footer className="relative z-10 mt-20">
       <div className="border-y-1.5 border-ink bg-ink py-3 text-paper">
         <Marquee
-          speed={38}
+          speed={44}
+          fill
           items={[
             <span className="font-display text-[15px] tracking-wide">探索AGI星辰大海</span>,
             <span className="font-display text-[15px] tracking-wide">AI 全栈 / 智能体开发</span>,
             <span className="font-display text-[15px] tracking-wide text-lime">AI大模型/多模态算法</span>,
             <span className="font-display text-[15px] tracking-wide">一起来玩耍</span>,
             <span className="font-display text-[15px] tracking-wide text-lime">LET&apos;S BUILD !</span>,
+            <span className="font-display text-[15px] tracking-wide">代码能跑就别动它</span>,
+            <span className="font-display text-[15px] tracking-wide text-lime">今天也没写测试（小声）</span>,
+            <span className="font-display text-[15px] tracking-wide">Bug 是特性，不是错误</span>,
+            <span className="font-display text-[15px] tracking-wide text-lime">早睡是不可能早睡的</span>,
+            <span className="font-display text-[15px] tracking-wide">删库跑路是不可能删库的</span>,
+            <span className="font-display text-[15px] tracking-wide text-lime">这个需求昨天不是说做完了吗</span>,
+            <span className="font-display text-[15px] tracking-wide">我在本地明明是好的</span>,
           ]}
           separator="✦"
         />
@@ -907,10 +915,10 @@ function Footer() {
               icon={MessageCircle}
             />
             <FooterQrCard
-              label="QQ群"
-              caption="AI / Agent 交流群"
-              src="/image/QQ群.jpg"
-              hint="群码放到 public/image/QQ群.jpg"
+              label="公众号"
+              caption="扫码关注 · 晓叶的 AI 手记"
+              src="/image/公众号.jpg"
+              hint="公众号码放到 public/image/公众号.jpg"
               icon={Users}
             />
           </div>

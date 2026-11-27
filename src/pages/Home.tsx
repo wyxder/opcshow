@@ -8,9 +8,11 @@ import {
   Bike,
   BookOpen,
   Camera,
+  Code2,
   Coffee,
   Download,
   Film,
+  Github,
   Heart,
   Mail,
   MapPin,
@@ -22,11 +24,11 @@ import {
   Rocket,
   Sparkles,
   Trophy,
-  Utensils,
+
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ProjectModal } from '@/components/ProjectModal'
+import { ProjectCover, ProjectModal } from '@/components/ProjectModal'
 import { Modal } from '@/components/ui/Modal'
 import { CountUp, Marquee, Plate, Reveal, SectionHead } from '@/components/ui/primitives'
 import { articleMeta } from '@/data/articles.index'
@@ -48,7 +50,7 @@ const colorMap: Record<string, string> = {
   cream: 'rgb(var(--c-surface))',
 }
 
-const hobbyIcons = [Utensils, Bike, Coffee, Camera, Film, BookOpen]
+const hobbyIcons = [Code2, Bike, Coffee, Camera, Film, BookOpen]
 
 /** 兴趣爱好卡片：优先真实照片，加载失败回退到彩色图标块，绝不出现破图 */
 function HobbyCard({ hobby, index }: { hobby: (typeof hobbies)[number]; index: number }) {
@@ -416,7 +418,7 @@ function ProjectCarousel({ onOpen, paused }: { onOpen: (p: Project) => void; pau
             className="pointer-events-none absolute left-1/2 top-1/2 h-[300px] w-[min(680px,88%)] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-30 blur-3xl transition-colors duration-500"
             style={{ background: `color-mix(in srgb, ${list[index].accent} 60%, transparent)` }}
           />
-          <div className="relative h-[560px] min-[430px]:h-[540px] sm:h-[530px]">
+          <div className="relative h-[640px] sm:h-[740px]">
             {list.map((p, i) => {
               const rel = relOf(i)
               const ar = Math.abs(rel)
@@ -458,7 +460,7 @@ function ProjectCarousel({ onOpen, paused }: { onOpen: (p: Project) => void; pau
                     )}
                   >
                     <div
-                      className="relative overflow-hidden rounded-[22px] border border-ink/12 bg-cream/55 p-5 text-ink backdrop-blur-xl sm:p-7"
+                      className="relative overflow-hidden rounded-[22px] border border-ink/12 bg-cream/55 p-4 text-ink backdrop-blur-xl sm:p-5"
                       style={{
                         // 阴影统一染成项目主色的柔光，不用灰色投影；两侧卡更轻
                         boxShadow: isMain
@@ -484,39 +486,53 @@ function ProjectCarousel({ onOpen, paused }: { onOpen: (p: Project) => void; pau
                             </span>
                           )}
                         </div>
-                        {/* 封面：Plate 主题图形，随主题色 / 项目类型变化 */}
-                        <div className="relative mt-3.5 h-28 overflow-hidden rounded-[14px] border border-ink/12 sm:h-36">
-                          <Plate motif={p.motif} accent={p.accent} className="absolute inset-0" />
-                          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-cream/70 via-transparent to-transparent" />
-                          <span className="absolute left-2.5 top-2.5 rounded-full border border-ink/15 bg-cream/85 px-2 py-0.5 font-mono text-[8.5px] tracking-[0.14em] text-ink/65 backdrop-blur-sm">
-                            COVER / {p.category}
-                          </span>
-                          <span className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
-                            <span className="truncate font-mono text-[9px] tracking-[0.16em] text-ink/75">{p.en}</span>
-                            <span className="shrink-0 font-mono text-[9px] text-ink/55">{p.period}</span>
+                        {/* 封面：按图片原始比例完整显示，宽度铺满、无左右上下空白 */}
+                        <div className="relative mt-2.5 overflow-hidden rounded-[14px] border border-ink/12">
+                          <ProjectCover project={p} natural />
+                          <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-cream/80 via-cream/10 to-transparent" />
+                          <span className="pointer-events-none absolute inset-x-3 bottom-2 flex items-end justify-between gap-2">
+                            <span className="truncate font-mono text-[9px] tracking-[0.16em] text-ink/80">{p.en}</span>
+                            <span className="shrink-0 font-mono text-[9px] text-ink/65">{p.period}</span>
                           </span>
                         </div>
-                        {/* 标题行：项目名称 + 「立即体验」胶囊按钮（有 demo 链接时显示，点击直达体验页） */}
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                          <h3 className="text-[clamp(20px,2.6vw,27px)] font-extrabold leading-[1.12]">{p.title}</h3>
-                          {p.demo && (
-                            <a
-                              href={p.demo}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => {
-                                // 卡片本体绑了 click 开弹窗，这里阻断冒泡，只跳转
-                                e.stopPropagation()
-                              }}
-                              onPointerDown={(e) => e.stopPropagation()}
-                              draggable={false}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-full border-1.5 border-ink bg-lime px-3 py-1 text-[11.5px] font-semibold text-ink shadow-hard-sm transition hover:-translate-y-0.5 hover:shadow-hard active:translate-y-0"
-                              aria-label={`立即体验 ${p.title}`}
-                            >
-                              立即体验
-                              <ArrowUpRight size={12} />
-                            </a>
-                          )}
+                        {/* 标题行：GitHub / 立即体验按钮紧跟在标题后面，窄屏自动换行 */}
+                        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2">
+                          <h3 className="min-w-0 text-[clamp(20px,2.6vw,27px)] font-extrabold leading-[1.12]">{p.title}</h3>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {p.github && (
+                              <a
+                                href={p.github}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                onPointerDown={(e) => e.stopPropagation()}
+                                draggable={false}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-ink/25 bg-cream/70 text-ink/70 transition hover:-translate-y-0.5 hover:border-ink hover:bg-ink hover:text-paper"
+                                aria-label={`查看 ${p.title} 的 GitHub`}
+                                title="查看 GitHub"
+                              >
+                                <Github size={13} />
+                              </a>
+                            )}
+                            {p.demo && (
+                              <a
+                                href={p.demo}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => {
+                                  // 卡片本体绑了 click 开弹窗，这里阻断冒泡，只跳转
+                                  e.stopPropagation()
+                                }}
+                                onPointerDown={(e) => e.stopPropagation()}
+                                draggable={false}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full border-1.5 border-ink bg-lime px-3 py-1 text-[11.5px] font-semibold text-ink shadow-hard-sm transition hover:-translate-y-0.5 hover:shadow-hard active:translate-y-0"
+                                aria-label={`立即体验 ${p.title}`}
+                              >
+                                立即体验
+                                <ArrowUpRight size={12} />
+                              </a>
+                            )}
+                          </div>
                         </div>
                         <p className="mt-2 line-clamp-3 text-[12.5px] leading-relaxed text-ink/60">{p.summary}</p>
 

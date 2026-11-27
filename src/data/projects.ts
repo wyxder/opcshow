@@ -16,7 +16,13 @@ export type Project = {
   featured?: boolean
   /** 在线体验地址：有值时首页卡片显示「立即体验」按钮并跳转 */
   demo?: string
+  /** 项目封面图：有值时首页卡片与弹窗顶部使用真实截图，否则回退到 Plate 主题图形 */
+  cover?: string
+  /** GitHub 地址：有值时卡片标题右侧显示 GitHub 入口 */
+  github?: string
 }
+
+const GITHUB_PROFILE = 'https://github.com/wyx-code'
 
 export const projects: Project[] = [
   {
@@ -47,6 +53,8 @@ export const projects: Project[] = [
     tags: ['商业化落地', '视频生成', '订阅制'],
     accent: 'rgb(var(--c-coral))',
     motif: 'wave',
+    cover: '/images/项目/跨境电商 AIGC 带货视频创作平台.PNG',
+    github: GITHUB_PROFILE,
     featured: true,
     demo: 'https://commerce.wyx.space',
   },
@@ -78,6 +86,8 @@ export const projects: Project[] = [
     tags: ['RAG', '多智能体', '生产级'],
     accent: 'rgb(var(--c-blue))',
     motif: 'orbit',
+    cover: '/images/项目/抖音电商 RAG 企业客服与智慧运营系统.png',
+    github: GITHUB_PROFILE,
     featured: true,
     demo: 'https://ragdesk.wyx.space',
   },
@@ -109,6 +119,8 @@ export const projects: Project[] = [
     tags: ['评测', 'RSI', '可审计'],
     accent: 'rgb(var(--c-grape))',
     motif: 'bars',
+    cover: '/images/项目/Agent 与 RSI 自进化评测中台.png',
+    github: GITHUB_PROFILE,
     featured: true,
     demo: 'https://eval-lab.wyx.space',
   },
@@ -140,6 +152,8 @@ export const projects: Project[] = [
     tags: ['科研提效', 'MCP', '知识图谱'],
     accent: 'rgb(var(--c-amber))',
     motif: 'grid',
+    cover: '/images/项目/Harness 驱动的多智能体科研 AI 工作台.PNG',
+    github: GITHUB_PROFILE,
     demo: 'https://research-harness.wyx.space',
   },
   {
@@ -170,6 +184,8 @@ export const projects: Project[] = [
     tags: ['低代码', '微服务', '多租户'],
     accent: 'rgb(var(--c-lime))',
     motif: 'stack',
+    cover: '/images/项目/Coder零代码AI应用生成平台.png',
+    github: GITHUB_PROFILE,
   },
   {
     id: 'canvas-director',
@@ -199,6 +215,8 @@ export const projects: Project[] = [
     tags: ['Three.js', '无限画布', 'Skills'],
     accent: 'rgb(var(--c-sky))',
     motif: 'rings',
+    cover: '/images/项目/基于五模态的无限画布 AIGC 导演台.png',
+    github: GITHUB_PROFILE,
   },
   {
     id: 'digital-tour-guide',
@@ -227,6 +245,8 @@ export const projects: Project[] = [
     tags: ['数字人', 'Live2D', 'C/B 双端'],
     accent: 'rgb(var(--c-rose))',
     motif: 'orbit',
+    cover: '/images/项目/多模态 AI 数字人导游与智慧运营 Agent.PNG',
+    github: GITHUB_PROFILE,
   },
 ]
 

@@ -62,7 +62,16 @@ export async function hydrateSiteData(): Promise<void> {
       })) as unknown as typeof dataIndex.articleMeta,
     )
   }
-  if (projectsData?.length) replace(dataProjects.projects, projectsData)
+  if (projectsData?.length) {
+    // 服务端快照只覆盖可编辑字段；封面 / GitHub 属于静态展示配置，
+    // 服务端未保存时沿用本地快照，避免水合后卡片丢失封面与入口。
+    const localById = new Map(dataProjects.projects.map((p) => [p.id, p]))
+    const merged = projectsData.map((p) => {
+      const local = localById.get(p.id)
+      return local ? { ...local, ...p, cover: p.cover || local.cover, github: p.github || local.github } : p
+    })
+    replace(dataProjects.projects, merged)
+  }
   if (momentsData?.length) replace(dataLife.moments, momentsData)
   if (tripsData?.length) replace(dataLife.trips, tripsData)
   if (tracksData?.length) replace(dataLife.playlist, tracksData)
