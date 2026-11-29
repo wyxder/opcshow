@@ -1276,7 +1276,7 @@ function LifeTeaser() {
 /* ---------------------------------- CTA ----------------------------------- */
 function HomeCTA() {
   return (
-    <section className="relative mt-16 overflow-hidden rounded-[26px] border-1.5 border-ink bg-ink px-6 py-10 text-paper sm:px-10">
+    <section id="contact" className="relative mt-16 scroll-mt-28 overflow-hidden rounded-[26px] border-1.5 border-ink bg-ink px-6 py-10 text-paper sm:px-10">
       <div className="absolute inset-0 halftone opacity-[0.15]" />
       <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-lime/20 blur-2xl" />
       <div className="relative flex flex-wrap items-end justify-between gap-8">
@@ -1368,7 +1368,18 @@ export default function Home() {
     <>
       {/* 3D 首屏必须整屏铺满，放在 shell 外面才能拿到完整视口宽度（文字版已下线，只保留 3D） */}
       <Room3D>
-        <SceneHero onContact={() => setConnectOpen(true)} panelOpen={heroHidden} night={roomNight} />
+        <SceneHero
+          onContact={() => {
+            // 电脑端：直接跳到首页底部联系区；移动端仍用「交个朋友」卡片
+            if (isDesktop) {
+              window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
+              return
+            }
+            setConnectOpen(true)
+          }}
+          panelOpen={heroHidden}
+          night={roomNight}
+        />
       </Room3D>
       <div className="shell">
 
