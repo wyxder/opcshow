@@ -97,6 +97,8 @@ export const hasModelKey = () => Boolean(env.ai.apiKey && env.ai.baseUrl)
 export function assertSecureConfig() {
   const problems = []
   const weak = (v) => !v || v.length < 8 || v === 'change-me'
+  if (process.env.NODE_ENV === 'production' && !env.cookieSecure) problems.push('生产环境必须设置 COOKIE_SECURE=1')
+  if (process.env.NODE_ENV === 'production' && (process.env.IP_SALT || '').length < 16) problems.push('生产环境必须配置至少 16 字符的 IP_SALT')
   if (weak(env.adminPass)) problems.push('ADMIN_PASS 未设置或过于简单（至少 8 位，且不能是 change-me）')
   if (weak(env.editorPass)) problems.push('EDITOR_PASS 未设置或过于简单（至少 8 位，且不能是 change-me）')
   if (!problems.length) return

@@ -26,17 +26,17 @@ export type AudioManifest = Record<string, AudioSource>
 let manifest: AudioManifest | null = null
 
 /** 只有配置了音频前缀才去拉 manifest，避免未接资源时刷 404 日志 */
-export async function loadAudioManifest(): Promise<AudioManifest | null> {
+export async function loadAudioManifest(retry = false): Promise<AudioManifest | null> {
   if (!base) return null
-  if (manifest) return manifest
+  if (manifest && !retry) return manifest
   try {
     const res = await fetch(`${base}/manifest.json`, { cache: 'no-store' })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     manifest = (await res.json()) as AudioManifest
     return manifest
   } catch {
-    manifest = {}
-    return manifest
+    manifest = null
+    return null
   }
 }
 

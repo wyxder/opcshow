@@ -31,8 +31,8 @@ export class JsonStore {
     if (existsSync(this.path)) {
       try {
         data = JSON.parse(await readFile(this.path, 'utf8'))
-      } catch {
-        data = structuredClone(this.initial)
+      } catch (cause) {
+        throw Object.assign(new Error('存储文件损坏或不可读，已停止写入，请从已校验备份恢复', { cause }), { code: 'STORE_CORRUPT', status: 503 })
       }
     } else {
       data = structuredClone(this.initial)
@@ -138,12 +138,21 @@ export async function backupSnapshot({ includeSensitive = false } = {}) {
     snapshot[name] = structuredClone(await store.read())
   }
   if (!includeSensitive) {
-    if (snapshot.ai) {
-      snapshot.ai.sessions = []
-      snapshot.ai.cache = {}
-      snapshot.ai.feedback = (snapshot.ai.feedback ?? []).map(({ message, question, ...row }) => row)
-      snapshot.ai.usage = (snapshot.ai.usage ?? []).map(({ ip, ...row }) => row)
+    delete snapshot.users
+    if (snapshot.settings) {
+      snapshot.settings = { profile: snapshot.settings.profile, site: snapshot.settings.site, updatedAt: snapshot.settings.updatedAt }
     }
+    if (snapshot.ai) {
+      const pick = (row, fields) => Object.fromEntries(fields.filter((field) => row?.[field] !== undefined).map((field) => [field, row[field]]))
+      snapshot.ai = {
+        prompts: (snapshot.ai.prompts ?? []).map((row) => pick(row, ['id', 'name', 'scene', 'version', 'body', 'active', 'updatedAt'])),
+        models: (snapshot.ai.models ?? []).map((row) => pick(row, ['id', 'name', 'provider', 'model', 'enabled', 'isDefault'])),
+        ledger: snapshot.ai.ledger,
+        settings: pick(snapshot.ai.settings, ['dailyQuota', 'monthlyTokenBudget', 'perVisitorDailyLimit', 'fallbackModelId']),
+      }
+    }
+    if (snapshot.files) snapshot.files = { files: snapshot.files.files.map(({ storageKey, ...row }) => row), shares: [] }
+    delete snapshot.jobs
     if (snapshot.guestbook) {
       snapshot.guestbook.messages = (snapshot.guestbook.messages ?? []).map(({ email, ipHash, ...row }) => ({ ...row, email: null }))
     }
@@ -174,13 +183,23 @@ export async function cleanupTmpFiles() {
 }
 
 /** 恢复快照前先做结构校验，避免把账号清空导致永久锁死 */
-export async function restoreSnapshot(snapshot) {
+export function validateSnapshot(snapshot) {
   if (!snapshot || typeof snapshot !== 'object') throw Object.assign(new Error('快照格式不正确'), { status: 422, code: 'INVALID_SNAPSHOT' })
   const users = snapshot.users?.users
+  if (snapshot.__meta?.includeSensitive === false) throw Object.assign(new Error('脱敏导出不能用于灾备恢复'), { status: 422, code: 'EXPORT_NOT_RESTORABLE' })
   const content = snapshot.content
   if (!Array.isArray(users) || !users.length || !content || typeof content !== 'object' || !Array.isArray(content.articles)) {
     throw Object.assign(new Error('快照缺少有效的 users / content 数据，已拒绝恢复'), { status: 422, code: 'INVALID_SNAPSHOT' })
   }
+  if (!users.some((u) => u.role === 'admin' && u.active !== false && typeof u.user === 'string' && /^[a-f0-9]{32}:[a-f0-9]{128}$/i.test(u.passwordHash ?? ''))) throw Object.assign(new Error('快照没有有效管理员'), { status: 422, code: 'INVALID_SNAPSHOT' })
+  if (snapshot.__meta?.schemaVersion !== 1) throw Object.assign(new Error('不支持的快照版本'), { status: 422, code: 'INVALID_SNAPSHOT' })
+  for (const [name, field] of Object.entries({ files: 'files', jobs: 'jobs', sessions: 'sessions', guestbook: 'messages', audit: 'logs', resume: 'modules' })) {
+    if (snapshot[name] && !Array.isArray(snapshot[name][field])) throw Object.assign(new Error(`快照 ${name}.${field} 格式错误`), { status: 422, code: 'INVALID_SNAPSHOT' })
+  }
+}
+
+export async function restoreSnapshot(snapshot) {
+  validateSnapshot(snapshot)
   const s = await getStores()
   const targets = []
   // 先在内存里校验所有条目可序列化，再保存当前快照作为回滚点。
@@ -193,6 +212,8 @@ export async function restoreSnapshot(snapshot) {
   for (const [name] of targets) rollback.set(name, structuredClone(await s[name].read()))
   try {
     for (const [name, data] of targets) await s[name].write(data)
+    await s.sessions.write({ sessions: [] })
+    await s.ai.update((d) => { d.sessions = []; d.cache = {}; d.reservations = {} })
   } catch (err) {
     for (const [name, data] of rollback) {
       await s[name].write(data).catch(() => { })

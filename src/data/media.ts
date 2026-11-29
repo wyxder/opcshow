@@ -10,6 +10,7 @@
  *
  * source 字段是诚实性的关键：'real' = 本人真实照片；'preset' = 示意图，UI 会打角标。
  */
+import generatedMedia from './media.generated.json'
 export type MediaAsset = {
   src: string
   alt: string
@@ -32,10 +33,10 @@ export type MediaAsset = {
  * 补齐时需要：public/images/<label>-{640,1280}.{avif,webp} + 一份 LQIP 占位色；
  * 每张登记后务必填 alt / width / height / srcSet / sizes，避免布局抖动。
  */
-export const mediaCatalog: Record<string, MediaAsset> = {}
+export const mediaCatalog: Record<string, MediaAsset> = generatedMedia as Record<string, MediaAsset>
 
 /** 前台/后台统一使用的「待接入」说明，避免各处自己写一遍 */
-export const mediaNotice = '真实照片尚未接入：将照片放进 public/images/ 并在 data/media.ts 登记后自动生效'
+export const mediaNotice = '此位置尚无匹配图片；已登记图片使用自动生成的多分辨率资源'
 
 export function lookupMedia(label?: string): MediaAsset | null {
   if (!label) return null

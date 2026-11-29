@@ -57,7 +57,7 @@ type Job = {
   result?: { fileName?: string; fields?: { key: string; value: string; confidence: number }[]; engine?: string }
   error?: string
 }
-type ParseField = { key: string; value: string; confidence: number }
+type ParseField = { key: string; value: string; confidence: number; evidence?: string; rule?: string }
 type LatestParse = {
   jobId: string
   finishedAt: string | null
@@ -76,7 +76,7 @@ const asFields = (v: unknown): ParseField[] =>
   Array.isArray(v)
     ? v
         .filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null)
-        .map((r) => ({ key: asText(r.key), value: asText(r.value), confidence: asCount(r.confidence) }))
+        .map((r) => ({ key: asText(r.key), value: asText(r.value), confidence: asCount(r.confidence), evidence: asText(r.evidence), rule: asText(r.rule) }))
     : []
 
 /** 服务端返回的是开放对象，这里收敛成页面需要的视图，避免把 unknown 当真实数据渲染 */
@@ -136,6 +136,8 @@ export default function ResumeAdminPage({
   const [latestError, setLatestError] = useState('')
   const [syncResult, setSyncResult] = useState<{ modules: number; from: string } | null>(null)
 
+  const parsePoll = useRef<AbortController | null>(null)
+  useEffect(() => () => parsePoll.current?.abort(), [])
   const [parsing, setParsing] = useState(false)
   const [fields, setFields] = useState<ParseField[] | null>(null)
   const [fileName, setFileName] = useState<string | null>(null)
@@ -219,6 +221,9 @@ export default function ResumeAdminPage({
   const submitParse = async (text: string, name: string) => {
     if (!real) return show('未配置服务端，解析不可用')
     if (text.trim().length < 10) return show('文本太短，至少 10 个字符')
+    parsePoll.current?.abort()
+    const controller = new AbortController()
+    parsePoll.current = controller
     setParsing(true)
     setJobNote(null)
     try {
@@ -227,7 +232,8 @@ export default function ResumeAdminPage({
         body: JSON.stringify({ text, fileName: name }),
       })
       for (let i = 0; i < 20; i += 1) {
-        const cur = await apiJson<Job>(`/api/jobs/${job.id}`)
+        if (controller.signal.aborted) return
+        const cur = await apiJson<Job>(`/api/jobs/${job.id}`, { signal: controller.signal })
         if (cur.status === 'completed') {
           setFields(cur.result?.fields ?? null)
           setFileName(cur.result?.fileName ?? name)
@@ -237,7 +243,7 @@ export default function ResumeAdminPage({
           show('解析完成，模块与版本已写入服务端')
           return
         }
-        if (cur.status === 'dead' || cur.status === 'failed') {
+        if (['dead', 'failed', 'cancelled'].includes(cur.status)) {
           setJobNote(`任务失败：${cur.error ?? '未知原因'}`)
           show(`解析失败：${cur.error ?? '未知原因'}`)
           return
@@ -247,6 +253,7 @@ export default function ResumeAdminPage({
       setJobNote('任务仍在队列中，可稍后刷新查看')
       show('解析任务已提交，仍在处理')
     } catch (err) {
+      if (controller.signal.aborted) return
       setJobNote(`解析失败：${(err as Error).message}`)
       show(`解析失败：${(err as Error).message}`)
     } finally {
@@ -470,7 +477,7 @@ export default function ResumeAdminPage({
                   disabled={!real || parsing}
                   title={real ? '' : '未配置服务端：解析不可用'}
                 >
-                  {parsing ? '解析中…' : '用 AI 重新解析'}
+                  {parsing ? '解析中…' : '用文本规则重新解析'}
                 </AButton>
                 <AButton
                   onClick={() => fileRef.current?.click()}
@@ -538,10 +545,11 @@ export default function ResumeAdminPage({
                       <div key={e.key} className="rounded-lg border border-ink/15 px-3 py-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[10px] text-admin-muted">{e.key}</span>
-                          <span className={cn('font-mono text-[9.5px]', e.confidence >= 95 ? 'text-admin-teal' : 'text-admin-amber')}>{e.confidence}%</span>
+                          <span className={cn('font-mono text-[9.5px]', e.confidence >= 95 ? 'text-admin-teal' : 'text-admin-amber')}>规则命中 · 待核对</span>
                         </div>
                         <p className="mt-1 text-[11.5px] leading-snug">{e.value}</p>
-                        <Meter value={e.confidence} color={e.confidence >= 95 ? 'rgb(var(--c-teal))' : 'rgb(var(--c-amber))'} className="mt-1.5 h-1" />
+                        <p className="mt-1 text-xs text-admin-muted">{e.rule || '来源：上传文本的本地提取规则'}</p>
+                        {e.evidence && <blockquote className="mt-2 whitespace-pre-wrap border-l-2 border-ink/20 pl-2 text-xs text-admin-muted">{e.evidence}</blockquote>}
                       </div>
                     ))}
                   </div>
@@ -761,6 +769,10 @@ export default function ResumeAdminPage({
                         <span className="font-mono text-[10px] text-admin-muted">{v.modules.length}</span>
                         <span className="font-mono text-[9.5px] text-admin-muted">{fmtDate(v.createdAt)}</span>
                         <div className="flex items-center justify-end gap-1">
+                          <AButton size="sm" variant="ghost" disabled={!real} onClick={async () => {
+                            try { await apiJson(`/api/admin/resume/versions/${v.id}/publish`, { method: 'POST' }); show('已确认公开版本，可从 /api/resume/public.md 下载') }
+                            catch (e) { show((e as Error).message) }
+                          }}>公开</AButton>
                           <IconButton
                             label="下载 JSON"
                             onClick={() => {

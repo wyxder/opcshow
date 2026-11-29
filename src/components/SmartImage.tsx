@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { type MediaAsset } from '@/data/media'
+import { lookupMedia, type MediaAsset } from '@/data/media'
 
 /**
  * 图片渲染统一入口（fx.md F1 / P4）。
@@ -25,6 +25,8 @@ export function SmartImage({
   eager?: boolean
 }) {
   const [failed, setFailed] = useState(false)
+  useEffect(() => setFailed(false), [asset?.src])
+  if (asset) asset = lookupMedia(asset.src) ?? asset
 
   if (!asset || failed) {
     return <>{fallback}</>

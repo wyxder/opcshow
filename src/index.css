@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Active avatar dialogs use the same surface and readable text tokens as the site. */
+[data-avatar-dialog] { background: rgb(var(--c-surface)) !important; color: rgb(var(--c-ink)) !important; }
+[data-avatar-dialog] :is([class*="bg-white"], [class*="bg-slate-50"], [class*="bg-gray-50"]) { background-color: rgb(var(--c-surface)) !important; }
+[data-avatar-dialog] :is([class*="text-slate-"], [class*="text-gray-"]) { color: rgb(var(--c-ink-soft)) !important; }
+@media (prefers-reduced-motion: reduce) {
+  [data-avatar-dialog], [data-avatar-dialog] * { animation: none !important; transition-duration: 0.01ms !important; }
+}
+
 /* =============================================================================
    主题令牌层（唯一数据源）
    -----------------------------------------------------------------------------

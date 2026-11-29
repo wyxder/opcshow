@@ -23,6 +23,8 @@ services:
       IP_SALT: ${IP_SALT:-change-me}
       # BE-02：在 Nginx / 网关后运行时设为 1，才信任 X-Real-IP
       TRUST_PROXY: ${TRUST_PROXY:-0}
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-127.0.0.1,::1}
+      BACKUP_KEY: ${BACKUP_KEY:-}
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-deepseek-chat}

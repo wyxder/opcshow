@@ -1,5 +1,6 @@
 import { formatWan, platforms, totalFollowers } from '@/data/me'
 import { figures } from '@/data/site'
+import routes from './routes.json'
 
 export type NavChild = { label: string; desc: string; to: string; icon?: string; badge?: string }
 export type NavItem = {
@@ -87,7 +88,7 @@ export const navItems: NavItem[] = [
     index: '04',
     to: '/ai',
     children: [
-      { label: '声音克隆', desc: '30 秒复刻你的音色', to: '/ai?tab=voice', icon: 'mic' },
+      { label: '声音克隆', desc: '准备参考音频并试听验证', to: '/ai?tab=voice', icon: 'mic' },
       { label: '形象复刻', desc: '一张照片生成数字形象', to: '/ai?tab=avatar', icon: 'wand' },
       { label: '数字人对话', desc: '和专属分身聊两句 · 默认入口', to: '/ai?tab=chat', icon: 'bot' },
     ],
@@ -105,6 +106,12 @@ export const navItems: NavItem[] = [
     ],
   },
 ]
+
+// 菜单和命令面板共用 route metadata 中的页面名称；锚点与操作入口保留各自文案。
+for (const item of navItems) for (const child of item.children) {
+  const meta = routes.find((route) => route.path === child.to)
+  if (meta) child.label = meta.label
+}
 
 export const adminNav = [
   { key: 'dashboard', label: '仪表盘', icon: 'gauge' },

@@ -1,3 +1,4 @@
+import { useDialog } from '../../hooks/useDialog'
 import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, MessageSquare, Trash2, Calendar, Clock, ChevronRight } from 'lucide-react'
@@ -26,6 +27,7 @@ export const HistoryDialog: React.FC<HistoryDialogProps> = ({
   onSelectSession,
   onDeleteSession
 }) => {
+  const dialog = useDialog(isOpen, onClose)
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp)
     return `${date.getMonth() + 1}月${date.getDate()}日`
@@ -51,7 +53,7 @@ export const HistoryDialog: React.FC<HistoryDialogProps> = ({
             />
 
             {/* Dialog Container - 浅色风格 */}
-            <motion.div
+            <motion.div {...dialog} aria-label="数字人设置与操作"
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}

@@ -7,6 +7,9 @@
  */
 import { serverConfig } from './config'
 import { apiJsonSafe } from './http'
+import { allPages } from './pagination'
+import { updateContentState } from './content-state'
+import { configureAnalytics } from './analytics'
 
 const replace = <T,>(target: T[], items: T[]) => {
   if (!Array.isArray(items)) return false
@@ -15,14 +18,23 @@ const replace = <T,>(target: T[], items: T[]) => {
 }
 
 async function get<T>(path: string): Promise<T | null> {
+  if (path.startsWith('/api/content/')) return allPages(path).catch(() => null) as Promise<T | null>
   return apiJsonSafe<T>(path, { timeoutMs: 3500 })
 }
 
-export async function hydrateSiteData(): Promise<void> {
+let generation = 0
+export async function hydrateSiteData(path = window.location.pathname): Promise<void> {
+  const current = ++generation
+  if (path.startsWith('/admin')) return
+  const domains = path === '/' ? ['articles', 'projects', 'moments', 'trips', 'awards', 'skills'] : path.startsWith('/learn') ? ['articles'] : path.includes('moments') ? ['moments'] : path.includes('travel') ? ['trips'] : path.includes('music') ? ['tracks'] : path.includes('friends') ? ['friends'] : path.includes('files') ? ['resources'] : []
+  const scopedGet = <T,>(url: string): Promise<T | null> => domains.includes(url.split('/').pop()!.split('?')[0]) || url === '/api/profile' ? get<T>(url) : Promise.resolve(null)
   if (!serverConfig.enabled) return
+  updateContentState({ loading: true, error: '' })
+  const settings = await apiJsonSafe<{ site: { analytics?: boolean; structuredData?: boolean; robots?: string; title?: string; description?: string; url?: string } }>('/api/settings')
+  if (current !== generation) return
+  configureAnalytics(settings?.site?.analytics !== false)
 
-  const [dataArticles, dataIndex, dataLife, dataMe, dataProjects, dataSite, dataWork] = await Promise.all([
-    import('@/data/articles'),
+  const [dataIndex, dataLife, dataMe, dataProjects, dataSite, dataWork] = await Promise.all([
     import('@/data/articles.index'),
     import('@/data/life'),
     import('@/data/me'),
@@ -30,37 +42,25 @@ export async function hydrateSiteData(): Promise<void> {
     import('@/data/site'),
     import('@/data/work'),
   ])
+  if (settings?.site) Object.assign(dataSite.siteMeta, settings.site)
 
   const [articlesData, projectsData, momentsData, tripsData, tracksData, friendsData, awardsData, skillsData, danmakuData, resourcesData, profileData] = await Promise.all([
-    get<typeof dataArticles.articles>('/api/content/articles'),
-    get<typeof dataProjects.projects>('/api/content/projects'),
-    get<typeof dataLife.moments>('/api/content/moments'),
-    get<typeof dataLife.trips>('/api/content/trips'),
-    get<typeof dataLife.playlist>('/api/content/tracks'),
-    get<typeof dataMe.friends>('/api/content/friends'),
-    get<typeof dataSite.awards>('/api/content/awards'),
-    get<typeof dataSite.skillGroups>('/api/content/skills'),
-    get<typeof dataMe.danmakuSeeds>('/api/content/danmaku'),
-    get<typeof dataWork.resourceFiles>('/api/content/resources'),
-    get<Partial<typeof dataSite.profile>>('/api/profile'),
+    scopedGet<typeof dataIndex.articleMeta>('/api/content/articles?summary=1'),
+    scopedGet<typeof dataProjects.projects>('/api/content/projects'),
+    scopedGet<typeof dataLife.moments>('/api/content/moments'),
+    scopedGet<typeof dataLife.trips>('/api/content/trips'),
+    scopedGet<typeof dataLife.playlist>('/api/content/tracks'),
+    scopedGet<typeof dataMe.friends>('/api/content/friends'),
+    scopedGet<typeof dataSite.awards>('/api/content/awards'),
+    scopedGet<typeof dataSite.skillGroups>('/api/content/skills'),
+    scopedGet<typeof dataMe.danmakuSeeds>('/api/content/danmaku'),
+    scopedGet<typeof dataWork.resourceFiles>('/api/content/resources'),
+    scopedGet<Partial<typeof dataSite.profile>>('/api/profile'),
   ])
+  if (current !== generation) return
 
   if (articlesData) {
-    replace(dataArticles.articles, articlesData)
-    replace(
-      dataIndex.articleMeta,
-      articlesData.map((a) => ({
-        id: a.id,
-        title: a.title,
-        subtitle: (a as { subtitle?: string }).subtitle ?? '',
-        category: a.category,
-        date: a.date,
-        readMin: a.readMin,
-        views: a.views ?? 0,
-        abstract: (a as { abstract?: string }).abstract ?? '',
-        tags: (a as { tags?: string[] }).tags ?? [],
-      })) as unknown as typeof dataIndex.articleMeta,
-    )
+    replace(dataIndex.articleMeta, articlesData)
   }
   if (projectsData) {
     // 服务端快照只覆盖可编辑字段；封面 / GitHub 属于静态展示配置，
@@ -96,4 +96,7 @@ export async function hydrateSiteData(): Promise<void> {
       if (profileData[key as keyof typeof profileData] !== undefined) target[key] = profileData[key as keyof typeof profileData]
     }
   }
+  const results: Record<string, unknown> = { articles: articlesData, projects: projectsData, moments: momentsData, trips: tripsData, tracks: tracksData, friends: friendsData, awards: awardsData, skills: skillsData, danmaku: danmakuData, resources: resourcesData }
+  const stale = domains.some((domain) => results[domain] === null)
+  updateContentState({ loading: false, stale, error: stale ? '部分内容同步失败，当前显示上次快照' : '', updatedAt: new Date().toISOString() })
 }

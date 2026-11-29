@@ -13,7 +13,7 @@ import { useSeo } from '@/lib/seo'
 import { serverConfig } from '@/services/config'
 import { contents } from '@/services/content'
 
-const isCommentRecord = isRecordOf<string[]>((v) => isStringArray(v))
+const isCommentRecord = isRecordOf<{ user: string; text: string }[]>((v): v is { user: string; text: string }[] => Array.isArray(v) && v.every((c) => c && typeof c.user === 'string' && typeof c.text === 'string'))
 
 /** 后台发布的图文 / 视频资源以 URL（http(s) 或站内 / 路径）形式写入；预置数据仍是资源 label。
  *  后台脏数据里 label 可能缺失，先挡一道，避免 s.startsWith 抛错。 */
@@ -112,7 +112,7 @@ export default function Moments() {
   const [comments, setComments] = useLocalStorage<Record<string, { user: string; text: string }[]>>(
     STORAGE_KEYS.momentsComments,
     {},
-    isCommentRecord as never,
+    isCommentRecord,
   )
   const [commentDraft, setCommentDraft] = useState<Record<string, string>>({})
   const [openComment, setOpenComment] = useState<string | null>(null)
@@ -204,7 +204,7 @@ export default function Moments() {
         right={
           <div className="flex items-center gap-2 font-mono text-[9px] text-ink/40">
             <span className="h-1.5 w-1.5 animate-blink rounded-full bg-coral" />
-            {serverConfig.enabled ? 'LIVE' : '本机'} · {feed.length} 条 · {withPhoto} 条有真实配图
+            {serverConfig.enabled ? '内容已同步 · 点赞与评论仅本机' : '本机'} · {feed.length} 条 · {withPhoto} 条有真实配图
           </div>
         }
       />
@@ -550,7 +550,11 @@ function MomentMedia({ md, accent, onPreview }: { md: MediaItem; accent: string;
 
   return (
     <img
-      src={md.label}
+      src={lookupMedia(md.label)?.src ?? md.label}
+      srcSet={lookupMedia(md.label)?.srcSet}
+      sizes="(max-width: 640px) 100vw, 480px"
+      width={lookupMedia(md.label)?.width}
+      height={lookupMedia(md.label)?.height}
       alt={md.caption || `动态配图 ${label}`}
       loading="lazy"
       decoding="async"

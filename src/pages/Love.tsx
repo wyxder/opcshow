@@ -1,3 +1,4 @@
+import { lookupMedia } from '@/data/media'
 import { Coffee, Gift, Heart, MapPin, Music, Plane, Sparkles, Sun } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import LoveHeartbeat from '@/components/LoveHeartbeat'
@@ -192,7 +193,9 @@ function RecordCover({ record }: { record: LoveRecord }) {
   return (
     <>
       <img
-        src={record.cover}
+        src={lookupMedia(record.cover)?.src ?? record.cover}
+        srcSet={lookupMedia(record.cover)?.srcSet}
+        sizes="(max-width: 640px) 100vw, 480px"
         alt={record.title}
         loading="lazy"
         decoding="async"

@@ -8,6 +8,7 @@ import { trips, type Trip } from '@/data/life'
 import { lookupMedia } from '@/data/media'
 import { cn, projectLonLat } from '@/lib/utils'
 import { useSeo } from '@/lib/seo'
+import { useContentState } from '@/services/content-state'
 
 const box = { lon: [73, 135] as [number, number], lat: [16, 54] as [number, number] }
 
@@ -37,7 +38,6 @@ const outlinePath =
     })
     .join(' ') + ' Z'
 
-const ordered = [...trips].sort((a, b) => a.date.localeCompare(b.date))
 
 /** 旅拍卡 / 放大弹窗共用的占位图形（未上传真实照片时的同色系兜底） */
 function TripArt({ t }: { t: Trip }) {
@@ -55,9 +55,11 @@ function TripArt({ t }: { t: Trip }) {
 }
 
 export default function Travel() {
-  const [activeId, setActiveId] = useState(trips[0].id)
+  const contentState = useContentState()
+  const ordered = [...trips].sort((a, b) => a.date.localeCompare(b.date))
+  const [activeId, setActiveId] = useState(trips[0]?.id)
   const [zoomId, setZoomId] = useState<string | null>(null)
-  const active = trips.find((t) => t.id === activeId)!
+  const active = trips.find((t) => t.id === activeId) ?? trips[0]
   const zoomTrip = zoomId ? trips.find((t) => t.id === zoomId) ?? null : null
 
   useSeo({
@@ -75,9 +77,10 @@ export default function Travel() {
           return `${(p.x * 1000).toFixed(1)},${(p.y * 620).toFixed(1)}`
         })
         .join(' '),
-    [],
+    [contentState.version],
   )
 
+  if (!active) return <div className="shell py-12" role="status">暂无已发布旅拍记录。</div>
   return (
     <div className="shell">
       <PageHead

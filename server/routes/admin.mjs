@@ -43,7 +43,8 @@ route('GET', '/api/admin/overview', async ({ req, res, url }) => {
   // 后台总览支持 7d / 30d 窗口，不再固定 7 天
   const win = url.searchParams.get('window') === '30d' ? 30 : 7
   const weekAgo = Date.now() - win * 86400000
-  const hits = analytics.hits.filter((h) => new Date(h.ts).getTime() >= weekAgo)
+  const allHits = analytics.hits.filter((h) => new Date(h.ts).getTime() >= weekAgo)
+  const hits = allHits.filter((h) => ['page', 'page_view'].includes(h.kind))
   const days = []
   for (let i = win - 1; i >= 0; i -= 1) {
     const date = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10)
@@ -52,7 +53,7 @@ route('GET', '/api/admin/overview', async ({ req, res, url }) => {
       date,
       pv: list.length,
       uv: new Set(list.map((h) => h.sessionHash ?? h.ipHash)).size,
-      ai: list.filter((h) => h.kind === 'ai').length,
+      ai: allHits.filter((h) => h.ts.slice(0, 10) === date && ['ai', 'ai_turn'].includes(h.kind)).length,
     })
   }
 
@@ -237,6 +238,29 @@ route('POST', '/api/admin/resume/versions/:id/restore', async ({ req, res, param
   const result = await restoreVersion(params.id, session.user)
   await audit(session.user, 'resume.version.restore', params.id, null, null)
   sendJson(res, 200, result)
+})
+
+route('POST', '/api/admin/resume/versions/:id/publish', async ({ req, res, params }) => {
+  const session = requireRole(await getSession(req), ROLE_ADMIN)
+  const { resume } = await getStores()
+  const result = await resume.update((d) => {
+    const version = d.versions.find((v) => v.id === params.id)
+    if (!version) throw Object.assign(new Error('版本不存在'), { status: 404, code: 'NOT_FOUND' })
+    d.publicVersion = structuredClone(version)
+    d.publicVersion.confirmedBy = session.user
+    d.publicVersion.publishedAt = new Date().toISOString()
+    return d.publicVersion
+  })
+  await audit(session.user, 'resume.publish', params.id, null, { versionId: result.id })
+  sendJson(res, 200, { versionId: result.id, url: '/api/resume/public.md' })
+})
+
+route('GET', '/api/resume/public.md', async ({ res, reqId }) => {
+  const version = (await (await getStores()).resume.read()).publicVersion
+  if (!version) return sendError(res, 404, 'NOT_PUBLISHED', '尚未确认公开简历版本', reqId)
+  const body = [`# ${version.name}`, `版本：${version.id} · 发布：${version.publishedAt}`, ...version.modules.filter((m) => m.enabled !== false).map((m) => `## ${m.title}\n\n${m.summary}\n\n${(m.items ?? []).map((item) => `- ${item}`).join('\n')}`)].join('\n\n')
+  res.writeHead(200, { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Disposition': 'attachment; filename="resume.md"' })
+  res.end(body)
 })
 
 route('DELETE', '/api/admin/resume/versions/:id', async ({ req, res, params }) => {

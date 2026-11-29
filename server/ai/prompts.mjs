@@ -10,6 +10,7 @@ export const GUARDRAILS =
   '回答必须基于站内已发布内容。没有证据时直接说「站内没有直接依据」，并引导用户去看对应文章。不要编造项目指标、获奖、个人信息或外部链接。'
 
 export const DEFAULT_PROMPTS = [
+  { id: 'p_reader', name: '文章解读', scene: '文章解读', version: 1, active: true, body: '只解释当前文章和小节中的证据。附原文路径，不确定时明确说明没有依据。', updatedAt: '2026-11-29T00:00:00Z', history: [] },
   {
     id: 'p_chat',
     name: '站点 AI 助手 · 主提示词',
@@ -46,19 +47,14 @@ export const DEFAULT_PROMPTS = [
 ]
 
 export function activePrompt(prompts, scene) {
-  return prompts?.find((p) => p.scene === scene && p.active) ?? prompts?.[0] ?? DEFAULT_PROMPTS[0]
+  return prompts?.find((p) => p.scene === scene && p.active) ?? DEFAULT_PROMPTS.find((p) => p.scene === scene) ?? DEFAULT_PROMPTS.find((p) => p.scene === '全站对话')
 }
 
-export const SITE_FACTS = [
-  '站点：WYX.SPACE / 晓叶的个人作品站。',
-  '作者：晓叶，陕西科技大学信息与通信工程硕士在读，求职方向 AI 全栈 / 智能体开发实习。',
-  '核心经历：字节跳动电商 RAG 客服（Recall@5 0.72→0.93，人工接待 -45%）；Agent 与 RSI 评测中台（22 指标 + 42 用例）；跨境电商 AIGC 带货视频平台（收益 1.2w，星火 OPC 国赛一等奖）。',
-  '联系方式：wyxcode@qq.com。',
-]
+export const SITE_FACTS = []
 
 /** AI-08：站点事实改为运行时拼装，内容数量变化后不需要改代码 */
 export function buildSiteFacts({ articleCount = 0, projectCount = 0, extra = [] } = {}) {
-  return [...SITE_FACTS, `站内当前有 ${articleCount} 篇结构化长文、${projectCount} 个项目、简历与文件下载。`, ...extra]
+  return [ `站内当前有 ${articleCount} 篇结构化长文、${projectCount} 个项目、简历与文件下载。`, ...extra]
 }
 
 export function interpolatePrompt(body, vars = {}) {
@@ -77,7 +73,7 @@ export function buildMessages({ prompt, guardrails, context, hits, history, mess
     ? hits
       .map(
         (h, i) =>
-          `[${i + 1}] 路径：${h.path}\n标题：${h.articleTitle} / ${h.sectionTitle} / ${h.subTitle}\n正文：${h.text.slice(0, 700)}`,
+          `[${i + 1}] 路径：${h.path}\n证据块：${h.id} 版本：${h.version ?? 1}\n标题：${h.articleTitle} / ${h.sectionTitle} / ${h.subTitle}\n正文：${h.text}`,
       )
       .join('\n\n')
     : '（本次没有检索到站内证据）'

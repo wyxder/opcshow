@@ -20,15 +20,31 @@ import { useToast } from '@/components/ui/Toast'
 import { setAssistantContext } from '@/lib/assistant'
 import { articleById, articles } from '@/data/articles'
 import { BlockView } from '@/components/content/BlockView'
+import { articleMeta } from '@/data/articles.index'
 import { profile } from '@/data/site'
 import { cn, newId, readableInk, usePrefersReducedMotion } from '@/lib/utils'
 import { articleJsonLd, useSeo } from '@/lib/seo'
-import { STORAGE_KEYS, arrayOf, isRecordOf, readStored, writeStored } from '@/lib/storage'
+import { STORAGE_KEYS, arrayOf, isStringArray, writeStoredStrict, isRecordOf, readStored, writeStored } from '@/lib/storage'
+import { serverConfig } from '@/services/config'
+import { getArticle, type AdminArticle } from '@/services/content'
 
 
 export default function Reader() {
   const { id } = useParams()
-  const article = articleById(id)
+  const [bookmarks, setBookmarks] = useState<string[]>(() => readStored<string[]>(STORAGE_KEYS.readingBookmarks, [], isStringArray))
+  const [bookmarkError, setBookmarkError] = useState('')
+  const [remote, setRemote] = useState<AdminArticle | null>(null)
+  const [loading, setLoading] = useState(serverConfig.enabled)
+  const [loadError, setLoadError] = useState('')
+  const article = serverConfig.enabled ? (remote?.id === id ? remote : null) : articleById(id)
+  useEffect(() => {
+    if (!serverConfig.enabled || !id) return
+    let alive = true
+    setLoading(true); setLoadError(''); setRemote(null)
+    getArticle(id).then((a) => { if (alive) setRemote(a) }).catch((e) => { if (alive) setLoadError(e.message) }).finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [id])
+  const [resumeAt] = useState(() => readStored<Record<string, string>>(STORAGE_KEYS.readingPos, {})[id ?? ''])
   const [active, setActive] = useState('')
   const [progress, setProgress] = useState(0)
   const [tocOpen, setTocOpen] = useState(false)
@@ -118,6 +134,8 @@ export default function Reader() {
   }, [article, ids])
 
   if (!article) {
+    if (loading) return <div className="shell py-12" role="status">正在读取文章…</div>
+    if (loadError) return <div className="shell py-12" role="alert">{loadError} <Link to="/learn">返回目录</Link></div>
     return (
       <div className="shell flex min-h-[50vh] flex-col items-center justify-center text-center">
         <p className="font-display text-[60px] font-extrabold leading-none text-ink/10">N/A</p>
@@ -229,11 +247,16 @@ export default function Reader() {
                     <Eye size={10} /> {article.views}
                   </span>
                   <button
-                    onClick={() => navigator.clipboard?.writeText(window.location.href)}
+                    onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/learn/${article.id}${active ? `#${active}` : ''}`)}
                     className="flex items-center gap-1 rounded-full border border-ink/20 px-2 py-0.5 transition hover:bg-lime/40"
                   >
                     <Share2 size={10} /> 复制链接
                   </button>
+                  <button aria-pressed={bookmarks.includes(article.id)} onClick={() => {
+                    const next = bookmarks.includes(article.id) ? bookmarks.filter((key) => key !== article.id) : [...bookmarks, article.id]
+                    try { writeStoredStrict(STORAGE_KEYS.readingBookmarks, next); setBookmarks(next); setBookmarkError('') } catch { setBookmarkError('收藏保存失败，请清理空间') }
+                  }}>{bookmarks.includes(article.id) ? '已收藏（本机）' : '收藏文章'}</button><span role="status">{bookmarkError}</span>
+                  {resumeAt && ids.includes(resumeAt) && <button onClick={() => document.getElementById(resumeAt)?.scrollIntoView({ behavior: 'smooth' })}>继续上次阅读</button>}
                   <button
                     onClick={cycleFont}
                     aria-label={`切换正文字号，当前${fontLabel}`}
@@ -275,6 +298,7 @@ export default function Reader() {
             ))}
           </div>
 
+          <nav aria-label="相关文章" className="mt-8 rounded-xl border border-ink/20 p-4"><h2 className="font-bold">继续阅读</h2>{articleMeta.filter((a) => a.id !== article.id).sort((a, b) => Number(b.category === article.category) - Number(a.category === article.category)).slice(0, 3).map((a) => <Link className="mt-2 block underline" key={a.id} to={'/learn/' + a.id}>{a.title}{bookmarks.includes(a.id) ? ' · 已收藏' : ''}</Link>)}</nav>
           <ArticleComments articleId={article.id} />
         </article>
       </div>

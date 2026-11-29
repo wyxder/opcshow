@@ -29,6 +29,7 @@ export const STORAGE_KEYS = {
   analytics: namespaced('analytics'),
   /** 文章阅读位置（F-06） */
   readingPos: namespaced('reading-pos'),
+  readingBookmarks: namespaced('reading-bookmarks'),
   /** ⌘K 最近搜索（F-11） */
   recentSearch: namespaced('recent-search'),
   /** 文章末尾评论（本机存储，按文章 id 归档） */
@@ -108,7 +109,14 @@ export function readStored<T>(key: StorageKey, fallback: T, validate?: Validator
       if (raw === null) return fallback
     }
     if (key === STORAGE_KEYS.theme) return raw as unknown as T
-    const parsed: unknown = JSON.parse(raw)
+    let parsed: unknown = JSON.parse(raw)
+    if (key === STORAGE_KEYS.momentsComments && parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      parsed = Object.fromEntries(Object.entries(parsed).filter(([, rows]) => Array.isArray(rows)).map(([id, rows]) => [id, rows.flatMap((row: unknown) => {
+        if (typeof row === 'string') return [{ user: '我', text: row }]
+        if (row && typeof row === 'object' && typeof (row as { text?: unknown }).text === 'string') return [{ user: typeof (row as { user?: unknown }).user === 'string' ? (row as { user: string }).user : '我', text: (row as { text: string }).text }]
+        return []
+      })]))
+    }
     if (validate && !validate(parsed)) return fallback
     return parsed as T
   } catch {

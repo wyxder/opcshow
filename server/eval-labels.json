@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "annotation": "开发者逐题指定文档 ID 的回归样本；尚非独立多人评审的质量金标集",
+  "corpus": "server/seed/content.json",
+  "cases": [
+    {"id":"retrieval-structure","question":"分块为什么要按文档结构与语义切片？","docIds":["rag-engineering"]},
+    {"id":"retrieval-trace","question":"chunk 元数据和可点引用怎么溯源？","docIds":["rag-engineering"]},
+    {"id":"evaluation-layers","question":"检索、生成、行为三层指标如何选择？","docIds":["agent-eval"]},
+    {"id":"evaluation-calibration","question":"人工校准和 A/B 盲测怎样设计？","docIds":["agent-eval"]},
+    {"id":"harness-control","question":"Harness 如何管理上下文、工具、预算和验收？","docIds":["harness"]},
+    {"id":"rsi-loop","question":"RSI 影子回归和失败归因是什么？","docIds":["rsi-loop"]},
+    {"id":"coding-boundary","question":"Vibe Coding 中状态机并发计费应该谁负责？","docIds":["vibe-coding"]},
+    {"id":"multimodal-retry","question":"多模态异步任务的轮询退避和失败补偿怎么做？","docIds":["multimodal-cost"]},
+    {"id":"subsection-context","question":"这里如何溯源？","context":{"articleId":"rag-engineering","sectionId":"s1-2"},"docIds":["rag-engineering"]},
+    {"id":"history-follow-up","question":"RAG 切片元数据，然后如何做引用契约？","docIds":["rag-engineering"]}
+  ]
+}

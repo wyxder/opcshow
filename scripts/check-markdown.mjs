@@ -194,7 +194,7 @@ try {
  * 既保留回归护栏，也不把门禁做成随机失败。 */
 {
     const unit = '## 标题\n\n段落内容 $x$ 与 **强调**。\n\n### 小节\n\n- 列表\n\n```js\nconst a = 1\n```\n\n'
-    const text = unit.repeat(Math.ceil((2 * 1024 * 1024) / unit.length))
+    const text = unit.repeat(Math.ceil((2 * 1024 * 1024) / Buffer.byteLength(unit, 'utf8')))
     const started = performance.now()
     markdownToSections(text)
     const cost = performance.now() - started

@@ -45,18 +45,8 @@ function boot() {
     )
   }
 
-  const hydration = hydrateSiteData()
-    .catch(() => {
-      /* 未接服务端 / 网络失败：继续用 src/data 本地快照 */
-    })
-    .finally(() => {
-      window.dispatchEvent(new CustomEvent('wyx:data-hydrated'))
-    })
-
-  const timeout = new Promise<void>((resolve) => {
-    window.setTimeout(resolve, 600)
-  })
-  void Promise.race([hydration, timeout]).then(mount, mount)
+  window.addEventListener('wyx:content-changed', () => { void hydrateSiteData().then(() => window.dispatchEvent(new Event('wyx:data-hydrated'))) })
+  mount()
 }
 
 boot()

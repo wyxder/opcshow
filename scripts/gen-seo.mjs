@@ -8,6 +8,7 @@
  * 与后台 SettingsPage 的 seo.sitemap / seo.structuredData 开关。
  */
 import esbuild from 'esbuild'
+import { readPublication } from './publication-snapshot.mjs'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -40,9 +41,9 @@ try {
 // X-05：若存在运行时快照，优先用它（后台改过的标题/摘要/状态才能进 sitemap 与 RSS）
 try {
   const runtime = join(root, 'server', 'data', 'content.json')
-  if (existsSync(runtime)) {
-    const snap = JSON.parse(readFileSync(runtime, 'utf8'))
-    if (Array.isArray(snap.articles) && snap.articles.length) {
+  if (process.env.PUBLICATION_SNAPSHOT || existsSync(runtime)) {
+    const snap = readPublication(root)
+    if (Array.isArray(snap.articles)) {
       articleMeta = snap.articles
         .filter((a) => !a.status || a.status === 'published')
         .map((a) => ({ id: a.id, title: a.title, category: a.category ?? '工程手记', date: a.date ?? new Date().toISOString().slice(0, 10), abstract: a.abstract ?? '', readMin: a.readMin ?? 0 }))
@@ -51,28 +52,13 @@ try {
     console.log('[gen-seo] 已使用 server/data/content.json 运行时快照')
   }
 } catch (err) {
-  console.warn('[gen-seo] 读取运行时快照失败，回落 src/data：', err.message)
+  throw new Error('发布快照读取失败，已停止构建：' + err.message)
 }
 
 const BASE = siteMeta.url.replace(/\/$/, '')
 const now = new Date().toISOString().slice(0, 10)
 
-const routes = [
-  { path: '/', priority: '1.0', freq: 'weekly' },
-  { path: '/learn', priority: '0.9', freq: 'weekly' },
-  { path: '/work/toolbox', priority: '0.9', freq: 'weekly' },
-  { path: '/work/files', priority: '0.7', freq: 'monthly' },
-  { path: '/life/love', priority: '0.6', freq: 'monthly' },
-  { path: '/life/moments', priority: '0.7', freq: 'weekly' },
-  { path: '/life/travel', priority: '0.6', freq: 'monthly' },
-  { path: '/life/music', priority: '0.5', freq: 'monthly' },
-  { path: '/me', priority: '0.7', freq: 'monthly' },
-  { path: '/me/media', priority: '0.6', freq: 'monthly' },
-  { path: '/me/timeline', priority: '0.6', freq: 'monthly' },
-  { path: '/me/guestbook', priority: '0.5', freq: 'weekly' },
-  { path: '/me/friends', priority: '0.4', freq: 'monthly' },
-]
-
+const routes = JSON.parse(readFileSync(join(root, 'src/data/routes.json'), 'utf8')).filter((r) => r.indexable)
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -129,7 +115,7 @@ ${articleMeta
 </rss>
 `
 
-writeFileSync(join(root, 'public', 'sitemap.xml'), sitemap, 'utf8')
+writeFileSync(join(root, 'public', 'sitemap.xml'), siteMeta.sitemap === false ? '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>' : sitemap, 'utf8')
 writeFileSync(join(root, 'public', 'rss.xml'), rss, 'utf8')
 rmSync(tmp, { recursive: true, force: true })
 console.log(`[gen-seo] public/sitemap.xml（${routes.length + articleMeta.length} 条）+ public/rss.xml（${articleMeta.length} 篇）`)

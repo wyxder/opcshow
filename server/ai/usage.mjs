@@ -11,6 +11,54 @@ import { getStores } from '../lib/store.mjs'
 
 export const today = () => new Date().toISOString().slice(0, 10)
 
+function monthLedger(data, month) {
+  data.ledger ??= {}
+  if (!data.ledger[month]) {
+    const rows = (data.usage ?? []).filter((u) => u.day.startsWith(month) && u.source === 'model')
+    data.ledger[month] = { tokens: rows.reduce((n, u) => n + (u.tokens ?? 0), 0), cost: rows.reduce((n, u) => n + (u.cost ?? 0), 0), calls: rows.length }
+  }
+  return data.ledger[month]
+}
+
+/** Serialized reservations share the same ledger across every paid feature. */
+export async function reservePaid(ip, feature, tokens) {
+  const { ai } = await getStores()
+  const limits = await effectiveLimits()
+  const id = `${Date.now()}_${Math.random().toString(36).slice(2)}`
+  const day = today(), month = day.slice(0, 7)
+  await ai.update((data) => {
+    data.reservations ??= {}
+    // Expired calls remain conservatively charged after a process interruption.
+    for (const [key, r] of Object.entries(data.reservations)) if (r.expires < Date.now()) {
+      monthLedger(data, r.day.slice(0, 7)).tokens += r.tokens
+      delete data.reservations[key]
+    }
+    const pending = Object.values(data.reservations)
+    if (pending.length >= 4) throw Object.assign(new Error('AI 正忙，请稍后重试'), { status: 429, code: 'AI_BUSY' })
+    if (monthLedger(data, month).tokens + pending.reduce((n, r) => n + r.tokens, 0) + tokens > limits.monthlyTokenBudget) throw Object.assign(new Error('AI 月预算不足'), { status: 429, code: 'MONTHLY_BUDGET_EXCEEDED' })
+    data.quota ??= {}
+    if ((data.quota[`${day}|${ip}`] ?? 0) >= Math.min(limits.dailyQuota, limits.perVisitorDailyLimit) || (data.quota[`${day}|__all__`] ?? 0) >= limits.dailyQuota) throw Object.assign(new Error('今日 AI 额度已用完'), { status: 429, code: 'QUOTA_EXCEEDED' })
+    data.quota[`${day}|${ip}`] = (data.quota[`${day}|${ip}`] ?? 0) + 1
+    data.quota[`${day}|__all__`] = (data.quota[`${day}|__all__`] ?? 0) + 1
+    data.reservations[id] = { ip, feature, tokens, day, expires: Date.now() + 120000 }
+  })
+  return id
+}
+
+export async function settlePaid(id, { model, tokens, units = {}, ok = true, cost = null, estimated = true } = {}) {
+  const { ai } = await getStores()
+  await ai.update((data) => {
+    const r = data.reservations?.[id]
+    if (!r) return
+    const charged = Math.max(0, tokens ?? r.tokens)
+    const ledger = monthLedger(data, r.day.slice(0, 7))
+    ledger.tokens += charged; ledger.cost += cost ?? 0; ledger.calls += 1
+    data.usage.unshift({ id, day: r.day, ts: new Date().toISOString(), ip: r.ip, feature: r.feature, model, tokens: charged, cost, costStatus: cost === null ? 'unreconciled' : 'configured-estimate', priceVersion: process.env.AI_PRICE_VERSION || 'env-v1', units, ok, estimated, source: 'model', latency: 0 })
+    data.usage = data.usage.slice(0, 5000)
+    delete data.reservations[id]
+  })
+}
+
 export const cacheKey = (message, context, promptVersion, extra = {}) =>
   createHash('sha256')
     .update(`${message.trim().toLowerCase()}|${JSON.stringify(context ?? null)}|v${promptVersion}|${JSON.stringify(extra)}`)
@@ -64,9 +112,7 @@ export async function checkBudget() {
   const data = await ai.read()
   const limits = await effectiveLimits()
   const month = today().slice(0, 7)
-  const used = data.usage
-    .filter((u) => u.day.startsWith(month) && u.source === 'model' && u.ok !== false)
-    .reduce((s, u) => s + (u.tokens ?? 0), 0)
+  const used = monthLedger(structuredClone(data), month).tokens
   return { ok: used < limits.monthlyTokenBudget, used, limit: limits.monthlyTokenBudget, source: limits.source }
 }
 
@@ -106,9 +152,11 @@ export async function consumeQuota(ip) {
   })
 }
 
-export async function recordUsage({ ip, model, tokens, cost, latency, source, ok }) {
+export async function recordUsage({ ip, model, tokens, cost, latency, source, ok, feature = 'chat', estimated = false, units = {} }) {
   const { ai } = await getStores()
   await ai.update((data) => {
+    const ledger = monthLedger(data, today().slice(0, 7))
+    if (source === 'model') { ledger.tokens += tokens ?? 0; ledger.cost += cost ?? 0; ledger.calls += 1 }
     data.usage.unshift({
       id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       day: today(),
@@ -119,6 +167,7 @@ export async function recordUsage({ ip, model, tokens, cost, latency, source, ok
       latency,
       source,
       ok,
+      feature, estimated, units,
       ts: new Date().toISOString(),
     })
     data.usage = data.usage.slice(0, 5000)
@@ -153,8 +202,10 @@ export async function getUsageSummary() {
   return {
     day,
     month,
-    monthTokens: tokens,
-    monthCost: Number(cost.toFixed(3)),
+    monthTokens: monthLedger(structuredClone(data), month).tokens,
+    monthCost: Number(monthLedger(structuredClone(data), month).cost.toFixed(3)),
+    costStatus: 'configured-estimate; multimodal costs require supplier reconciliation',
+    unreconciledCalls: monthRows.filter((r) => r.cost == null).length,
     avgLatency: latency,
     successRate: monthRows.length ? Number(((ok / monthRows.length) * 100).toFixed(1)) : 100,
     budget: limits.monthlyTokenBudget,
@@ -175,8 +226,15 @@ export function priceOf(tokens) {
 }
 
 /** AI-06：输入 + 输出分开计费，不再只算 completion */
-export function costOf(promptTokens, completionTokens) {
-  const input = (promptTokens / 1000) * env.ai.priceInputPer1k
-  const output = (completionTokens / 1000) * env.ai.priceOutputPer1k
+export function costOf(promptTokens, completionTokens, model) {
+  let rates = {}
+  try { rates = JSON.parse(process.env.AI_MODEL_PRICES || '{}') } catch { throw new Error('AI_MODEL_PRICES 必须是 JSON 对象') }
+  const rate = rates[model]
+  if (model && model !== env.ai.model && !rate) return null
+  const inputRate = rate?.inputPer1k ?? env.ai.priceInputPer1k
+  const outputRate = rate?.outputPer1k ?? env.ai.priceOutputPer1k
+  if (![inputRate, outputRate].every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0)) throw new Error('模型单价必须是非负有限数值')
+  const input = (promptTokens / 1000) * inputRate
+  const output = (completionTokens / 1000) * outputRate
   return Number((input + output).toFixed(4))
 }

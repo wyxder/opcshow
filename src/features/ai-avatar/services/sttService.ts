@@ -5,6 +5,18 @@ import { apiUrl, serverConfig } from '@/services/config'
  * Service to handle Speech-to-Text (STT) using Silicon Flow API (SenseVoiceSmall)
  */
 export class STTService {
+  private request: AbortController | null = null
+  private generation = 0
+  private pendingStop: ((reason: Error) => void) | null = null
+  cancel() {
+    this.generation++
+    this.pendingStop?.(new Error('录音已取消'))
+    this.pendingStop = null
+    this.request?.abort()
+    this.cleanupVAD()
+    if (this.mediaRecorder) { this.mediaRecorder.onstop = null; if (this.mediaRecorder.state === 'recording') this.mediaRecorder.stop(); this.mediaRecorder.stream.getTracks().forEach((t) => t.stop()) }
+    this.mediaRecorder = null; this.audioChunks = []
+  }
   private mediaRecorder: MediaRecorder | null = null
   private audioChunks: Blob[] = []
   private audioContext: AudioContext | null = null
@@ -17,8 +29,11 @@ export class STTService {
    * Start recording audio from the microphone
    */
   async startRecording(onSilenceDetected?: () => void): Promise<void> {
+    this.cancel()
+    const generation = this.generation
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (generation !== this.generation) { stream.getTracks().forEach((t) => t.stop()); return }
       this.mediaRecorder = new MediaRecorder(stream)
       this.audioChunks = []
 
@@ -122,8 +137,10 @@ export class STTService {
       const recorder = this.mediaRecorder
       if (!recorder) return reject(new Error('No media recorder found'))
       const stream = recorder.stream
+      this.pendingStop = reject
 
       recorder.onstop = async () => {
+        stream.getTracks().forEach(track => track.stop())
         try {
           const audioBlob = new Blob(this.audioChunks, { type: recorder.mimeType || 'audio/webm' })
           resolve(await this.transcribe(audioBlob))
@@ -135,11 +152,13 @@ export class STTService {
           this.cleanupVAD()
           this.mediaRecorder = null
           this.audioChunks = []
+          this.pendingStop = null
         }
       }
 
       try {
         recorder.stop()
+        stream.getTracks().forEach(track => track.stop())
       } catch (error) {
         stream.getTracks().forEach(track => track.stop())
         this.mediaRecorder = null
@@ -156,7 +175,9 @@ export class STTService {
     if (!asrStore.enable) return ''
     if (!serverConfig.enabled) throw new Error('语音识别需要服务端网关，请配置 VITE_API_BASE')
 
+    this.request?.abort()
     const controller = new AbortController()
+    this.request = controller
     const timer = window.setTimeout(() => controller.abort(), 60 * 1000)
     try {
       const response = await fetch(apiUrl('/api/ai/avatar/stt?filename=record.webm'), {

@@ -28,10 +28,12 @@ export async function saveModules(modules, actor) {
   })
 }
 
-export async function createVersion({ name, note, modules, source = 'manual', actor }) {
+export async function createVersion({ name, note, modules, source = 'manual', actor, jobId }) {
   const { resume } = await getStores()
   return resume.update((data) => {
+    if (jobId && data.versions.some((v) => v.jobId === jobId)) return data.versions.find((v) => v.jobId === jobId)
     const version = {
+      jobId,
       id: newId(),
       name: String(name || `版本 ${data.versions.length + 1}`),
       note: String(note ?? ''),

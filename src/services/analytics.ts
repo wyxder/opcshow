@@ -52,8 +52,12 @@ const MAX_SAMPLES = 300
 /** BE-09：记录上一页与进入时间，路由切换/页面隐藏时把真实停留时长补发出去 */
 let lastPath: string | null = null
 let lastAt = 0
+let pageViewId = ''
+let analyticsDisabled = serverConfig.enabled
+export function configureAnalytics(enabled: boolean) { analyticsDisabled = !enabled; if (enabled && !lastPath) trackPageview(window.location.pathname) }
 
 function sendTrack(payload: Record<string, unknown>, keepalive = false) {
+  if (analyticsDisabled) return
   if (!serverConfig.enabled) return
   const url = apiUrl(serverConfig.trackPath)
   const body = JSON.stringify(payload)
@@ -79,8 +83,11 @@ function referrerPath() {
 }
 
 export function trackPageview(path: string) {
+  if (analyticsDisabled) return
   const now = Date.now()
-  const stayMs = lastPath && lastPath !== path ? now - lastAt : 0
+  if (lastPath === path) return
+  flushStay()
+  pageViewId = newId('pv')
   const view: PageView = {
     path,
     ts: now,
@@ -89,7 +96,7 @@ export function trackPageview(path: string) {
   }
   const samples = readStored<PageView[]>(STORAGE_KEYS.analytics, [], isViews)
   writeStored(STORAGE_KEYS.analytics, [...samples, view].slice(-MAX_SAMPLES))
-  sendTrack({ ...view, sessionHash: view.session, stayMs, kind: 'page' })
+  sendTrack({ ...view, pageViewId, sessionHash: view.session, stayMs: 0, kind: 'page_view' })
   lastPath = path
   lastAt = now
 }
@@ -99,8 +106,7 @@ export function flushStay() {
   if (!lastPath) return
   const stayMs = Date.now() - lastAt
   if (stayMs < 1000) return
-  lastAt = Date.now()
-  sendTrack({ path: lastPath, sessionHash: getSessionId(), stayMs, kind: 'page' }, true)
+  sendTrack({ path: lastPath, pageViewId, sessionHash: getSessionId(), stayMs, kind: 'page_stay' }, true)
 }
 
 export function localSummary(): AnalyticsSummary {

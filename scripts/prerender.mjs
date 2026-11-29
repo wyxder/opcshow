@@ -1,3 +1,4 @@
+import { readPublication } from './publication-snapshot.mjs'
 /**
  * 构建期预渲染（fx1 F-14）。
  *
@@ -105,6 +106,7 @@ const HEAD_STYLE = `<style>
 </style>`
 
 function buildPage(template, { title, description, canonical, ogImage, ogType = 'website', jsonLd, body }) {
+  if (siteMeta.structuredData === false) jsonLd = ''
   let html = template
   html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`)
   html = html.replace(/<meta[^>]*name="description"[^>]*>/, `<meta name="description" content="${esc(description)}" />`)
@@ -255,9 +257,9 @@ let { articles, siteMeta, profile, figures } = data
 // X-05：有运行时快照时，预渲染页与后台改过的内容保持一致；否则回落 src/data
 try {
   const runtime = join(root, 'server', 'data', 'content.json')
-  if (existsSync(runtime)) {
-    const snap = JSON.parse(readFileSync(runtime, 'utf8'))
-    if (Array.isArray(snap.articles) && snap.articles.length) {
+  if (process.env.PUBLICATION_SNAPSHOT || existsSync(runtime)) {
+    const snap = readPublication(root)
+    if (Array.isArray(snap.articles)) {
       articles = snap.articles.filter((a) => !a.status || a.status === 'published')
     }
     if (snap.siteMeta) siteMeta = { ...siteMeta, ...snap.siteMeta }
@@ -265,7 +267,7 @@ try {
     console.log('[prerender] 已使用 server/data/content.json 运行时快照')
   }
 } catch (err) {
-  console.warn('[prerender] 读取运行时快照失败，回落 src/data：', err.message)
+  throw new Error('发布快照读取失败：' + err.message)
 }
 const BASE = siteMeta.url.replace(/\/$/, '')
 let template

@@ -457,7 +457,7 @@ export default function AiConfigPage({ tab, setTab, show }: { tab: Tab; setTab: 
           </div>
 
           <div className="grid gap-3 xl:grid-cols-[1.65fr_1fr]">
-            <Panel kicker="Models" title="模型接入" desc="同一条对话链路会自动回退到下一个可用模型" flush>
+            <Panel kicker="Models" title="模型接入" desc="所有模型 ID 通过同一个环境变量网关调用；供应商字段仅为标签。当前聊天仅支持文字。" flush>
               <div className="overflow-x-auto no-scrollbar">
                 <div className="admin-zebra min-w-[660px]">
                   <TableHead cols={['模型', '调用', '延迟', '价格', '默认', '启用']} template="minmax(0,1fr) 60px 66px 92px 66px 52px" />
@@ -684,7 +684,7 @@ export default function AiConfigPage({ tab, setTab, show }: { tab: Tab; setTab: 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
               ['本月 Token', view.monthTokens, usageLive ? '服务端记账' : '预置演示值'],
-              ['本月费用', view.monthCost, usageLive ? '按服务端单价折算（估算）' : '预置演示值'],
+              ['本月费用', view.monthCost, usageLive ? '文本按配置单价估算；多模态待供应商对账，未计入此金额' : '预置演示值'],
               ['平均延迟', view.avgLatency, usageLive ? '月度均值' : 'P95 1.6s'],
               ['成功率', view.successRate, usageLive ? '本月成功率' : '预置演示值'],
             ].map(([l, v, n]) => (
@@ -1007,13 +1007,14 @@ export default function AiConfigPage({ tab, setTab, show }: { tab: Tab; setTab: 
         }
       >
         <ReadOnlyNotice show={!real}>未接服务端：提示词保存 / 回滚已禁用，这里仅可查看内容。</ReadOnlyNotice>
+        <p className="mt-2 text-xs text-admin-muted">当前只执行「全站对话」与「文章解读」提示词；简历和审核场景保留为草稿配置，尚未接模型。模型名称用于展示，实际调用遵循服务端默认模型与同网关配置。</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="名称">
             <Input value={promptDraft.name} onChange={(e) => setPromptDraft({ ...promptDraft, name: e.target.value })} disabled={!real} />
           </Field>
           <Field label="关联场景">
             <Select value={promptDraft.scene} onChange={(e) => setPromptDraft({ ...promptDraft, scene: e.target.value })} disabled={!real}>
-              {['全站对话', '简历解析', '内容管理', '互动审核'].map((s) => (
+              {['全站对话', '文章解读', '简历解析', '内容管理', '互动审核'].map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </Select>

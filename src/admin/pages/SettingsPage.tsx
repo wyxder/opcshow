@@ -208,7 +208,7 @@ export default function SettingsPage({ tab, setTab, show }: { tab: Tab; setTab: 
     if (!serverConfig.enabled) return show('未接服务端：不会创建备份')
     setBackingUp(true)
     try {
-      const created = await apiJson<{ id: string; bytes?: number }>('/api/admin/backup', { method: 'POST' })
+      const created = await apiJson<{ id: string; bytes?: number }>('/api/admin/backup', { method: 'POST', body: JSON.stringify({ includeSensitive: true }) })
       await loadBackups()
       show(`备份完成 · ${formatBytes(created.bytes)}`)
     } catch (err) {
@@ -751,7 +751,7 @@ Sitemap: ${seo.canonical}/sitemap.xml`}
           </Panel>
 
           <div className="space-y-3">
-            <Panel kicker="Schedule" title="自动备份" desc="站内仅保存配置，真正定时执行需外部调度器调用 POST /api/admin/backup">
+            <Panel kicker="Schedule" title="自动备份" desc="单实例每分钟检查，时间为 UTC；需配置 BACKUP_KEY。备份包含上传文件并加密。">
               <div className="flex items-center justify-between gap-3 rounded-lg border border-ink/15 px-3 py-2.5">
                 <div>
                   <p className="text-[11.5px] font-medium">每日自动备份</p>
@@ -778,18 +778,20 @@ Sitemap: ${seo.canonical}/sitemap.xml`}
                 </Field>
               </div>
               {plan.note && <p className="mt-2 text-[9.5px] leading-relaxed text-admin-muted">{plan.note}</p>}
+              {plan.lastError && <p role="alert" className="mt-2 text-xs text-coral">最近执行失败：{plan.lastError}；请检查配置后重新保存计划。</p>}
+              {plan.lastBackupId && <p className="mt-2 break-all text-xs">最近成功备份：{plan.lastBackupId}</p>}
               <AButton className="mt-3 w-full" disabled={planLoading || savingPlan} onClick={savePlan}>
                 {savingPlan ? '保存中…' : planLoading ? '读取中…' : '保存计划'}
               </AButton>
             </Panel>
 
-            <Panel kicker="Storage" title="备份存储（静态示意）">
+            <Panel kicker="Storage" title="备份存储">
               <div className="space-y-2 text-[10.5px]">
                 {[
-                  ['存储位置', 'Supabase Storage'],
-                  ['当前占用', '507 MB'],
-                  ['加密方式', 'AES-256'],
-                  ['上次校验', '今天 03:12 · 通过'],
+                  ['存储位置', 'API 数据目录 / backups'],
+                  ['备份方式', 'JSON 元数据与上传文件实体'],
+                  ['灾备加密', 'AES-256-GCM / BACKUP_KEY'],
+                  ['校验方式', '恢复时验证完整性与文件摘要'],
                 ].map(([k, v]) => (
                   <div key={k} className="flex items-center justify-between border-b border-ink/10 pb-1.5 last:border-0">
                     <span className="text-admin-muted">{k}</span>

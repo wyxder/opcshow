@@ -1,0 +1,34 @@
+{
+  "generatedAt": "2026-11-29T14:09:12.701Z",
+  "localHeadersEmulation": true,
+  "metricsNote": "本机无压缩静态服务，热缓存可能影响资源统计；不是生产 Core Web Vitals。",
+  "pageMetrics": [
+    {
+      "path": "/",
+      "reducedMotion": true,
+      "resources": 51,
+      "encodedBytes": 4182668,
+      "domContentLoadedMs": 108.90000000596046
+    },
+    {
+      "path": "/ai",
+      "reducedMotion": true,
+      "resources": 62,
+      "encodedBytes": 12304474,
+      "domContentLoadedMs": 92.40000000596046
+    }
+  ],
+  "results": [
+    "reduced-motion static home",
+    "article direct detail and bookmark reload",
+    "AI microphone permission and noindex",
+    "avatar dialog Escape/focus lifecycle",
+    "five theme token surfaces",
+    "admin login render without page exceptions",
+    "editor restricted route, logout reset and administrator switch",
+    "mobile music render",
+    "3D iframe WebGL ready under production CSP",
+    "offline private API never returns cached success"
+  ],
+  "pageErrors": []
+}

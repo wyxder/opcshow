@@ -13,13 +13,13 @@ export const modelAvailable = hasModelKey
 
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504])
 
-export async function streamModel(messages, { signal, model } = {}) {
-  if (!hasModelKey()) throw Object.assign(new Error('未配置模型密钥'), { status: 503, code: 'MODEL_UNAVAILABLE' })
+export async function streamModel(messages, { signal, model, config = env.ai } = {}) {
+  if (!config.apiKey || !config.baseUrl) throw Object.assign(new Error('未配置模型密钥'), { status: 503, code: 'MODEL_UNAVAILABLE' })
 
   let lastError = null
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
+  for (let attempt = 1; attempt <= 1; attempt += 1) {
     try {
-      return await once(messages, { signal, model })
+      return await once(messages, { signal, model, config })
     } catch (err) {
       lastError = err
       if (signal?.aborted) throw Object.assign(new Error('请求已取消'), { name: 'AbortError', status: 499, code: 'ABORTED' })
@@ -34,10 +34,11 @@ export async function streamModel(messages, { signal, model } = {}) {
   })
 }
 
-async function once(messages, { signal, model }) {
+async function once(messages, { signal, model, config }) {
   const controller = new AbortController()
   let timeoutReason = ''
   const onAbort = () => controller.abort()
+  if (signal?.aborted) controller.abort()
   signal?.addEventListener('abort', onAbort, { once: true })
   const timeout = setTimeout(() => {
     timeoutReason = 'total'
@@ -49,9 +50,9 @@ async function once(messages, { signal, model }) {
   }, env.ai.firstTokenMs)
 
   try {
-    const res = await fetch(`${env.ai.baseUrl.replace(/\/$/, '')}/chat/completions`, {
+    const res = await fetch(`${config.baseUrl.replace(/\/$/, '')}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.ai.apiKey}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
       signal: controller.signal,
       body: JSON.stringify({
         model: model || env.ai.model,
@@ -76,6 +77,8 @@ async function once(messages, { signal, model }) {
     let promptTokens = 0
     let completionTokens = 0
     let sawDone = false
+    let truncated = false
+    let malformed = false
 
     for (; ;) {
       const { done, value } = await reader.read()
@@ -99,6 +102,7 @@ async function once(messages, { signal, model }) {
             promptTokens = json.usage.prompt_tokens ?? promptTokens
             completionTokens = json.usage.completion_tokens ?? completionTokens
           }
+          if (finish === 'length' || finish === 'content_filter') truncated = true
           if (finish) sawDone = true
           if (delta) {
             if (firstTokenTimer) {
@@ -108,18 +112,19 @@ async function once(messages, { signal, model }) {
             text += delta
           }
         } catch {
-          /* 半包，等下一个 chunk */
+          malformed = true
         }
       }
     }
 
-    if (!sawDone) {
+    if (!sawDone || truncated || malformed) {
       throw Object.assign(new Error('上游流未正常结束'), {
         status: 502,
         code: 'UPSTREAM_STREAM_INCOMPLETE',
         retryable: true,
       })
     }
+    if (!text.trim()) throw Object.assign(new Error('上游返回空内容'), { status: 502, retryable: false })
     return { text, usage: { promptTokens: promptTokens || 0, completionTokens: completionTokens || 0 } }
   } catch (err) {
     if (timeoutReason) {

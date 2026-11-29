@@ -136,6 +136,7 @@ export default function OverviewPage({
 
   return (
     <div className="space-y-4">
+      <Link to="/admin/overview/diagnostics" className="inline-block underline">运行诊断：审计、AI 评测、任务与备份状态</Link>
       <PageTitle
         kicker="Dashboard"
         title="首页总览"

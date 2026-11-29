@@ -19,3 +19,7 @@ tsconfig.tsbuildinfo
 .env
 .env.*
 !.env.example
+server/data
+**/backups
+**/*.bak
+**/*.tmp

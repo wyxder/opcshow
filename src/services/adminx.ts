@@ -25,7 +25,7 @@ export type ApiToken = { id: string; name: string; prefix: string; createdAt: st
 export type Capability = { available: boolean; reason?: string }
 export type Capabilities = Record<string, Capability>
 export type IpGuard = { enabled: boolean; cidrs: string[]; updatedAt?: string }
-export type BackupPlan = { enabled: boolean; time: string; retain: number; lastRunAt: string | null; note?: string }
+export type BackupPlan = { enabled: boolean; time: string; retain: number; lastRunAt: string | null; lastError?: string | null; lastAttemptAt?: string; lastBackupId?: string; note?: string }
 export type AiSettings = {
   dailyQuota: number
   monthlyTokenBudget: number

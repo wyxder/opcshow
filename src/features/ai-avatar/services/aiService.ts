@@ -1,5 +1,4 @@
 import { apiUrl, serverConfig } from '@/services/config'
-import { ragEngine } from '../lib/ragEngine'
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant'
@@ -23,16 +22,7 @@ export const aiService = {
     return '/vibe_images/person/girl/girl.png'
   },
 
-  findRelevantContext: (query: string, allArticles?: any[], currentArticle?: any) => {
-    let context = ragEngine.search(query)
-
-    if (currentArticle) {
-      context = `【当前正在阅读文章】\n标题：${currentArticle.title}\n内容：${currentArticle.excerpt || ''}\n${currentArticle.content || ''}\n\n${context}`
-    }
-
-    const userProfile = ragEngine.getUserProfileContext()
-    return `用户信息：\n${userProfile}\n\n检索到的相关知识/记录：\n${context || '（未找到直接相关的个人资产）'}`
-  },
+  findRelevantContext: (_query: string) => '',
 
   async streamChat(
     messages: ChatMessage[],
@@ -73,6 +63,8 @@ export const aiService = {
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
+    let completed = false
+    let received = false
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
@@ -83,16 +75,18 @@ export const aiService = {
         const trimmed = line.trim()
         if (!trimmed || !trimmed.startsWith('data:')) continue
         const payload = trimmed.slice(5).trim()
-        if (!payload || payload === '[DONE]') continue
+        if (payload === '[DONE]') { completed = true; continue }
+        if (!payload) continue
         try {
           const json = JSON.parse(payload)
           const content = json.choices?.[0]?.delta?.content || ''
-          if (content) onChunk(content)
+          if (content) { received = true; onChunk(content) }
         } catch {
           /* 半包，等下一行 */
         }
       }
     }
+    if (!completed || !received) throw new Error('数字人回答中断，请重试')
   },
 
   async simulateStreaming(text: string, onChunk: (chunk: string) => void) {

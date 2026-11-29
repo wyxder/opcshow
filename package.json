@@ -19,7 +19,9 @@
     "check:budget": "node scripts/check-budget.mjs",
     "check:markdown": "node scripts/check-markdown.mjs",
     "check": "npm run check:data && npm run check:contrast && npm run check:budget && npm run check:markdown",
-    "verify": "npm run build && npm run check && node scripts/check-api.mjs && node scripts/eval-ai.mjs"
+    "verify": "npm run build && npm run check && node scripts/check-api.mjs && node scripts/eval-ai.mjs && npm run check:regressions",
+    "check:regressions": "node scripts/check-regressions.mjs && node scripts/check-ai-edges.mjs && node scripts/check-core.mjs && node scripts/check-gateway.mjs && node scripts/check-ai-pipeline.mjs",
+    "check:browser": "node scripts/check-browser.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

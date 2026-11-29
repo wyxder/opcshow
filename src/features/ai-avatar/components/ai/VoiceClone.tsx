@@ -108,6 +108,16 @@ export function VoiceClone({ themeConfig, onVoiceCloned, existingVoice }: VoiceC
   const audioChunksRef = useRef<Blob[]>([])
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const mounted = useRef(true)
+  useEffect(() => { mounted.current = true; return () => {
+    mounted.current = false
+    if (timerRef.current) clearInterval(timerRef.current)
+    const recorder = mediaRecorderRef.current
+    if (recorder) { recorder.onstop = null; if (recorder.state === 'recording') recorder.stop(); recorder.stream.getTracks().forEach((t) => t.stop()) }
+    audioRef.current?.pause()
+    ttsService.stop()
+  } }, [])
+  useEffect(() => () => { if (recordedAudio) URL.revokeObjectURL(recordedAudio) }, [recordedAudio])
   const [waveform, setWaveform] = useState<number[]>([])
 
   // 生成波形数据
@@ -125,7 +135,7 @@ export function VoiceClone({ themeConfig, onVoiceCloned, existingVoice }: VoiceC
     }
   }, [isRecording])
 
-  const trainingText = '你好，很高兴认识你！'
+  const [trainingText, setTrainingText] = useState('你好，很高兴认识你！')
 
 
   const sampleTestTexts = [
@@ -154,6 +164,7 @@ export function VoiceClone({ themeConfig, onVoiceCloned, existingVoice }: VoiceC
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (!mounted.current) { stream.getTracks().forEach((t) => t.stop()); return }
       const mediaRecorder = new MediaRecorder(stream)
       mediaRecorderRef.current = mediaRecorder
       audioChunksRef.current = []
@@ -266,18 +277,19 @@ export function VoiceClone({ themeConfig, onVoiceCloned, existingVoice }: VoiceC
       const blob = await response.blob()
       const base64Audio = await blobToBase64(blob)
 
-      // 模拟一些处理时间
-      await new Promise(resolve => setTimeout(resolve, 1500))
+      if (!blob.type.startsWith('audio/') || blob.size > 4 * 1024 * 1024) throw new Error('请使用 4 MB 内的音频')
+      if (!Number.isFinite(recordingTime) || recordingTime < 2 || recordingTime > 60) throw new Error('参考音频时长必须为 2–60 秒，请按显示的参考文本录制')
+      if (trainingText.trim().length < 2 || trainingText.length > 500) throw new Error('请填写与音频一致的参考文本（2–500 字）')
 
       // 创建声音模型信息
       const voiceModel: VoiceModel = {
         id: newId('cloned'),
-        name: `我的声音模型 ${new Date().toLocaleDateString()}`,
-        audioUrl: recordedAudio,
+        name: `我的参考音频 ${new Date().toLocaleDateString()}`,
+        audioUrl: `data:${blob.type};base64,${base64Audio}`,
         duration: recordingTime,
         createdAt: Date.now(),
         isCloned: true,
-        base64Audio: base64Audio,
+        base64Audio: `data:${blob.type};base64,${base64Audio}`,
         referenceText: trainingText
       }
 
@@ -326,6 +338,7 @@ export function VoiceClone({ themeConfig, onVoiceCloned, existingVoice }: VoiceC
 
   return (
     <div className="h-full flex flex-col gap-6 overflow-auto pb-10">
+      <label className="text-sm">参考文本（请与录音或上传音频逐字一致）<textarea aria-label="参考音频文本" maxLength={500} value={trainingText} onChange={(event) => setTrainingText(event.target.value)} className="mt-2 w-full rounded-xl border border-ink/20 bg-cream p-3 text-ink" /></label>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* 左侧：训练与录制 (8/12) */}
@@ -427,7 +440,7 @@ export function VoiceClone({ themeConfig, onVoiceCloned, existingVoice }: VoiceC
                   {recordedAudio && (
                     <button onClick={cloneVoice} disabled={isCloning} className="px-5 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-lg flex items-center gap-1">
                       {isCloning ? <RefreshCw size={12} className="animate-spin" /> : <Sparkles size={12} />}
-                      {isCloning ? '处理中' : '开始克隆'}
+                      {isCloning ? '处理中' : '准备参考音频'}
                     </button>
                   )}
                 </div>
@@ -590,7 +603,7 @@ export function VoiceClone({ themeConfig, onVoiceCloned, existingVoice }: VoiceC
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-8 pt-6 border-t" style={{ borderColor: themeConfig.colors.border }}>
                     <button onClick={cloneVoice} disabled={isCloning} className="w-full py-4 rounded-2xl flex items-center justify-center gap-3 font-bold text-lg shadow-xl transition-all" style={{ background: `linear-gradient(135deg, ${themeConfig.colors.primary}, ${themeConfig.colors.primaryGlow})`, color: 'white' }}>
                       {isCloning ? <RefreshCw size={24} className="animate-spin" /> : <Sparkles size={24} />}
-                      {isCloning ? '正在提取声音特征...' : '开始声音克隆'}
+                      {isCloning ? '正在准备参考音频...' : '准备参考音频'}
                     </button>
                   </motion.div>
                 )}
@@ -719,7 +732,7 @@ export function VoiceClone({ themeConfig, onVoiceCloned, existingVoice }: VoiceC
                 </div>
                 <h4 className="font-bold mb-2" style={{ color: themeConfig.colors.textMuted }}>等待声音模型</h4>
                 <p className="text-xs max-w-[200px]" style={{ color: themeConfig.colors.textMuted }}>
-                  请先完成左侧的录音并点击“开始克隆”生成您的专属模型
+                  请先完成左侧的录音并点击“准备参考音频”准备参考音频；试听成功后才代表供应商已验证
                 </p>
               </div>
             )}

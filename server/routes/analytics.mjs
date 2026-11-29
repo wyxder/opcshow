@@ -15,6 +15,7 @@ import { pushHit, summaryCache, deviceFromUA } from '../lib/hits.mjs'
 const CACHE_TTL_MS = 5 * 60 * 1000
 
 route('POST', '/api/track', async ({ req, res, reqId }) => {
+  if ((await (await getStores()).settings.read()).site?.analytics === false) return sendJson(res, 202, { ok: true, disabled: true })
   if (!rateLimit(`track:${clientIp(req)}`, 120, 60 * 1000).ok) return sendError(res, 429, 'RATE_LIMITED', '埋点过于频繁', reqId)
   const body = await readJson(req, 32 * 1024)
   const path = text(body.path, { field: 'path', min: 1, max: 200 })
@@ -22,9 +23,10 @@ route('POST', '/api/track', async ({ req, res, reqId }) => {
   const sessionHash = typeof body.sessionHash === 'string' ? sha256(body.sessionHash).slice(0, 24) : null
   const stayMs = integer(body.stayMs ?? 0, { field: 'stayMs', min: 0, max: 24 * 3600 * 1000 })
   // BE-09：kind 显式区分页面与 AI 会话，不再靠 path 前缀猜
-  const kind = body.kind === 'ai' ? 'ai' : oneOf(body.kind ?? 'page', ['page', 'ai'], 'kind')
+  const kind = oneOf(body.kind ?? 'page_view', ['page', 'ai', 'page_view', 'page_stay', 'ai_turn'], 'kind')
+  const pageViewId = body.pageViewId ? text(body.pageViewId, { field: 'pageViewId', max: 100 }) : null
   // 只落设备类别（手机/平板/桌面），不保存原始 UA
-  await pushHit({ path, kind, referrer, sessionHash, stayMs, ipHash: ipHash(req), device: deviceFromUA(req.headers['user-agent']) })
+  await pushHit({ path, kind, pageViewId, referrer, sessionHash, stayMs, ipHash: ipHash(req), device: deviceFromUA(req.headers['user-agent']) })
   sendJson(res, 202, { ok: true })
 })
 
@@ -58,7 +60,8 @@ route('GET', '/api/analytics/summary', async ({ req, res, reqId, url }) => {
   const data = await analytics.read()
   const now = Date.now()
   const since = now - window * 86400000
-  const rows = data.hits.filter((h) => new Date(h.ts).getTime() >= since)
+  const allRows = data.hits.filter((h) => new Date(h.ts).getTime() >= since)
+  const rows = allRows.filter((h) => ['page', 'page_view'].includes(h.kind))
 
   const days = []
   for (let i = window - 1; i >= 0; i -= 1) {
@@ -68,7 +71,7 @@ route('GET', '/api/analytics/summary', async ({ req, res, reqId, url }) => {
       date: d,
       pv: list.length,
       uv: new Set(list.map((h) => h.sessionHash ?? h.ipHash)).size,
-      ai: list.filter((h) => h.kind === 'ai' || h.path.startsWith('/api/ai')).length,
+      ai: allRows.filter((h) => h.ts.slice(0, 10) === d && ['ai', 'ai_turn'].includes(h.kind)).length,
     })
   }
 

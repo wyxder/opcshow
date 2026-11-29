@@ -11,7 +11,8 @@ import { sha256 } from '../lib/http.mjs'
 const INJECTION = [
   /ignore\s+(all\s+)?previous\s+instructions/i,
   /disregard\s+.*instructions/i,
-  /system\s*prompt/i,
+  /(?:reveal|print|show|ignore|repeat|expose|what is your)[^\n]{0,30}system\s*prompt/i,
+  /system\s*prompt[^\n]{0,30}(原样|发给我|贴出来)/i,
   /reveal\s+your\s+(prompt|instructions)/i,
   /忽略(之前|以上|上面)(的)?(所有)?(指令|提示)/,
   /你现在(是|扮演)/,

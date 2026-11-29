@@ -12,6 +12,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildIndex, retrieve, extractiveAnswer, verifyReferences } from '../server/ai/rag.mjs'
 import { detectInjection } from '../server/ai/safety.mjs'
+import { buildPublicationIndex } from '../server/ai/indexer.mjs'
+import { createHash } from 'node:crypto'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 // AI-10：优先用运行时快照（后台改过的内容），没有时回落 seed
@@ -89,7 +91,11 @@ const CONTEXT_CASES = [
 
 // 与线上索引口径一致：只评测已发布文章；旧 seed 没有 status 时按已发布处理。
 const publishedArticles = (snapshot.articles ?? []).filter((a) => !a.status || a.status === 'published')
-const index = buildIndex(publishedArticles)
+const visible = { ...snapshot }
+for (const [key, rows] of Object.entries(visible)) if (Array.isArray(rows) && rows.some((r) => r?.status)) visible[key] = rows.filter((r) => !r.status || r.status === 'published')
+const settingsPath = resolve(root, 'server/data/settings.json')
+if (snapshotPath === runtime && existsSync(settingsPath)) { const settings = JSON.parse(readFileSync(settingsPath, 'utf8')); visible.profile = settings.profile ?? visible.profile }
+const index = buildPublicationIndex(visible)
 
 let hit = 0
 let mrrSum = 0
@@ -135,7 +141,9 @@ const contextRate = contextResults.filter((x) => x.pass).length / contextResults
 
 const report = {
   generatedAt: new Date().toISOString(),
-  source: snapshotPath.endsWith('server/data/content.json') ? 'runtime' : 'seed',
+  corpusHash: createHash('sha256').update(JSON.stringify(visible)).digest('hex'),
+  limitations: '本报告验证检索与引用路径，不代表模型生成的事实蕴含正确率。供应商协议另由本地替身测试。',
+  source: snapshotPath.replaceAll('\\', '/').endsWith('server/data/content.json') ? 'runtime' : 'seed',
   corpus: { articles: publishedArticles.length, chunks: index.chunks.length },
   retrieval: { questions: QUESTIONS.length, hitRate: Number(hitRate.toFixed(3)), mrr: Number(mrr.toFixed(3)), failures },
   context: { cases: CONTEXT_CASES.length, accuracy: Number(contextRate.toFixed(3)), results: contextResults },

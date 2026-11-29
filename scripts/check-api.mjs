@@ -30,6 +30,7 @@ const child = spawn(process.execPath, [join(root, 'server', 'index.mjs')], {
     API_DATA_DIR: dataDir,
     ADMIN_PASS,
     EDITOR_PASS,
+    BACKUP_KEY: 'isolated-test-backup-key-2026-only-12345',
     LOG_LEVEL: 'error',
     // 契约测试固定走检索 / 未配置模式，避免开发机 .env 中的真实密钥影响结果。
     AI_BASE_URL: '',
@@ -58,6 +59,10 @@ const fail = (m) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function call(path, init = {}) {
+  if (/^\/api\/content\/[^/]+\/[^/]+(?:\/status)?$/.test(path) && ['PUT','POST','DELETE'].includes(init.method) && !init.headers?.['If-Match']) {
+    const current = await call(path.replace(/\/status$/, ''))
+    init.headers = { ...init.headers, 'If-Match': String(current.body.version ?? 0) }
+  }
   const res = await fetch(base + path, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}), ...(init.headers ?? {}) },
@@ -91,7 +96,7 @@ async function waitJob(id) {
   for (let i = 0; i < 30; i += 1) {
     const job = await call(`/api/jobs/${id}`)
     if (job.status !== 200) return job
-    if (job.body.status !== 'running') return job
+    if (!['running', 'pending'].includes(job.body.status)) return job
     await sleep(100)
   }
   return { status: 504, body: { status: 'timeout' } }
@@ -251,7 +256,8 @@ try {
       else {
         const noPwd = await fetch(`${base}${share.body.url}`)
         if (noPwd.status !== 401) fail(`分享密码缺失应 401，实际 ${noPwd.status}`)
-        const withPwd = await fetch(`${base}${share.body.url}?password=pass1234`)
+        const grant = await fetch(`${base}/api/files/share/${share.body.token}/grant`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'pass1234' }) })
+        const withPwd = await fetch(`${base}${share.body.url}`, { headers: { Cookie: grant.headers.get('set-cookie').split(';')[0] } })
         const text = await withPwd.text()
         if (withPwd.status !== 200 || text !== fileBody.toString()) fail(`分享下载失败：${withPwd.status}`)
         else pass('分享短链 + 密码 + 下载内容一致')
@@ -395,8 +401,8 @@ try {
 
   /* ------------------------------- 任务/备份 ------------------------------ */
   const resume = await call('/api/resume/parse', { method: 'POST', body: JSON.stringify({ fileName: 'resume.txt', text: '晓叶 wyxcode@qq.com 硕士在读 技能 RAG Agent React FastAPI 项目 7 个 指标 0.93' }) })
-  if (resume.status !== 202 || resume.body.status !== 'running') fail(`简历解析应 202 running，实际 ${resume.status} ${JSON.stringify(resume.body)}`)
-  else pass('异步任务创建即返回 running（BE-08）')
+  if (resume.status !== 202 || !['pending', 'running'].includes(resume.body.status)) fail(`简历解析应 202 pending/running，实际 ${resume.status} ${JSON.stringify(resume.body)}`)
+  else pass('异步任务创建即返回 pending（BE-08）')
 
   const job = await waitJob(resume.body.id)
   if (job.status !== 200 || job.body.status !== 'completed') fail(`任务未完成：${job.status} ${job.body.status}`)
@@ -421,7 +427,9 @@ try {
       fail(`备份包含隐私字段：${JSON.stringify({ privateLeak, emailLeak, meta: snapshot.snapshot?.__meta })}`)
     } else pass('安全备份不含会话 / AI 缓存 / 邮箱')
 
-    const restore = await call(`/api/admin/backup/${encodeURIComponent(file)}/restore`, { method: 'POST' })
+    const fullBackup = await call('/api/admin/backup', { method: 'POST', body: JSON.stringify({ includeSensitive: true }) })
+    const restore = await call(`/api/admin/backup/${encodeURIComponent(fullBackup.body.id)}/restore`, { method: 'POST' })
+    await call('/api/auth/login', { method: 'POST', body: JSON.stringify({ user: 'admin', password: ADMIN_PASS }) })
     if (restore.status !== 200 || !restore.body.preRestoreId) fail(`恢复未生成预恢复快照：${restore.status} ${JSON.stringify(restore.body)}`)
     else pass('恢复前自动生成预恢复快照')
 

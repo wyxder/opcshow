@@ -15,6 +15,7 @@ import { getSession, requireRole } from '../lib/auth.mjs'
 import { audit } from '../lib/auth.mjs'
 import { text, object, oneOf, safeData } from '../lib/validate.mjs'
 import { invalidate } from '../ai/indexer.mjs'
+import { validateContent, requireVersion } from '../lib/content-schema.mjs'
 
 const DOMAINS = ['articles', 'projects', 'moments', 'trips', 'tracks', 'friends', 'awards', 'skills', 'resources', 'danmaku']
 const STATUSES = ['draft', 'pending', 'published', 'hidden']
@@ -63,15 +64,17 @@ route('GET', '/api/content/:domain', async ({ req, res, reqId, params, url }) =>
   const data = await content.read()
   const session = await getSession(req)
   const scope = url.searchParams.get('scope')
+  if (scope === 'admin') requireRole(session)
   const all = data[params.domain] ?? []
   const visible = session && scope === 'admin' ? all : all.filter((x) => x.status === 'published')
   const page = paginate(visible, url.searchParams.get('cursor'), url.searchParams.get('limit'))
+  if (params.domain === 'articles' && url.searchParams.get('summary') === '1') page.items = page.items.map(({ sections, markdown, ...summary }) => summary)
   const etag = etagOf(page)
   if (req.headers['if-none-match'] === etag) {
     res.writeHead(304, { ETag: etag, 'Cache-Control': 'private, max-age=30' })
     return res.end()
   }
-  sendJson(res, 200, scope === 'admin' ? page : page.items, {
+  sendJson(res, 200, scope === 'admin' || url.searchParams.get('page') === '1' || url.pathname.startsWith('/api/v1/') ? page : page.items, {
     ETag: etag,
     'Cache-Control': 'private, max-age=30',
     'X-Content-Version': String(content.version),
@@ -92,6 +95,7 @@ route('PUT', '/api/content/:domain/:id', async ({ req, res, reqId, params }) => 
     const list = data[params.domain] ?? (data[params.domain] = [])
     const index = list.findIndex((x) => x.id === params.id)
     const before = index === -1 ? null : list[index]
+    requireVersion(req, before)
     const currentVersion = before?.version ?? 0
     const ifMatch = req.headers['if-match']?.replace(/"/g, '')
     if (ifMatch && Number(ifMatch) !== currentVersion) {
@@ -108,6 +112,7 @@ route('PUT', '/api/content/:domain/:id', async ({ req, res, reqId, params }) => 
       updatedAt: new Date().toISOString(),
     }
     if (!STATUSES.includes(next.status)) next.status = before?.status ?? 'draft'
+    validateContent(params.domain, next)
     if (index === -1) list.unshift(next)
     else list[index] = next
     return { before, after: next }
@@ -124,6 +129,8 @@ route('POST', '/api/content/:domain/:id/status', async ({ req, res, reqId, param
   assertDomain(params.domain)
   const session = requireRole(await getSession(req))
   const body = await readJson(req, 64 * 1024)
+  const cached = idempotency(req, body)
+  if (cached) return sendJson(res, 200, cached)
   const next = oneOf(body.status, STATUSES, 'status')
   const { content } = await getStores()
   const result = await content.update((data) => {
@@ -131,6 +138,8 @@ route('POST', '/api/content/:domain/:id/status', async ({ req, res, reqId, param
     const item = list.find((x) => x.id === params.id)
     if (!item) throw Object.assign(new Error('内容不存在'), { status: 404, code: 'NOT_FOUND' })
     const from = item.status ?? 'draft'
+    requireVersion(req, item)
+    validateContent(params.domain, item, next === 'published')
     if (from !== next && !TRANSITIONS[from]?.includes(next)) {
       throw Object.assign(new Error(`非法状态迁移 ${from} → ${next}`), { status: 422, code: 'INVALID_TRANSITION' })
     }
@@ -142,28 +151,36 @@ route('POST', '/api/content/:domain/:id/status', async ({ req, res, reqId, param
   })
   await audit(session.user, 'content.status', `${params.domain}/${params.id}`, null, { status: next })
   invalidate()
-  sendJson(res, 200, { id: result.id, status: result.status, version: result.version })
+  const out = { id: result.id, status: result.status, version: result.version }
+  rememberIdempotency(req, body, out)
+  sendJson(res, 200, out)
 })
 
 route('DELETE', '/api/content/:domain/:id', async ({ req, res, reqId, params }) => {
   assertDomain(params.domain)
   const session = requireRole(await getSession(req))
+  const cached = idempotency(req, {})
+  if (cached) return sendJson(res, 200, cached)
   const { content } = await getStores()
   await content.update((data) => {
     const list = data[params.domain] ?? []
     const item = list.find((x) => x.id === params.id)
     if (!item) throw Object.assign(new Error('内容不存在'), { status: 404, code: 'NOT_FOUND' })
+    requireVersion(req, item)
     item.status = 'hidden'
     item.version = (item.version ?? 0) + 1
   })
   await audit(session.user, 'content.delete', `${params.domain}/${params.id}`, null, null)
   invalidate()
+  rememberIdempotency(req, {}, { ok: true })
   sendJson(res, 200, { ok: true })
 })
 
 route('POST', '/api/content', async ({ req, res, reqId }) => {
   const session = requireRole(await getSession(req))
   const body = object(await readJson(req, 2 * 1024 * 1024))
+  const cached = idempotency(req, body)
+  if (cached) return sendJson(res, 201, cached)
   const domain = oneOf(body.domain, DOMAINS, 'domain')
   const id = text(body.id, { field: 'id', min: 1, max: 80 })
   const payload = safeData(object(body.payload ?? {}, 'payload'))
@@ -174,10 +191,13 @@ route('POST', '/api/content', async ({ req, res, reqId }) => {
     const list = data[domain] ?? (data[domain] = [])
     if (list.some((x) => x.id === id)) throw Object.assign(new Error('id 已存在'), { status: 409, code: 'DUPLICATE_ID' })
     const item = { ...payload, id, status, version: 1, createdAt: new Date().toISOString() }
+    validateContent(domain, item)
     list.unshift(item)
     return item
   })
   await audit(session.user, 'content.create', `${domain}/${id}`, null, created)
   invalidate()
-  sendJson(res, 201, { id, version: created.version, status: created.status })
+  const out = { id, version: created.version, status: created.status }
+  rememberIdempotency(req, body, out)
+  sendJson(res, 201, out)
 })

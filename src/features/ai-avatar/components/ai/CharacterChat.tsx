@@ -328,7 +328,9 @@ export function CharacterChat({ style, messages, isLoading, themeConfig, customA
 
                 {/* 图片按钮 */}
                 <button 
-                  onClick={() => fileInputRef.current?.click()}
+                  disabled
+                  title="当前聊天仅支持文字，图片请使用形象生成入口"
+                  aria-label="图片聊天暂不可用"
                   className="text-indigo-500 hover:text-indigo-600 hover:scale-110 transition-all duration-300 ml-1"
                 >
                   <ImageIcon size={30} strokeWidth={2.5} />

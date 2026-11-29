@@ -258,6 +258,11 @@ const SCENE_PATCHES = [
 function customizeBuiltPage() {
     if (!existsSync(indexFile)) return
     let html = readFileSync(indexFile, 'utf8')
+    // Rehydrate our generated scripts before applying the existing idempotent patches.
+    html = html.replace(/<script([^>]*) src="\.\/room-inline-(\d+)\.js"><\/script>/g, (tag, attrs, n) => {
+        const file = join(dest, `room-inline-${n}.js`)
+        return existsSync(file) ? `<script${attrs}>${readFileSync(file, 'utf8')}</script>` : tag
+    })
 
     // 幂等还原：源目录缺失时会对 public/room-3d 现有副本反复 patch，
     // 若不清掉上一次注入，sceneVisible 会重复声明 → 整段 3D 脚本 SyntaxError，
@@ -276,10 +281,21 @@ function customizeBuiltPage() {
     const scriptTag = '<script src="./walk.js" defer></script>'
     if (!html.includes(linkTag)) html = html.replace('</head>', `${linkTag}\n${scriptTag}\n</head>`)
     else if (!html.includes(scriptTag)) html = html.replace('</head>', `${scriptTag}\n</head>`)
+    html = html.replaceAll(' parent.postMessage({type:"room:ready"}, location.origin);', '')
+    html = html.replaceAll('e => { if (e.data && e.data.type', 'e => { if (e.origin !== location.origin || e.source !== parent) return; if (e.data && e.data.type').replaceAll('e => { const d = e && e.data;', 'e => { if (e.origin !== location.origin || e.source !== parent) return; const d = e && e.data;')
+    html = html.replaceAll('LOADER.done();', 'LOADER.done(); parent.postMessage({type:"room:ready"}, location.origin);')
+    html = html.replaceAll('e => { const d = e && e.data;', 'e => { if (e.origin !== location.origin || e.source !== parent) return; const d = e && e.data;')
+    let scriptIndex = 0
+    html = html.replaceAll('add(["https://fonts.googleapis.cn", "https://fonts.googleapis.com"]);', '/* 使用系统字体，避免依赖外部字体服务。 */')
+    html = html.replace(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g, (_tag, attrs, code) => {
+        const name = `room-inline-${scriptIndex++}.js`
+        writeFileSync(join(dest, name), code)
+        return `<script${attrs} src="./${name}"></script>`
+    })
     writeFileSync(indexFile, html)
 }
 
-if (!existsSync(join(src, 'index.html'))) {
+if (process.env.ROOM3D_USE_COPY === '1' || !existsSync(join(src, 'index.html'))) {
     customizeBuiltPage()
     console.log('[sync-room3d] 源目录不存在，使用 public/room-3d 现有副本')
     process.exit(0)

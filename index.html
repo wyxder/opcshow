@@ -64,13 +64,13 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Noto+Sans+SC:wght@300;400;500;700;900&display=optional"
       rel="stylesheet"
       media="print"
-      onload="this.media = 'all'"
+      data-async-style
     />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;500&display=optional"
       media="print"
-      onload="this.media = 'all'"
+      data-async-style
     />
     <noscript>
       <link
@@ -85,6 +85,7 @@
     <!-- 首屏防闪烁：同源同步脚本在 CSS 之后、首次绘制之前落好 data-theme。
          抽成外部文件是为了让静态托管能开启 `script-src 'self'`（fx2 FE-15）。 -->
     <script src="/theme-boot.js"></script>
+    <script src="/async-styles.js" defer></script>
   </head>
   <body>
     <div id="root"></div>

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { Plate, Reveal } from '@/components/ui/primitives'
 import { articleCategories, articleMeta } from '@/data/articles.index'
 import { cn } from '@/lib/utils'
+import { useContentState } from '@/services/content-state'
 import { useSeo } from '@/lib/seo'
 
 const categoryVisual: Record<string, { icon: typeof Database; color: string }> = {
@@ -23,6 +24,7 @@ const coverAccents = [
 ]
 
 export default function Learn() {
+  const { version } = useContentState()
   const [cat, setCat] = useState('all')
   const [q, setQ] = useState('')
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -40,7 +42,7 @@ export default function Learn() {
       const qOk = !key || (a.title + a.abstract + a.tags.join('')).toLowerCase().includes(key)
       return catOk && qOk
     })
-  }, [cat, q])
+  }, [cat, q, version])
 
   const navGroups = useMemo(
     () =>
@@ -54,7 +56,7 @@ export default function Learn() {
             count: articleMeta.filter((a) => a.tags.includes(tag)).length,
           })),
         })),
-    [],
+    [version],
   )
 
   const selected = cat !== 'all'

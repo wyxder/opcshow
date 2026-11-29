@@ -1,3 +1,4 @@
+import { useDialog } from '../../hooks/useDialog'
 import React, { useRef, useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -7,6 +8,9 @@ import QRCode from 'qrcode'
 import { useTheme } from '../../hooks/useTheme'
 import type { VoiceModel, AvatarModel, CharacterStyle } from './types'
 import { sanitizeShareConfig } from '../../lib/sharePayload'
+import { loadLocal, saveLocal } from '../../lib/local-data'
+import { apiJson } from '@/services/http'
+import { serverConfig } from '@/services/config'
 
 interface ShareDialogProps {
   isOpen: boolean
@@ -43,11 +47,16 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
   background,
   customAvatar
 }) => {
+  const dialog = useDialog(isOpen, onClose)
   const { themeConfig } = useTheme()
   const cardRef = useRef<HTMLDivElement>(null)
   const [copied, setCopied] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [shareUrl, setShareUrl] = useState('')
+  const [shareRecord, setShareRecord] = useState<{ id: string; revokeToken: string } | null>(null)
+  const [shareReady, setShareReady] = useState(false)
+  const [shareRequested, setShareRequested] = useState(false)
+  const [shareError, setShareError] = useState('')
   const [qrCodeUrl, setQrCodeUrl] = useState('')
   const [activeSection, setActiveSection] = useState<'poster' | 'embed'>('poster')
   const [copyState, setCopyState] = useState<{ [key: string]: boolean }>({})
@@ -110,9 +119,11 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
     }
   }, [isOpen])
 
+  useEffect(() => { void loadLocal<{ id: string; revokeToken: string }>('ai_last_share').then(setShareRecord).catch(() => {}).finally(() => setShareReady(true)) }, [])
+
   // Generate share link and QR code
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || !shareReady) return
 
     const configToShare = sanitizeShareConfig({
       voiceModel,
@@ -129,6 +140,20 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
       template: currentTemplate
     })
 
+    if (serverConfig.enabled) {
+      let alive = true
+      setShareUrl(''); setShareError('')
+      if (shareRecord) { const url = `${window.location.origin}/ai?shareId=${shareRecord.id}`; setShareUrl(url); void QRCode.toDataURL(url).then(setQrCodeUrl); return }
+      if (!shareRequested) return
+      void apiJson<{ id: string; revokeToken: string }>('/api/ai/shares', { method: 'POST', body: JSON.stringify(configToShare) }).then(async (record) => {
+        if (!alive) { await apiJson('/api/ai/shares/' + record.id, { method: 'DELETE', headers: { 'X-Session-Token': record.revokeToken } }); return }
+        await saveLocal('ai_last_share', record)
+        setShareRecord(record)
+        const url = `${window.location.origin}/ai?shareId=${record.id}`
+        setShareUrl(url); setQrCodeUrl(await QRCode.toDataURL(url))
+      }).catch((e) => { if (alive) setShareError(e.message) })
+      return () => { alive = false }
+    }
     try {
       const jsonStr = JSON.stringify(configToShare)
       const base64 = btoa(unescape(encodeURIComponent(jsonStr)))
@@ -165,7 +190,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
     } catch (err) {
       console.error('Failed to generate share URL:', err)
     }
-  }, [isOpen, voiceModel, avatarModel, characterStyle, background, customAvatar, profile, skills, currentTemplate])
+  }, [isOpen, voiceModel, avatarModel, characterStyle, background, customAvatar, profile, skills, currentTemplate, shareRecord, shareReady, shareRequested])
 
   // Copy Link function
   const handleCopyLink = async () => {
@@ -384,7 +409,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
           />
 
           {/* Modal Content - Translucent Card Jelly Glass style */}
-          <motion.div
+          <motion.div {...dialog} aria-label="数字人设置与操作"
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
@@ -428,7 +453,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                   : 'border-transparent text-white/50 hover:text-white/80'
                   }`}
               >
-                嵌入到网页 (Iframe/Scripts)
+                链接与撤销
               </button>
             </div>
 
@@ -723,80 +748,14 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                     />
                   </div>
 
-                  {/* 2. Iframe Embed Section */}
-                  <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-2.5">
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <label className="text-xs font-bold text-slate-350">嵌入到网页 (Iframe)</label>
-                        <p className="text-[10px] text-white/50 mt-0.5">将以下 iframe 嵌入到你的网站中的目标位置</p>
-                      </div>
-                      <button
-                        onClick={() => handleCopyText(`<iframe src="${shareUrl}" style="width: 100%; height: 100%; min-height: 700px" frameborder="0" allow="microphone"></iframe>`, 'iframe')}
-                        className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
-                      >
-                        {copyState['iframe'] ? (
-                          <>
-                            <Check size={12} className="text-emerald-400" />
-                            <span className="text-emerald-400">已复制</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={12} />
-                            <span>复制代码</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    <textarea
-                      readOnly
-                      value={`<iframe src="${shareUrl}" style="width: 100%; height: 100%; min-height: 700px" frameborder="0" allow="microphone"></iframe>`}
-                      rows={4}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80 outline-none font-mono resize-none select-all"
-                    />
+                  <p className="text-sm">服务端分享有效期为 7 天；外站请使用链接打开。当前仅支持本站嵌入。</p>
+                  {shareError && <p role="alert">{shareError}</p>}
+                  {serverConfig.enabled && !shareRecord && <button onClick={() => setShareRequested(true)}>生成当前配置的分享链接（7 天）</button>}
+                  {shareRecord && <p>这是上次生成的配置快照；更新配置后，请先撤销再生成。过期链接也可在此撤销并重新生成。</p>}
+                  {shareRecord && <button onClick={async () => { try { await apiJson('/api/ai/shares/' + shareRecord.id, { method: 'DELETE', headers: { 'X-Session-Token': shareRecord.revokeToken } }); setShareUrl(''); setQrCodeUrl(''); setShareRequested(false); setShareRecord(null); await saveLocal('ai_last_share', null); setShareError('分享已撤销') } catch (e) { setShareError((e as Error).message) } }}>撤销当前分享</button>}
                   </div>
-
-                  {/* 3. Script Embed Section */}
-                  <div className="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-2.5">
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <label className="text-xs font-bold text-slate-350">嵌入脚本 (Scripts)</label>
-                        <p className="text-[10px] text-white/50 mt-0.5">将以下代码嵌入到你的网站中，在页面右下角显示浮动气泡对话窗口</p>
-                      </div>
-                      <button
-                        onClick={() => handleCopyText(`<script>\n  window.sentioConfig = {\n    baseUrl: "${window.location.origin}",\n    appId: "${shareUrl.split('shareId=')[1] || '1e7bafbb-e514-4e52-bb10-cb4b7917fa27'}",\n    dynamicScript: true\n  };\n</script>\n<script src="${window.location.origin}/sentio/embed.js"></script>`, 'script')}
-                        className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
-                      >
-                        {copyState['script'] ? (
-                          <>
-                            <Check size={12} className="text-emerald-400" />
-                            <span className="text-emerald-400">已复制</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={12} />
-                            <span>复制脚本</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    <textarea
-                      readOnly
-                      value={`<script>
-  window.sentioConfig = {
-    baseUrl: "${window.location.origin}",
-    appId: "${shareUrl.split('shareId=')[1] || '1e7bafbb-e514-4e52-bb10-cb4b7917fa27'}",
-    dynamicScript: true
-  };
-</script>
-<script src="${window.location.origin}/sentio/embed.js"></script>`}
-                      rows={8}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80 outline-none font-mono resize-none select-all"
-                    />
-                  </div>
-
                 </div>
-              </div>
-            )}
+              )}
 
             {/* Modal Footer Info */}
             <div className="px-6 py-3.5 border-t border-white/10 bg-white/5 flex items-center justify-center text-center relative z-10">

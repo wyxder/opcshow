@@ -13,7 +13,18 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 export function Room3D({ children }: { children?: ReactNode }) {
     const [loaded, setLoaded] = useState(false)
     const [failed, setFailed] = useState(false)
+    const [staticMode, setStaticMode] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    const [attempt, setAttempt] = useState(0)
     const iframeRef = useRef<HTMLIFrameElement | null>(null)
+    useEffect(() => {
+        const receive = (e: MessageEvent) => {
+            if (e.origin !== window.location.origin || e.source !== iframeRef.current?.contentWindow) return
+            if (e.data?.type === 'room:ready') setLoaded(true)
+            if (e.data?.type === 'room:error') setFailed(true)
+        }
+        window.addEventListener('message', receive)
+        return () => window.removeEventListener('message', receive)
+    }, [])
 
     useEffect(() => {
         if (loaded || failed) return
@@ -47,14 +58,15 @@ export function Room3D({ children }: { children?: ReactNode }) {
             aria-label="3D 房间"
             className="relative -mt-[88px] h-[100svh] w-full overflow-hidden bg-cream"
         >
-            {failed ? (
+            {failed || staticMode ? (
                 <div className="absolute inset-0 grid place-items-center px-6">
                     <div className="max-w-sm rounded-2xl border-1.5 border-ink bg-cream p-5 text-center shadow-hard-sm">
-                        <p className="text-[13px] font-semibold">3D 房间没有加载成功</p>
+                        <p className="text-[13px] font-semibold">晓叶的 AI 工作室 · 静态浏览</p>
                         <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink/50">
-                            可能是网络或浏览器 WebGL 限制，请刷新页面重试。
+                            可以继续阅读个人简介、精选项目与技能，也可以主动加载 3D 房间。
                         </p>
-                        <button type="button" onClick={() => window.location.reload()} className="btn-ink mt-4 !py-2 !text-[12px]">
+                        <a href="#projects" className="block mt-4">浏览精选项目</a>
+                        <button type="button" onClick={() => { setFailed(false); setStaticMode(false); setLoaded(false); setAttempt((a) => a + 1) }} className="btn-ink mt-4 !py-2 !text-[12px]">
                             重新加载
                         </button>
                     </div>
@@ -62,13 +74,14 @@ export function Room3D({ children }: { children?: ReactNode }) {
             ) : (
                 <>
                     <iframe
+                        key={attempt}
                         ref={iframeRef}
                         src="/room-3d/index.html"
                         title="3D 房间 · 魏云潇的 AI 工作室"
                         className="h-full w-full border-0 bg-[#F6F0E8]"
-                        onLoad={() => setLoaded(true)}
                         onError={() => setFailed(true)}
                     />
+                    <button onClick={() => setStaticMode(true)} className="absolute bottom-6 right-6 rounded-lg bg-cream px-3 py-2 text-sm">静态浏览</button>
                     {children}
                 </>
             )}

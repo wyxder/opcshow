@@ -39,7 +39,8 @@ export async function login(input: { user: string; password: string }): Promise<
 
 export async function logout() {
   if (!serverConfig.enabled) return
-  await apiJsonSafe('/api/auth/logout', { method: 'POST' })
+  await apiJson('/api/auth/logout', { method: 'POST' })
+  navigator.serviceWorker?.controller?.postMessage('CLEAR_PRIVATE_CACHE')
 }
 
 /** 写操作前的统一检查：真实模式下 role 必须是 admin/editor */

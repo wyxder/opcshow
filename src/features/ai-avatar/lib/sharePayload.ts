@@ -2,7 +2,7 @@ import type { AvatarModel, CharacterStyle, VoiceModel } from '../components/ai/t
 
 const publicUrl = (value: unknown) => {
     const url = typeof value === 'string' ? value.trim() : ''
-    return url && !/^(data:|blob:)/i.test(url) ? url : ''
+    return /^(https?:\/\/|\/(?!\/))/i.test(url) ? url : ''
 }
 
 const pickVoice = (voice: VoiceModel | null | undefined) => {

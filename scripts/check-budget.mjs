@@ -53,6 +53,10 @@ if (css) {
 }
 
 const VENDOR = /^(react|motion|icons|vendor)-/
+for (const file of files.filter((n) => n.endsWith('.js') && VENDOR.test(n))) {
+  const limit = /^vendor-charts-/.test(file) ? 400000 : /^vendor-3d-/.test(file) ? 250000 : /^vendor-editor-/.test(file) ? 250000 : 150000
+  if (gz(file) > limit) fail(`依赖 ${file} 超过 ${kb(limit)} 预算`)
+}
 /** 编辑器专属 chunk：只被后台抽屉动态引用，不进首屏。 */
 const EDITOR = /^(editor|BlogEditor)/
 const VENDOR_EDITOR = /^vendor-editor-/

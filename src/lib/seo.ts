@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
+import routes from '@/data/routes.json'
 import { siteMeta } from '@/data/site'
+import { useContentState } from '@/services/content-state'
 
 /**
  * 页面级 SEO（fx.md S3）。
@@ -35,6 +37,7 @@ function upsertMeta(selector: string, attrs: Record<string, string>) {
 
 export function useSeo({ title, description, path, ogImage = DEFAULT_OG_IMAGE, ogType = 'website', robots = 'index, follow', jsonLd }: SeoInput) {
   const { pathname } = useLocation()
+  const { version } = useContentState()
   const json = jsonLd ? JSON.stringify(jsonLd) : ''
 
   useEffect(() => {
@@ -45,7 +48,7 @@ export function useSeo({ title, description, path, ogImage = DEFAULT_OG_IMAGE, o
 
     document.title = title
     upsertMeta('meta[name="description"]', { name: 'description', content: desc })
-    upsertMeta('meta[name="robots"]', { name: 'robots', content: robots })
+    upsertMeta('meta[name="robots"]', { name: 'robots', content: routes.find((r) => r.path === pathname)?.indexable === false ? 'noindex, nofollow' : ((siteMeta as { robots?: string }).robots || robots) })
     upsertMeta('meta[property="og:title"]', { property: 'og:title', content: title })
     upsertMeta('meta[property="og:description"]', { property: 'og:description', content: desc })
     upsertMeta('meta[property="og:type"]', { property: 'og:type', content: ogType })
@@ -67,14 +70,14 @@ export function useSeo({ title, description, path, ogImage = DEFAULT_OG_IMAGE, o
     // 结构化数据：同一时刻只保留一份，避免 SPA 里堆历史脚本
     const prev = document.getElementById('page-jsonld')
     if (prev) prev.remove()
-    if (json) {
+    if (json && (siteMeta as typeof siteMeta & { structuredData?: boolean }).structuredData !== false) {
       const script = document.createElement('script')
       script.type = 'application/ld+json'
       script.id = 'page-jsonld'
       script.textContent = json
       document.head.appendChild(script)
     }
-  }, [title, description, path, ogImage, ogType, robots, pathname, json])
+  }, [title, description, path, ogImage, ogType, robots, pathname, json, version])
 }
 
 /** 文章页的 JSON-LD（fx.md S4 一期：先给爬虫可解析的结构化数据） */

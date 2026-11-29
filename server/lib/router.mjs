@@ -13,7 +13,7 @@ export function add(method, pattern, handler, options = {}) {
       return '/([^/]+)'
     })
     .replace(/\//g, '\\/')
-  table.push({ method, re: new RegExp(`^${source}$`), keys, handler, options })
+  table.push({ method, pattern, re: new RegExp(`^${source}$`), keys, handler, options })
 }
 
 export function route(method, pattern, handler, options) {

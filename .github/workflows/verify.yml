@@ -31,10 +31,29 @@ jobs:
       - name: AI eval
         run: node scripts/eval-ai.mjs
 
+      - name: Regression contracts
+        run: npm run check:regressions
+
+      - name: Browser runtime
+        run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+
+      - name: Browser production policies
+        run: VITE_API_BASE=/api npm run build && npm run check:browser
+
       - name: Upload eval report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ai-eval-report
           path: server/eval-report.json
+          if-no-files-found: ignore
+
+      - name: Upload browser report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-policy-report
+          path: doc/fx2-browser-results.json
           if-no-files-found: ignore

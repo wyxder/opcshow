@@ -14,6 +14,10 @@ import { sendJson, sendError, readJson, rateLimit, clientIp } from '../lib/http.
 import { getStores } from '../lib/store.mjs'
 import { getSession, requireRole, audit } from '../lib/auth.mjs'
 import { text, object, oneOf, httpUrl } from '../lib/validate.mjs'
+import { publicationSnapshot } from '../lib/snapshot.mjs'
+import { invalidate } from '../ai/indexer.mjs'
+
+route('GET', '/api/publication', async ({ res }) => sendJson(res, 200, await publicationSnapshot()))
 
 const PROFILE_FIELDS = ['name', 'latin', 'handle', 'role', 'tagline', 'location', 'hometown', 'age', 'status', 'availability', 'email', 'wechat', 'phone', 'bio', 'keywords', 'avatar', 'links', 'socialLinks', 'socials']
 const SITE_FIELDS = ['url', 'title', 'description', 'keywords', 'ogImage', 'ogTitle', 'canonical', 'robots', 'twitter', 'defaultTheme', 'sitemap', 'structuredData', 'analytics']
@@ -52,6 +56,7 @@ route('PUT', '/api/admin/profile', async ({ req, res, reqId }) => {
     data.updatedAt = after.updatedAt
   })
   await audit(session.user, 'profile.update', 'profile', before, after)
+  invalidate()
   sendJson(res, 200, after)
 })
 
@@ -76,6 +81,7 @@ route('PUT', '/api/admin/settings', async ({ req, res, reqId }) => {
     data.updatedAt = after.updatedAt
   })
   await audit(session.user, 'settings.update', 'site', before, after)
+  invalidate()
   sendJson(res, 200, after)
 })
 

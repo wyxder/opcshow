@@ -23,13 +23,17 @@ export function deviceFromUA(ua = '') {
   return '未知'
 }
 
-export async function pushHit({ path, referrer = '', sessionHash = null, stayMs = 0, ipHash = null, kind = 'page', device = null }) {
+export async function pushHit({ path, referrer = '', sessionHash = null, stayMs = 0, ipHash = null, kind = 'page', device = null, pageViewId = null }) {
   const { analytics } = await getStores()
   await analytics.update((data) => {
+    const prior = pageViewId && data.hits.find((h) => h.pageViewId === pageViewId && h.sessionHash === sessionHash && h.ipHash === ipHash && h.path === path)
+    if (kind === 'page_stay') { if (prior) prior.stayMs = Math.max(prior.stayMs ?? 0, stayMs); return }
+    if (prior) return
     data.hits.unshift({
       id: `h_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       path,
       kind,
+      pageViewId,
       referrer,
       sessionHash,
       stayMs,

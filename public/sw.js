@@ -9,11 +9,11 @@
  *   · /api → network-first，离线时明确返回 503 + OFFLINE，不伪造成功
  * 更新：新 SW 不自动 skipWaiting，等页面上的「新版本可用」提示确认后切换。
  */
-const VERSION = 'wyx-v4'
+const VERSION = 'wyx-v5'
 const SHELL_CACHE = `${VERSION}-shell`
 const RUNTIME_CACHE = `${VERSION}-runtime`
 const API_CACHE = `${VERSION}-api`
-const KEEP = [SHELL_CACHE, RUNTIME_CACHE, API_CACHE]
+const KEEP = [SHELL_CACHE, RUNTIME_CACHE]
 
 const SHELL = ['/', '/offline.html', '/image/logo-192.png', '/site.webmanifest', '/og-cover.png', '/theme-boot.js']
 
@@ -37,6 +37,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting()
+  if (event.data === 'CLEAR_PRIVATE_CACHE') event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.endsWith('-api')).map((key) => caches.delete(key)))))
 })
 
 /**
@@ -46,10 +47,12 @@ self.addEventListener('message', (event) => {
  * "Response body is already used"（线上 3D 页面卡 0% 的伴随报错）。
  */
 async function put(cacheName, request, response) {
-  if (!response || !response.ok) return
+  if (!response || !response.ok || /no-store|private/i.test(response.headers.get('Cache-Control') || '')) return
   try {
     const cache = await caches.open(cacheName)
     await cache.put(request, response)
+    const keys = await cache.keys()
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - 100)).map((key) => cache.delete(key)))
   } catch {
     /* 不可缓存响应 / 配额不足：忽略，不影响页面 */
   }
@@ -110,7 +113,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
 
   if (url.pathname.startsWith('/api/')) {
-    event.respondWith(networkFirst(request, API_CACHE, offlineApiResponse))
+    event.respondWith(fetch(request, { cache: 'no-store' }).catch(offlineApiResponse))
     return
   }
 

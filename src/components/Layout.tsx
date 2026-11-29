@@ -573,7 +573,7 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
     const projectCmds = projects.map((p) => ({ id: p.id, label: p.title, hint: p.category, to: '/#projects', group: '项目', icon: Sparkles }))
     // ⌘K 只用标题级索引（fx.md P2）：不把文章正文拉进入口包
     const articleCmds = articleSearchIndex.map((a) => ({ ...a, icon: BookOpen }))
-    return [...navCmds, ...articleCmds, ...projectCmds]
+    return [...navCmds.filter((item, index, all) => all.findIndex((other) => other.to === item.to) === index), ...articleCmds, ...projectCmds]
   }, [])
 
   const filtered = useMemo(() => {

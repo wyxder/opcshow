@@ -49,6 +49,15 @@ export function chunkArticle(article) {
   const push = (section, sub, text, index) => {
     const body = text.trim()
     if (!body) return
+    if (estimateTokens(body) > 420) {
+      let part = '', n = 0
+      for (const char of body) {
+        if (estimateTokens(part + char) > 420) { push(section, sub, part, `${index}.${n++}`); part = '' }
+        part += char
+      }
+      if (part) push(section, sub, part, `${index}.${n}`)
+      return
+    }
     const id = `${article.id}#${section.id}${sub ? `-${sub.id}` : ''}-${index}`
     chunks.push({
       id,
@@ -59,32 +68,22 @@ export function chunkArticle(article) {
       sectionTitle: section.title,
       subId: sub?.id ?? section.id,
       subTitle: sub?.title ?? section.title,
-      path: `/learn/${article.id}#${sub?.id ?? section.id}`,
+      path: article.path ?? `/learn/${article.id}#${sub?.id ?? section.id}`,
       text: body,
       tokens: estimateTokens(body),
       effectiveAt: article.date ?? null,
+      version: article.version ?? 1,
     })
   }
 
   for (const section of article.sections ?? []) {
     const own = [section.title, section.lead ?? ''].filter(Boolean).join('。')
-    let buf = own
-    let i = 0
-    const flush = () => {
-      if (buf.trim()) push(section, null, buf, i++)
-      buf = own
-    }
+    push(section, null, own, 0)
+    let i = 1
     for (const sub of section.subs ?? []) {
       const subText = [sub.title, ...(sub.blocks ?? []).map(blockText)].filter(Boolean).join('\n')
-      const combined = buf ? `${buf}\n${subText}` : subText
-      if (estimateTokens(combined) > 420 && buf) flush()
-      buf = `${buf}\n${subText}`
-      if (estimateTokens(buf) > 420) {
-        push(section, sub, buf, i++)
-        buf = sub.title
-      }
+      push(section, sub, subText, i++)
     }
-    if (buf.trim()) push(section, null, buf, i++)
   }
   return chunks
 }
@@ -138,11 +137,18 @@ export function retrieve(index, { message, context, topK = 5 }) {
   const q = new Set(tokenize(message))
   const articleId = typeof context === 'string' ? null : context?.articleId
   const sectionId = typeof context === 'string' ? null : context?.sectionId
+  // 阅读范围在重排前进入候选池，即使关键词召回尚未进入前列。
+  if (articleId) {
+    const ids = new Set(hits.map((h) => h.id))
+    for (const chunk of index.chunks.filter((h) => h.articleId === articleId && (!sectionId || h.sectionId === sectionId || h.subId === sectionId))) {
+      if (!ids.has(chunk.id)) hits.push({ ...chunk, score: 0, source: 'reading-context' })
+    }
+  }
   const boosted = hits.map((h) => {
     const titleTokens = new Set(tokenize(`${h.articleTitle} ${h.sectionTitle} ${h.subTitle}`))
     let overlap = 0
     for (const t of q) if (titleTokens.has(t)) overlap += 1
-    const positionBoost = (articleId && h.articleId === articleId ? 2 : 0) + (sectionId && h.sectionId === sectionId ? 1.5 : 0)
+    const positionBoost = (articleId && h.articleId === articleId ? 2 : 0) + (sectionId && (h.sectionId === sectionId || h.subId === sectionId) ? 1.5 : 0)
     return { ...h, score: h.score + positionBoost + Math.min(overlap, 6) * 0.35 }
   })
   const deduped = new Map()
@@ -158,10 +164,18 @@ export function verifyReferences(index, references, minCoverage = 0.6) {
   const valid = []
   for (const ref of references ?? []) {
     const hit = byPath.get(ref.path) ?? index.chunks.find((c) => c.docId === ref.docId && c.sectionTitle === ref.section)
-    if (hit) valid.push({ docId: hit.docId, section: hit.subTitle, path: hit.path, snippet: hit.text.slice(0, 80) })
+    if (hit) valid.push({ docId: hit.docId, chunkId: hit.id, version: hit.version, section: hit.subTitle, path: hit.path, snippet: hit.text.slice(0, 80) })
   }
   const coverage = references?.length ? valid.length / references.length : 0
   return { references: valid, coverage, passed: coverage >= minCoverage }
+}
+
+/** Conservative support check: uncertain paraphrases fall back to evidence excerpts. */
+export function evidenceSupports(answer, hits) {
+  const normalize = (value) => String(value).replace(/[\s\p{P}\p{S}]/gu, '').toLowerCase()
+  const corpus = normalize(hits.map((h) => h.text).join('\n'))
+  const claims = String(answer).replace(/https?:\/\/\S+|\/learn\/[^\s)\]]+/g, '').split(/[。！？\n]/).map(normalize).filter(Boolean)
+  return claims.length > 0 && claims.every((claim) => corpus.includes(claim))
 }
 
 /** 无模型时的抽取式回答：只拼接检索到的原文，不做生成，天然不编造 */
@@ -177,8 +191,8 @@ export function extractiveAnswer(hits) {
     .map((h, i) => `【${i + 1}】${h.articleTitle} · ${h.sectionTitle}\n${trim(h.text, 220)}`)
     .join('\n\n')
   return {
-    text: `以下内容摘自站内文章（未接模型，只做检索摘录）：\n\n${body}\n\n需要完整上下文可以点开下面的引用。`,
-    references: top.map((h) => ({ docId: h.docId, section: h.subTitle, path: h.path, snippet: trim(h.text, 80) })),
+    text: `以下内容摘自站内已发布资料（证据摘录）：\n\n${body}\n\n需要完整上下文可以点开下面的引用。`,
+    references: top.map((h) => ({ docId: h.docId, chunkId: h.id, version: h.version, section: h.subTitle, path: h.path, snippet: trim(h.text, 80) })),
   }
 }
 

@@ -578,7 +578,7 @@ export default function AnalyticsPage({ show }: { show: (m: string) => void }) {
             )}
           </Panel>
 
-          <Panel kicker="Read depth" title="阅读深度" desc={dimDesc('服务端按停留时长聚合')}>
+          <Panel kicker="Stay duration" title="停留时长分布" desc={dimDesc('服务端按停留时长聚合')}>
             {readDepthRows.length ? (
               <div className="space-y-2">
                 {readDepthRows.map((r) => (

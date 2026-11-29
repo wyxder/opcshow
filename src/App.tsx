@@ -4,6 +4,8 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout, { MobileTabBar } from '@/components/Layout'
 import { ErrorBoundary, NotFound, RouteErrorBoundary, RouteFallback, lazyWithRetry } from '@/components/ErrorBoundary'
 import { flushStay, trackPageview } from '@/services/analytics'
+import { hydrateSiteData } from '@/services/hydrate'
+import { useContentState } from '@/services/content-state'
 
 /* ---------------------------------------------------------------------------
  * 路由级懒加载（fx.md P1 / fx2 FE-01）：首屏只装框架，Home 也拆成独立 chunk。
@@ -11,8 +13,7 @@ import { flushStay, trackPageview } from '@/services/analytics'
  * ------------------------------------------------------------------------- */
 // 首页是默认路由：模块级就发起 chunk 请求，lazy 复用同一个 promise。
 // 首次进入首页时 Suspense 几乎不再挂起，loading 占位不会把顶栏 / 首屏顶掉。
-const homeChunk = import('@/pages/Home')
-const Home = lazyWithRetry(() => homeChunk)
+const Home = lazyWithRetry(() => import('@/pages/Home'))
 const Avatar = lazyWithRetry(() => import('@/features/ai-avatar/pages/AICharacter'))
 const Learn = lazyWithRetry(() => import('@/pages/Learn'))
 const Reader = lazyWithRetry(() => import('@/pages/Reader'))
@@ -68,8 +69,16 @@ function AnimatedOutlet() {
 }
 
 export default function App() {
+  const contentState = useContentState()
   const location = useLocation()
   const [, rerenderAfterHydration] = useReducer((n: number) => n + 1, 0)
+
+  useEffect(() => {
+    const refresh = () => { void hydrateSiteData(location.pathname) }
+    refresh()
+    window.addEventListener('wyx:content-changed', refresh)
+    return () => window.removeEventListener('wyx:content-changed', refresh)
+  }, [location.pathname])
 
   // 内容水合在 React 挂载后完成：数组已被原位替换，这里触发一次重渲染。
   useEffect(() => {
@@ -111,6 +120,7 @@ export default function App() {
 
   return (
     <>
+      {contentState.stale && <div role="status" className="fixed bottom-20 left-4 z-50 rounded-xl border border-ink/20 bg-cream p-3 text-xs">{contentState.error} · {contentState.updatedAt && new Date(contentState.updatedAt).toLocaleTimeString()}</div>}
       <ErrorBoundary boundary="app">
         <RouteErrorBoundary>
           <AnimatedOutlet />

@@ -31,6 +31,15 @@ type Tok = {
 }
 
 const parser = new MarkdownIt({ html: false, linkify: false, typographer: false })
+// Paragraphs retain their Markdown source; only standalone images and captions
+// need inline tokens here. Avoid parsing every emphasis/link twice on large input.
+parser.core.ruler.at('inline', (state) => {
+    for (const token of state.tokens) {
+        if (token.type !== 'inline') continue
+        token.children = []
+        if (/^[!*_]/.test(token.content.trim())) parser.inline.parse(token.content, state.md, state.env, token.children)
+    }
+})
 
 const IMAGE_PROTOCOL = /^(https?:\/\/|\/)/i
 

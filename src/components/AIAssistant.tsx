@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { useFocusTrap } from '@/lib/a11y'
 import { cn, newId, usePrefersReducedMotion } from '@/lib/utils'
 import { describeContext, getAssistantContextSnapshot, subscribeAssistantContext } from '@/lib/assistant'
-import { askSite, clearSessionId, loadRemoteSession, probeAiMode, quickPrompts, type AiMode, type AnswerSource, type ChatReference } from '@/services/ai'
+import { sendAnswerFeedback, askSite, revokeRemoteSession, loadRemoteSession, probeAiMode, quickPrompts, type AiMode, type AnswerSource, type ChatReference } from '@/services/ai'
 import { serverConfig } from '@/services/config'
 import { profile } from '@/data/site'
 
@@ -16,6 +16,7 @@ function useAssistantContext() {
 
 type Msg = {
   id: string
+  messageId?: string
   role: 'user' | 'bot'
   text: string
   source?: AnswerSource
@@ -31,7 +32,7 @@ type Msg = {
 
 const sourceLabel = (source: AnswerSource, degraded?: boolean) => {
   if (source === 'model') return degraded ? '模型生成（引用未校验通过，可能不准确）' : '模型生成，可能不准确'
-  if (source === 'retrieval') return '站内检索摘录 · 未接模型'
+  if (source === 'retrieval') return '站内证据摘录'
   return '预置问答 · 作者手写'
 }
 
@@ -98,6 +99,7 @@ function BotBubble({
   typing: boolean
   isLast: boolean
 }) {
+  const [feedback, setFeedback] = useState('')
   const shown = useTypewriter(msg.text, animate)
   const stillTyping = animate && shown.length < msg.text.length
   return (
@@ -115,6 +117,7 @@ function BotBubble({
             {sourceLabel(msg.source, msg.degraded)}
           </span>
         )}
+        {msg.messageId && !typing && <div className="mt-2 flex gap-3" aria-live="polite">{feedback || <>{(['up', 'down'] as const).map((rating) => <button key={rating} onClick={() => { void sendAnswerFeedback(msg.messageId!, rating).then(() => setFeedback('反馈已记录')).catch(() => setFeedback('提交失败，请稍后重试')) }}>{rating === 'up' ? '有帮助' : '需改进'}</button>)}</>}</div>}
         {/* AI3：引用锚点。RAG 接通后服务端返回 references，这里直接渲染 */}
         {!!msg.references?.length && !animate && (
           <div className="mt-1.5 flex flex-wrap gap-1">
@@ -200,6 +203,7 @@ export function AIAssistant({ defaultOpen = false }: { defaultOpen?: boolean }) 
       const restored = history.map((m) => ({
         id: newId(m.role === 'assistant' ? 'bot' : 'user'),
         role: m.role === 'assistant' ? ('bot' as const) : ('user' as const),
+        messageId: m.messageId,
         text: m.text,
         source: m.source,
         references: m.references,
@@ -241,9 +245,9 @@ export function AIAssistant({ defaultOpen = false }: { defaultOpen?: boolean }) 
     setInputNotice(null)
   }
 
-  const reset = () => {
+  const reset = async () => {
     stop()
-    clearSessionId()
+    try { await revokeRemoteSession() } catch { setInputNotice('服务端会话清除失败，请联网后重试'); return }
     clearInput()
     setMsgs([greeting(mode)])
     setLastSource(mode === 'preset' ? 'preset' : mode === 'retrieval' ? 'retrieval' : 'model')
@@ -294,11 +298,11 @@ export function AIAssistant({ defaultOpen = false }: { defaultOpen?: boolean }) 
           setTyping(false)
           setMsgs((m) => m.map((msg) => (msg.id === id ? { ...msg, text, source: meta?.source ?? msg.source } : msg)))
         },
-        onDone: ({ source, references, degraded: degradedResult }) => {
+        onDone: ({ source, references, degraded: degradedResult, messageId }) => {
           setTyping(false)
           setLastSource(source)
           setDegraded(Boolean(degradedResult))
-          setMsgs((m) => m.map((msg) => (msg.id === id ? { ...msg, source, references, degraded: degradedResult } : msg)))
+          setMsgs((m) => m.map((msg) => (msg.id === id ? { ...msg, messageId, source, references, degraded: degradedResult } : msg)))
         },
         onError: () => {
           setTyping(false)

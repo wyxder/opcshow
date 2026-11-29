@@ -22,11 +22,11 @@ import { getSession, requireRole, audit, ROLE_ADMIN } from '../lib/auth.mjs'
 import { text, oneOf, arrayOf } from '../lib/validate.mjs'
 import { env, hasModelKey } from '../lib/env.mjs'
 import { getIndex, invalidate, stats } from '../ai/indexer.mjs'
-import { retrieve, verifyReferences, extractiveAnswer, estimateTokens, trim } from '../ai/rag.mjs'
+import { retrieve, evidenceSupports, verifyReferences, extractiveAnswer, estimateTokens, trim } from '../ai/rag.mjs'
 import { DEFAULT_PROMPTS, GUARDRAILS, activePrompt, buildMessages, buildSiteFacts, interpolatePrompt } from '../ai/prompts.mjs'
 import { detectInjection, filterOutput, INJECTION_REFUSAL } from '../ai/safety.mjs'
 import { modelAvailable, streamModel } from '../ai/gateway.mjs'
-import { cacheKey, checkBudget, reserveQuota, recordUsage, getUsageSummary, costOf } from '../ai/usage.mjs'
+import { cacheKey, checkBudget, reserveQuota, reservePaid, settlePaid, recordUsage, getUsageSummary, costOf } from '../ai/usage.mjs'
 import { pushHit, deviceFromUA } from '../lib/hits.mjs'
 
 async function ensureAiSeed() {
@@ -116,7 +116,10 @@ async function siteFactsNow() {
 async function recordChatUsage(req, { model, promptText, answer, latency, source, ok, upstream }) {
   const promptTokens = upstream?.promptTokens || estimateTokens(promptText)
   const completionTokens = upstream?.completionTokens || estimateTokens(answer)
-  await recordUsage({ ip: ipHash(req), model, tokens: promptTokens + completionTokens, cost: costOf(promptTokens, completionTokens), latency, source, ok })
+  if (req.aiReservation) {
+    await settlePaid(req.aiReservation, { model, tokens: upstream && !req.usedFallback ? promptTokens + completionTokens : undefined, cost: upstream && !req.usedFallback ? costOf(promptTokens, completionTokens, model) : null, ok, estimated: !upstream?.promptTokens })
+    req.aiReservation = null
+  } else await recordUsage({ ip: ipHash(req), model, tokens: 0, cost: 0, latency, source, ok })
 }
 
 route('POST', '/api/ai/chat', async ({ req, res, reqId }) => {
@@ -137,17 +140,19 @@ route('POST', '/api/ai/chat', async ({ req, res, reqId }) => {
   const aiData = await ai.read()
   const existing = requestedSessionId ? aiData.sessions.find((s) => s.id === requestedSessionId) : null
   const providedToken = String(req.headers['x-session-token'] ?? '').trim()
-  if (existing && existing.ownerHash && existing.ownerHash !== ip) {
+  if (existing) {
     const tokenOk = providedToken && existing.sessionTokenHash && sha256(providedToken) === existing.sessionTokenHash
-    if (!tokenOk) return sendError(res, 403, 'SESSION_FORBIDDEN', '会话不属于当前访客', reqId)
+    if (!tokenOk || (existing.expiresAt && existing.expiresAt < Date.now())) return sendError(res, 403, 'SESSION_FORBIDDEN', '会话不属于当前访客', reqId)
   }
   if (existing && !existing.ownerHash && existing.ipHash && existing.ipHash !== ip) {
     return sendError(res, 403, 'SESSION_FORBIDDEN', '会话不属于当前访客', reqId)
   }
-  const sessionId = existing?.id || requestedSessionId || `s_${randomBytes(12).toString('base64url')}`
+  const sessionId = existing?.id || `s_${randomBytes(12).toString('base64url')}`
   const sessionToken = existing ? null : randomBytes(18).toString('base64url')
-  const sessionMeta = sessionToken ? { sessionToken } : {}
-  const prompt = activePrompt(aiData.prompts, '全站对话')
+  const messageId = 'msg_' + randomBytes(12).toString('hex')
+  const sessionMeta = { messageId, ...(sessionToken ? { sessionToken } : {}) }
+  const scene = context?.articleId ? '文章解读' : '全站对话'
+  const prompt = activePrompt(aiData.prompts, scene)
   const index = await getIndex()
   const modelName = await pickModel(aiData)
   const fallbackModel = (aiData.models ?? []).find((m) => m.id === aiData.settings?.fallbackModelId && m.enabled)
@@ -172,13 +177,11 @@ route('POST', '/api/ai/chat', async ({ req, res, reqId }) => {
 
   const injection = detectInjection([message, context?.articleTitle, context?.sectionTitle].filter(Boolean).join('\n'))
   if (injection.flagged) {
+    await saveSession(sessionId, message, INJECTION_REFUSAL, 'retrieval', [], ip, sessionToken, messageId)
     logEvent('warn', 'ai.injection.blocked', { reqId, ip, hits: injection.count })
-    if (stream) return sendSse(res, [{ delta: INJECTION_REFUSAL }, { done: true, source: 'retrieval', references: [], degraded: false, sessionId, flagged: true }])
-    return sendJson(res, 200, { answer: INJECTION_REFUSAL, source: 'retrieval', references: [], degraded: false, sessionId, flagged: true })
+    if (stream) return sendSse(res, [{ delta: INJECTION_REFUSAL }, { done: true, source: 'retrieval', references: [], degraded: false, sessionId, ...sessionMeta, flagged: true }])
+    return sendJson(res, 200, { answer: INJECTION_REFUSAL, source: 'retrieval', references: [], degraded: false, sessionId, ...sessionMeta, flagged: true })
   }
-
-  const quota = await reserveQuota(ip)
-  if (!quota.ok) return sendError(res, 429, 'QUOTA_EXCEEDED', quota.reason === 'global' ? `站点今日 AI 额度已用完（${quota.globalLimit} 次）` : `今日额度已用完（${quota.limit} 次），明天再来`, reqId)
 
   const key = cacheKey(message, context, prompt.version, {
     model: modelName,
@@ -186,12 +189,13 @@ route('POST', '/api/ai/chat', async ({ req, res, reqId }) => {
     guardrailsHash: sha256(guardrails).slice(0, 16),
     indexVersion: index.builtAt ?? '',
     factsHash: sha256((facts ?? []).join('|')).slice(0, 16),
-    historyHash: sha256(history.map((h) => `${h.role}:${String(h.content).slice(0, 120)}`).join('|')).slice(0, 16),
+    historyHash: sha256(JSON.stringify(history)),
   })
   const cached = aiData.cache?.[key]
   if (cached && Date.now() - cached.at < 6 * 3600 * 1000) {
-    if (stream) return sendSse(res, [{ delta: cached.answer }, { done: true, source: cached.source, references: cached.references, degraded: cached.degraded === true, reason: cached.reason, sessionId, cached: true }])
-    return sendJson(res, 200, { answer: cached.answer, source: cached.source, references: cached.references, degraded: cached.degraded === true, reason: cached.reason, sessionId, cached: true })
+    await saveSession(sessionId, message, cached.answer, cached.source, cached.references, ip, sessionToken, messageId)
+    if (stream) return sendSse(res, [{ delta: cached.answer }, { done: true, source: cached.source, references: cached.references, degraded: cached.degraded === true, reason: cached.reason, sessionId, ...sessionMeta, cached: true }])
+    return sendJson(res, 200, { answer: cached.answer, source: cached.source, references: cached.references, degraded: cached.degraded === true, reason: cached.reason, sessionId, ...sessionMeta, cached: true })
   }
 
   // 追问感知：短问题或含指代词时，把上一轮用户问题拼进检索 query。
@@ -203,119 +207,61 @@ route('POST', '/api/ai/chat', async ({ req, res, reqId }) => {
   const promptText = messages.map((m) => m.content).join(' ')
   const degradedSources = []
   if (!budget.ok) degradedSources.push('MONTHLY_BUDGET_EXCEEDED')
-  const canModel = modelAvailable() && budget.ok
+  let canModel = modelAvailable() && budget.ok
+  if (canModel) {
+    try { req.aiReservation = await reservePaid(ip, 'chat', (estimateTokens(promptText) + env.ai.maxOutputTokens) * (fallbackModelName ? 2 : 1)) }
+    catch (err) { if (err.code !== 'MONTHLY_BUDGET_EXCEEDED') throw err; canModel = false; budget.ok = false }
+  }
 
   const started = Date.now()
+  res.once('close', () => {
+    if (req.aiReservation) void settlePaid(req.aiReservation, { model: modelName, ok: false, estimated: true }).catch((err) => logEvent('error', 'ai.settlement.failed', { error: err.message }))
+  })
   const ac = new AbortController()
-  req.on('close', () => {
+  const deadline = setTimeout(() => ac.abort(), 28000)
+  res.on('close', () => {
+    clearTimeout(deadline)
     if (!res.writableEnded) ac.abort()
   })
 
-  /* ------------------------------ SSE 模式 ------------------------------ */
   if (stream) {
-    res.writeHead(200, {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache, no-transform',
-      Connection: 'keep-alive',
-      'X-Accel-Buffering': 'no',
-    })
-    const write = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`)
-
-    try {
-      let answer = ''
-      let source = 'retrieval'
-      let upstreamUsage = null
-      let usedModel = modelName
-      if (canModel) {
-        source = 'model'
-        try {
-          // 安全缓冲：模型原始增量不直接下发，先完整过滤 PII / 敏感串再发送。
-          // 这会牺牲首字延迟，但保证浏览器看到的文本与审计、缓存文本一致。
-          const run = await streamWithFallback(messages, { primary: modelName, fallback: fallbackModelName, signal: ac.signal })
-          usedModel = run.model
-          answer = run.result.text
-          upstreamUsage = run.result.usage
-        } catch (err) {
-          logEvent('warn', 'ai.model.failed', { reqId, error: err.message })
-          source = 'retrieval'
-          const fallback = extractiveAnswer(hits)
-          answer = filterOutput(fallback.text)
-          write({ delta: answer })
-          write({ done: true, source, references: fallback.references, degraded: true, sessionId, ...sessionMeta, reason: 'MODEL_UNAVAILABLE' })
-
-          await recordChatUsage(req, { model: 'fallback', promptText, answer, latency: Date.now() - started, source: 'retrieval', ok: false })
-          await rememberAnswer(key, { answer, source, references: fallback.references, degraded: true })
-          await saveSession(sessionId, message, answer, source, fallback.references, ip, sessionToken)
-          return res.end()
-        }
-      } else {
-        const fallback = extractiveAnswer(hits)
-        answer = filterOutput(fallback.text)
-        write({ delta: answer })
-        write({ done: true, source, references: fallback.references, degraded: !budget.ok, sessionId, ...sessionMeta, budgetExceeded: !budget.ok })
-
-        await recordChatUsage(req, { model: 'retrieval', promptText, answer, latency: Date.now() - started, source, ok: true })
-        await rememberAnswer(key, { answer, source, references: fallback.references, degraded: !budget.ok })
-        await saveSession(sessionId, message, answer, source, fallback.references, ip, sessionToken)
-        return res.end()
-      }
-
-      /* 有模型：完整答案过滤后再发送，随后做引用校验 */
-      answer = filterOutput(answer)
-      const claimed = extractPaths(answer).map((path) => ({ path }))
-      const verified = verifyReferences(index, claimed, 0.5)
-      const references = verified.passed && verified.references.length ? verified.references : hits.slice(0, 3).map((h) => ({ docId: h.docId, section: h.subTitle, path: h.path, snippet: trim(h.text, 80) }))
-      const degraded = !verified.passed
-      if (!res.writableEnded) write({ delta: answer })
-      write({ done: true, source, references, degraded, sessionId, ...sessionMeta })
-
-      await recordChatUsage(req, { model: usedModel, promptText, answer, latency: Date.now() - started, source, ok: true, upstream: upstreamUsage })
-      await rememberAnswer(key, { answer, source, references, degraded })
-      await saveSession(sessionId, message, answer, source, references, ip, sessionToken)
-      return res.end()
-    } catch (err) {
-      logEvent('error', 'ai.stream.failed', { reqId, error: err.message })
-      write({ error: '模型暂时不可用', code: 'MODEL_UNAVAILABLE' })
-      return res.end()
-    }
+    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' })
+    res.write('data: ' + JSON.stringify({ phase: canModel ? 'generating' : 'retrieving', buffered: true }) + '\n\n')
   }
-
-  /* ------------------------------ JSON 模式 ------------------------------ */
   try {
-    let answer = ''
-    let source = 'retrieval'
-    let degraded = false
-    let upstreamUsage = null
-    let usedModel = modelName
+    let source = 'retrieval', answer = '', usedModel = modelName, upstreamUsage = null, modelAnswer = ''
+    let references = [], degraded = !budget.ok, reason = !budget.ok ? 'MONTHLY_BUDGET_EXCEEDED' : null
     if (canModel) {
-      source = 'model'
-      const run = await streamWithFallback(messages, { primary: modelName, fallback: fallbackModelName, signal: ac.signal })
-      usedModel = run.model
-      answer = filterOutput(run.result.text)
-      upstreamUsage = run.result.usage
-    } else {
-      const fallback = extractiveAnswer(hits)
-      answer = filterOutput(fallback.text)
-      const refs = fallback.references
-
-      await recordChatUsage(req, { model: 'retrieval', promptText, answer, latency: Date.now() - started, source, ok: true })
-      await rememberAnswer(key, { answer, source, references: refs, degraded: !budget.ok })
-      await saveSession(sessionId, message, answer, source, refs, ip, sessionToken)
-      return sendJson(res, 200, { answer, source, references: refs, degraded: !budget.ok, sessionId, ...sessionMeta, budgetExceeded: !budget.ok })
+      try {
+        const run = await streamWithFallback(messages, { primary: modelName, fallback: fallbackModelName, signal: ac.signal })
+        req.usedFallback = run.model !== modelName
+        usedModel = run.model; upstreamUsage = run.result.usage; modelAnswer = run.result.text
+        answer = filterOutput(modelAnswer)
+        const verified = verifyReferences({ ...index, chunks: hits }, extractPaths(answer).map((path) => ({ path })), 1)
+        if (verified.passed && evidenceSupports(answer, hits)) { source = 'model'; references = verified.references }
+        else { degraded = true; reason = 'EVIDENCE_NOT_SUPPORTED' }
+      } catch (error) {
+        if (ac.signal.aborted || res.destroyed) throw error
+        degraded = true; reason = 'MODEL_UNAVAILABLE'
+        logEvent('warn', 'ai.model.failed', { reqId, error: error.message })
+      }
     }
-    const claimed = extractPaths(answer).map((path) => ({ path }))
-    const verified = verifyReferences(index, claimed, 0.5)
-    const references = verified.passed && verified.references.length ? verified.references : hits.slice(0, 3).map((h) => ({ docId: h.docId, section: h.subTitle, path: h.path, snippet: trim(h.text, 80) }))
-    degraded = !verified.passed
-
-    await recordChatUsage(req, { model: usedModel, promptText, answer, latency: Date.now() - started, source, ok: true, upstream: upstreamUsage })
-    await rememberAnswer(key, { answer, source, references, degraded })
-    await saveSession(sessionId, message, answer, source, references, ip, sessionToken)
-    sendJson(res, 200, { answer, source, references, degraded, sessionId, ...sessionMeta })
-  } catch (err) {
-    logEvent('error', 'ai.json.failed', { reqId, error: err.message })
-    sendError(res, 503, 'MODEL_UNAVAILABLE', '模型不可用，前端可落回预置问答', reqId)
-  }
+    if (source !== 'model') { const excerpt = extractiveAnswer(hits); answer = filterOutput(excerpt.text); references = excerpt.references }
+    if (ac.signal.aborted || res.destroyed) throw Object.assign(new Error('请求已取消'), { code: 'ABORTED' })
+    await recordChatUsage(req, { model: canModel ? usedModel : 'retrieval', promptText, answer: modelAnswer || answer, latency: Date.now() - started, source, ok: reason !== 'MODEL_UNAVAILABLE', upstream: upstreamUsage })
+    await saveSession(sessionId, message, answer, source, references, ip, sessionToken, messageId)
+    // A transient provider failure must not freeze the degraded answer for six hours.
+    if (reason !== 'MODEL_UNAVAILABLE' && reason !== 'MONTHLY_BUDGET_EXCEEDED') await rememberAnswer(key, { answer, source, references, degraded, reason })
+    const result = { source, references, degraded, reason, sessionId, ...sessionMeta, budgetExceeded: !budget.ok, promptVersion: prompt.version, corpusVersion: index.version }
+    if (stream) { res.write('data: ' + JSON.stringify({ delta: answer }) + '\n\n'); res.end('data: ' + JSON.stringify({ done: true, ...result }) + '\n\n') }
+    else sendJson(res, 200, { answer, ...result })
+  } catch (error) {
+    logEvent('error', 'ai.chat.failed', { reqId, error: error.message })
+    if (!res.destroyed) {
+      if (stream) res.end('data: ' + JSON.stringify({ error: '回答未完成，请重试', code: error.code || 'MODEL_UNAVAILABLE' }) + '\n\n')
+      else sendError(res, 503, 'MODEL_UNAVAILABLE', '回答未完成，请重试', reqId)
+    }
+  } finally { clearTimeout(deadline) }
 })
 
 function sendSse(res, events) {
@@ -325,7 +271,7 @@ function sendSse(res, events) {
   res.end()
 }
 
-async function saveSession(sessionId, userText, answer, source, references, ip, sessionToken) {
+async function saveSession(sessionId, userText, answer, source, references, ip, sessionToken, messageId) {
   const { ai } = await getStores()
   await ai.update((data) => {
     let s = data.sessions.find((x) => x.id === sessionId)
@@ -337,13 +283,14 @@ async function saveSession(sessionId, userText, answer, source, references, ip, 
         ipHash: ip ?? null,
         ownerHash: ip ?? null,
         sessionTokenHash: sessionToken ? sha256(sessionToken) : null,
+        expiresAt: Date.now() + 7 * 86400000,
       }
       data.sessions.unshift(s)
     }
     if (!s.ownerHash) s.ownerHash = ip ?? null
     if (!s.sessionTokenHash && sessionToken) s.sessionTokenHash = sha256(sessionToken)
-    s.messages.push({ role: 'user', text: userText, ts: new Date().toISOString() })
-    s.messages.push({ role: 'assistant', text: answer, source, references, ts: new Date().toISOString() })
+    s.messages.push({ id: `msg_${randomBytes(12).toString('hex')}`, role: 'user', text: userText, ts: new Date().toISOString() })
+    s.messages.push({ id: messageId, role: 'assistant', text: answer, source, references, ts: new Date().toISOString() })
     // AI-07：会话只保留最近 40 条，避免 ai.json 无上限增长
     s.messages = s.messages.slice(-40)
     s.updatedAt = new Date().toISOString()
@@ -360,7 +307,12 @@ route('POST', '/api/ai/feedback', async ({ req, res, reqId }) => {
   const reason = body.reason ? text(body.reason, { field: 'reason', max: 200 }) : null
   const { ai } = await getStores()
   await ai.update((data) => {
-    data.feedback.unshift({ id: `f_${Date.now()}`, sessionId, rating, reason, ts: new Date().toISOString() })
+    const chat = data.sessions.find((s) => s.id === sessionId)
+    const token = String(req.headers['x-session-token'] ?? '')
+    if (!chat || (chat.expiresAt && chat.expiresAt < Date.now()) || !token || sha256(token) !== chat.sessionTokenHash) throw Object.assign(new Error('会话凭证无效'), { status: 403, code: 'SESSION_FORBIDDEN' })
+    const message = body.messageId ? chat.messages.find((m) => m.id === body.messageId && m.role === 'assistant') : [...chat.messages].reverse().find((m) => m.role === 'assistant')
+    if (!message) throw Object.assign(new Error('回复不存在'), { status: 422, code: 'MESSAGE_NOT_FOUND' })
+    data.feedback.unshift({ id: `f_${randomBytes(12).toString('hex')}`, sessionId, messageId: message.id, answer: message.text, references: message.references, source: message.source, rating, reason, ts: new Date().toISOString() })
     data.feedback = data.feedback.slice(0, 1000)
   })
   sendJson(res, 201, { ok: true })
@@ -378,18 +330,29 @@ route('GET', '/api/ai/sessions/:id', async ({ req, res, reqId, params, session: 
   const { ai } = await getStores()
   const data = await ai.read()
   const chat = data.sessions.find((s) => s.id === params.id)
-  // 访客只能读同一出口 IP 发起的会话；后台角色可读全部，避免 NAT 共享 IP 时串读
+  // 访客必须持有令牌；后台读取单独审计。
   const privileged = Boolean(login && ['admin', 'editor'].includes(login.role))
   const providedToken = String(req.headers['x-session-token'] ?? '').trim()
   const tokenOk = Boolean(providedToken && chat?.sessionTokenHash && sha256(providedToken) === chat.sessionTokenHash)
-  const sameOwner = Boolean(chat && (chat.ownerHash ? chat.ownerHash === ipHash(req) : chat.ipHash === ipHash(req)))
-  if (!chat || (!privileged && !tokenOk && !sameOwner)) return sendError(res, 404, 'NOT_FOUND', '会话不存在', reqId)
+  if (!chat || (!privileged && (!tokenOk || (chat.expiresAt && chat.expiresAt < Date.now())))) return sendError(res, 404, 'NOT_FOUND', '会话不存在', reqId)
+  if (privileged) await audit(login.user, 'ai.session.read', chat.id, null, { messageCount: chat.messages.length })
   sendJson(res, 200, {
     id: chat.id,
     createdAt: chat.createdAt,
     updatedAt: chat.updatedAt,
     messages: chat.messages,
   })
+})
+
+route('DELETE', '/api/ai/sessions/:id', async ({ req, res, params }) => {
+  const { ai } = await getStores()
+  const token = String(req.headers['x-session-token'] ?? '')
+  await ai.update((data) => {
+    const chat = data.sessions.find((s) => s.id === params.id)
+    if (!chat || !token || sha256(token) !== chat.sessionTokenHash) throw Object.assign(new Error('会话凭证无效'), { status: 403, code: 'SESSION_FORBIDDEN' })
+    data.sessions = data.sessions.filter((s) => s.id !== params.id)
+  })
+  sendJson(res, 200, { ok: true })
 })
 
 /* --------------------------------- 用量/配置 -------------------------------- */
@@ -403,7 +366,7 @@ route('GET', '/api/ai/models', async ({ req, res }) => {
   requireRole(await getSession(req))
   const ai = await ensureAiSeed()
   const data = await ai.read()
-  sendJson(res, 200, { models: data.models, env: { baseUrl: env.ai.baseUrl || null, model: env.ai.model, hasKey: hasModelKey() } })
+  sendJson(res, 200, { models: data.models, capabilities: { text: true, vision: false, gateway: 'shared-environment', note: 'provider 为展示标签；所有模型 ID 均通过同一个服务端网关调用' }, env: { baseUrl: env.ai.baseUrl || null, model: env.ai.model, hasKey: hasModelKey() } })
 })
 
 route('POST', '/api/ai/models', async ({ req, res }) => {

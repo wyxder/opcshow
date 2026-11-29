@@ -58,9 +58,7 @@ export default function BlogEditorDrawer({ articleId, open, onClose, onSaved }: 
         if (!editor.loading && !initial) setInitial(JSON.stringify(editor.form))
     }, [editor.loading, editor.form, initial])
 
-    useEffect(() => {
-        if (editor.message.startsWith('已保存')) setInitial(JSON.stringify(editor.form))
-    }, [editor.message, editor.form])
+    useEffect(() => { setInitial(editor.savedForm) }, [editor.savedForm])
 
     const dirty = !!initial && JSON.stringify(editor.form) !== initial
 
@@ -78,9 +76,11 @@ export default function BlogEditorDrawer({ articleId, open, onClose, onSaved }: 
         onClose()
     }
 
-    const saveAndClose = () => {
-        editor.save()
-        setLeaveConfirm(false)
+    const saveAndClose = async () => {
+        if (await editor.save()) {
+            setLeaveConfirm(false)
+            onClose()
+        }
     }
 
     if (!open || typeof document === 'undefined') return null

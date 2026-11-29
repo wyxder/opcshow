@@ -1,5 +1,6 @@
 import { Download, FolderOpen, LayoutGrid, List, Lock, Search, Star } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { useContentState } from '@/services/content-state'
 import { Link } from 'react-router-dom'
 import FileIcon from '@/components/ui/FileIcon'
 import { PageHead } from '@/components/ui/primitives'
@@ -81,7 +82,8 @@ export default function Files() {
     }
   }, [])
 
-  const allFiles = useMemo(() => [...serverFiles, ...resourceFiles], [serverFiles])
+  const contentState = useContentState()
+  const allFiles = useMemo(() => [...serverFiles, ...resourceFiles], [serverFiles, contentState.version])
   const downloadable = allFiles.filter((f) => f.url).length
   const online = downloadable
 

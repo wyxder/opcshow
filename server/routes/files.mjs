@@ -219,7 +219,7 @@ route('PATCH', '/api/files/:id', async ({ req, res, reqId, params }) => {
     if (body.visibility !== undefined) f.visibility = oneOf(body.visibility, ['public', 'private'], 'visibility')
     if (body.status !== undefined) {
       f.status = oneOf(body.status, FILE_STATUS, 'status')
-      if (f.status === 'trashed') f.deletedAt = new Date().toISOString()
+      if (f.status === 'trashed') { f.deletedAt = new Date().toISOString(); data.shares = data.shares.filter((s) => s.fileId !== f.id) }
       else delete f.deletedAt
     }
     return f
@@ -251,7 +251,7 @@ route('DELETE', '/api/files/:id', async ({ req, res, reqId, params, url }) => {
     const data = await files.read()
     const target = data.files.find((f) => f.id === params.id)
     if (!target) return sendError(res, 404, 'NOT_FOUND', '文件不存在', reqId)
-    await rm(join(UPLOAD_DIR, target.storageKey), { force: true })
+    if (target.storageKey) await rm(join(UPLOAD_DIR, target.storageKey), { force: true })
     await files.update((d) => {
       d.files = d.files.filter((f) => f.id !== params.id)
       d.shares = d.shares.filter((s) => s.fileId !== params.id)
@@ -263,6 +263,7 @@ route('DELETE', '/api/files/:id', async ({ req, res, reqId, params, url }) => {
     const f = data.files.find((x) => x.id === params.id)
     if (!f) throw Object.assign(new Error('文件不存在'), { status: 404, code: 'NOT_FOUND' })
     f.status = 'trashed'
+    data.shares = data.shares.filter((s) => s.fileId !== f.id)
     f.deletedAt = new Date().toISOString()
     return f
   })
@@ -293,7 +294,7 @@ route('POST', '/api/files/share', async ({ req, res, reqId }) => {
   const { files } = await getStores()
   const result = await files.update((data) => {
     const file = data.files.find((f) => f.id === fileId)
-    if (!file) throw Object.assign(new Error('文件不存在'), { status: 404, code: 'NOT_FOUND' })
+    if (!file || ['trashed', 'deleted'].includes(file.status)) throw Object.assign(new Error('文件不存在'), { status: 404, code: 'NOT_FOUND' })
     const token = randomBytes(9).toString('base64url')
     const share = {
       id: `share_${Date.now()}`,
@@ -337,6 +338,35 @@ route('DELETE', '/api/files/share/:token', async ({ req, res, params }) => {
   sendJson(res, 200, { ok: true })
 })
 
+function countDownload(req, res, files, fileId, token) {
+  if (req.method === 'HEAD') return
+  res.once('finish', () => {
+    if (res.statusCode !== 200) return // Range probes and partial segments are not whole downloads.
+    void files.update((data) => {
+      const file = data.files.find((f) => f.id === fileId)
+      if (file) file.downloads = (file.downloads ?? 0) + 1
+      const share = data.shares.find((s) => s.token === token)
+      if (share) share.visits = (share.visits ?? 0) + 1
+    }).catch(() => {})
+  })
+}
+
+const grants = new Map()
+route('POST', '/api/files/share/:token/grant', async ({ req, res, reqId, params }) => {
+  if (!rateLimit(`share-pw:${clientIp(req)}`, 5, 10 * 60 * 1000).ok) return sendError(res, 429, 'RATE_LIMITED', '尝试次数过多', reqId)
+  const body = await readJson(req, 4096)
+  const data = await (await getStores()).files.read()
+  const share = data.shares.find((s) => s.token === params.token)
+  const file = data.files.find((f) => f.id === share?.fileId)
+  if (!share || !file || file.status !== 'published' || (share.expiresAt && Date.parse(share.expiresAt) < Date.now())) return sendError(res, 404, 'NOT_FOUND', '链接已失效', reqId)
+  if (share.passwordHash && !checkPassword(body.password, share.passwordHash)) return sendError(res, 401, 'PASSWORD_REQUIRED', '访问密码不正确', reqId)
+  for (const [key, value] of grants) if (value.expires < Date.now()) grants.delete(key)
+  const grant = randomBytes(32).toString('base64url')
+  grants.set(grant, { token: share.token, expires: Date.now() + 300000 })
+  res.setHeader('Set-Cookie', `file_grant=${grant}; HttpOnly; SameSite=Strict; Path=/api/files/download/; Max-Age=300${env.cookieSecure ? '; Secure' : ''}`)
+  sendJson(res, 200, { url: `/api/files/download/${share.token}`, expiresIn: 300 })
+})
+
 function streamFile(req, res, key, name) {
   const full = join(UPLOAD_DIR, key)
   if (!existsSync(full)) return sendError(res, 404, 'FILE_MISSING', '文件不存在或已清理', 'req_file')
@@ -368,18 +398,30 @@ function streamFile(req, res, key, name) {
       'Content-Type': mime,
       'Accept-Ranges': 'bytes',
       'Content-Disposition': `attachment; filename="${encodeURIComponent(name ?? key)}"`,
-      'Cache-Control': 'private, max-age=600',
+      'Cache-Control': 'no-store',
     }
     if (range) {
-      const m = /bytes=(\d*)-(\d*)/.exec(range)
-      const start = m?.[1] ? Number(m[1]) : 0
-      const end = m?.[2] ? Number(m[2]) : s.size - 1
+      const m = /^bytes=(\d*)-(\d*)$/.exec(range)
+      const start = m?.[1] ? Number(m[1]) : Math.max(0, s.size - Number(m?.[2]))
+      const end = m?.[1] && m[2] ? Math.min(Number(m[2]), s.size - 1) : s.size - 1
+      if (!m || (!m[1] && !m[2]) || !Number.isSafeInteger(start) || start > end || start >= s.size) {
+        res.writeHead(416, { ...headersBase, 'Content-Range': `bytes */${s.size}` })
+        return res.end()
+      }
       res.writeHead(206, { ...headersBase, 'Content-Range': `bytes ${start}-${end}/${s.size}`, 'Content-Length': end - start + 1 })
-      createReadStream(full, { start, end }).pipe(res)
+      if (req.method === 'HEAD') return res.end()
+      const stream = createReadStream(full, { start, end })
+      stream.on('error', () => res.destroy())
+      res.on('close', () => stream.destroy())
+      stream.pipe(res)
       return
     }
     res.writeHead(200, { ...headersBase, 'Content-Length': s.size })
-    createReadStream(full).pipe(res)
+    if (req.method === 'HEAD') return res.end()
+    const stream = createReadStream(full)
+    stream.on('error', () => res.destroy())
+    res.on('close', () => stream.destroy())
+    stream.pipe(res)
   }).catch(() => {
     // stat 在 existsSync 之后失败（文件被并发删除）时必须结束响应，否则连接永久挂起
     if (!res.headersSent) sendError(res, 500, 'FILE_STAT_FAILED', '读取文件信息失败', 'req_file')
@@ -398,10 +440,7 @@ route('GET', '/api/files/download-by-id/:id', async ({ req, res, reqId, params }
     const session = await getSession(req)
     if (!session) return sendError(res, 404, 'NOT_FOUND', '文件不存在', reqId)
   }
-  await files.update((d) => {
-    const f = d.files.find((x) => x.id === params.id)
-    if (f) f.downloads = (f.downloads ?? 0) + 1
-  })
+  countDownload(req, res, files, file.id)
   streamFile(req, res, file.storageKey, file.name)
 })
 
@@ -412,19 +451,20 @@ route('GET', '/api/files/download/:token', async ({ req, res, reqId, params, url
   const share = data.shares.find((s) => s.token === params.token)
   // 过期或不存在的链接返回同一个 404，不暴露文件是否存在
   if (!share || (share.expiresAt && new Date(share.expiresAt).getTime() < Date.now())) return sendError(res, 404, 'NOT_FOUND', '链接不存在或已失效', reqId)
-  if (share.passwordHash && !checkPassword(url.searchParams.get('password'), share.passwordHash)) {
+  const grantId = /(?:^|;\s*)file_grant=([^;]+)/.exec(req.headers.cookie ?? '')?.[1]
+  const grant = grants.get(grantId)
+  if (share.passwordHash && !(grant?.token === share.token && grant.expires > Date.now())) {
     // BE-05：密码错误单独限流，避免 30/分 的下载限流被用来爆破
     if (!rateLimit(`share-pw:${clientIp(req)}`, 5, 10 * 60 * 1000).ok) return sendError(res, 429, 'RATE_LIMITED', '密码错误次数过多，请稍后再试', reqId)
-    return sendError(res, 401, 'PASSWORD_REQUIRED', '需要访问密码', reqId)
+    if (req.headers.accept?.includes('text/html')) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'" })
+      return res.end('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>文件访问验证</title><h1>输入分享密码</h1><form id="grant"><label>密码 <input name="password" type="password" required maxlength="32"></label><button>验证并下载</button></form><p role="status" id="status"></p><script src="/file-share.js" defer></script></html>')
+    }
+    return sendError(res, 401, 'PASSWORD_REQUIRED', '请通过 POST /api/files/share/:token/grant 验证密码', reqId)
   }
   const file = data.files.find((f) => f.id === share.fileId)
-  if (!file || file.status === 'deleted') return sendError(res, 404, 'NOT_FOUND', '链接不存在或已失效', reqId)
+  if (!file || ['deleted', 'trashed'].includes(file.status)) return sendError(res, 404, 'NOT_FOUND', '链接不存在或已失效', reqId)
   if (!file.storageKey) return sendError(res, 404, 'FILE_MISSING', '文件尚未上传实际内容，暂不可下载', reqId)
-  await files.update((d) => {
-    const s = d.shares.find((x) => x.token === params.token)
-    if (s) s.visits = (s.visits ?? 0) + 1
-    const f = d.files.find((x) => x.id === share.fileId)
-    if (f) f.downloads = (f.downloads ?? 0) + 1
-  })
+  countDownload(req, res, files, file.id, share.token)
   streamFile(req, res, file.storageKey, file.name)
 })

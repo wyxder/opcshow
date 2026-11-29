@@ -1,0 +1,15 @@
+[
+  {"path":"/","label":"首页","indexable":true,"priority":"1.0","freq":"weekly"},
+  {"path":"/learn","label":"知识库","indexable":true,"priority":"0.9","freq":"weekly"},
+  {"path":"/work/toolbox","label":"百宝箱","indexable":true,"priority":"0.8","freq":"weekly"},
+  {"path":"/work/files","label":"资源中心","indexable":true,"priority":"0.7","freq":"monthly"},
+  {"path":"/life/love","label":"恋爱记录","indexable":true,"priority":"0.6","freq":"monthly"},
+  {"path":"/life/moments","label":"朋友圈","indexable":true,"priority":"0.7","freq":"weekly"},
+  {"path":"/life/travel","label":"旅拍相册","indexable":true,"priority":"0.6","freq":"monthly"},
+  {"path":"/life/music","label":"音乐盒","indexable":true,"priority":"0.5","freq":"monthly"},
+  {"path":"/me/media","label":"自媒体矩阵","indexable":true,"priority":"0.6","freq":"monthly"},
+  {"path":"/me/guestbook","label":"留言墙","indexable":true,"priority":"0.5","freq":"weekly"},
+  {"path":"/me/friends","label":"友链","indexable":true,"priority":"0.4","freq":"monthly"},
+  {"path":"/ai","label":"AI 分身","indexable":false},
+  {"path":"/admin","label":"管理后台","indexable":false}
+]

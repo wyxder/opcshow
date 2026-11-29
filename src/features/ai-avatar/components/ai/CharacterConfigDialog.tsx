@@ -1,3 +1,4 @@
+import { useDialog } from '../../hooks/useDialog'
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Settings, Sliders, Volume2, Mic, Bot, X, Brain, Zap } from 'lucide-react'
@@ -16,6 +17,7 @@ interface CharacterConfigDialogProps {
 type TabType = 'basic' | 'asr' | 'tts' | 'agent' | 'memory' | 'skills'
 
 export function CharacterConfigDialog({ isOpen, onClose, sessions = [] }: CharacterConfigDialogProps) {
+  const dialog = useDialog(isOpen, onClose)
   const [activeTab, setActiveTab] = useState<TabType>('basic')
 
   // Zustand stores
@@ -26,7 +28,7 @@ export function CharacterConfigDialog({ isOpen, onClose, sessions = [] }: Charac
 
   const tabs = [
     { id: 'basic', name: '基础设置', icon: Sliders },
-    { id: 'memory', name: 'Agent 记忆库', icon: Brain },
+    { id: 'memory', name: '对话统计', icon: Brain },
     { id: 'asr', name: '语音识别 (ASR)', icon: Mic },
     { id: 'tts', name: '语音合成 (TTS)', icon: Volume2 },
     { id: 'agent', name: 'AI 智能体', icon: Bot },
@@ -47,7 +49,7 @@ export function CharacterConfigDialog({ isOpen, onClose, sessions = [] }: Charac
           />
 
           {/* Modal Content */}
-          <motion.div
+          <motion.div {...dialog} aria-label="数字人设置与操作"
             initial={{ scale: 0.95, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 20 }}

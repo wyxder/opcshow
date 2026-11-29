@@ -1,3 +1,6 @@
+import { useSeo } from '@/lib/seo'
+import { apiJson } from '@/services/http'
+import { loadLocal, saveLocal } from '../lib/local-data'
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -10,6 +13,7 @@ import type { ChatSession } from '../components/ai/HistoryDialog'
 import { useTheme } from '../hooks/useTheme'
 import { ragEngine } from '../lib/ragEngine'
 import { aiService, type ChatMessage } from '../services/aiService'
+import { sttService } from '../services/sttService'
 import { ttsService } from '../services/ttsService'
 import { avatarCloneService } from '../services/avatarCloneService'
 import { Upload, History, MoreHorizontal, Sparkles, Bot, Brain, Zap, Share2 } from 'lucide-react'
@@ -93,7 +97,9 @@ function getVoiceForAvatar(avatar: any): { id: string; name: string } {
 }
 
 export default function AICharacter() {
+  useSeo({ title: 'AI 分身', path: '/ai', robots: 'noindex, nofollow' })
   const { themeConfig } = useTheme()
+  useEffect(() => () => { sttService.cancel(); ttsService.stop() }, [])
   const [isMobile, setIsMobile] = useState(false)
 
   // 步骤导航状态
@@ -124,6 +130,8 @@ export default function AICharacter() {
   const [isLoading, setIsLoading] = useState(false)
   const [isAvatarLoading, setIsAvatarLoading] = useState(false)
   const [customAvatar, setCustomAvatar] = useState<any>(DEFAULT_AI_AVATAR)
+  const imageAbortRef = useRef<AbortController | null>(null)
+  useEffect(() => () => imageAbortRef.current?.abort(), [])
   const chatAbortRef = useRef<AbortController | null>(null)
   // 历史对话状态
   const [sessions, setSessions] = useState<ChatSession[]>([])
@@ -135,6 +143,7 @@ export default function AICharacter() {
   const [isConfigOpen, setIsConfigOpen] = useState(false)
   const [shareToast, setShareToast] = useState<string | null>(null)
 
+  const [localReady, setLocalReady] = useState(false)
   // 加载历史记录及已克隆的模型
   useEffect(() => {
     const checkMobile = () => {
@@ -143,23 +152,11 @@ export default function AICharacter() {
     checkMobile()
     window.addEventListener('resize', checkMobile)
 
-    const savedSessions = localStorage.getItem('ai_chat_sessions')
-    if (savedSessions) {
-      try { setSessions(JSON.parse(savedSessions)) } catch (e) { console.error(e) }
-    }
-
-    const savedVoice = localStorage.getItem('ai_cloned_voice')
-    if (savedVoice) {
-      try { setVoiceModel(JSON.parse(savedVoice)) } catch (e) { console.error(e) }
-    }
-
-    const savedAvatar = localStorage.getItem('ai_cloned_avatar')
-    if (savedAvatar) {
-      try {
-        const avatar = JSON.parse(savedAvatar)
-        setAvatarModel(avatar)
-      } catch (e) { console.error(e) }
-    }
+    void Promise.all([
+      loadLocal<ChatSession[]>('ai_chat_sessions').then((value) => { if (Array.isArray(value)) setSessions(value) }),
+      loadLocal<VoiceModel>('ai_cloned_voice').then(setVoiceModel),
+      loadLocal<AvatarModel>('ai_cloned_avatar').then(setAvatarModel),
+    ]).then(() => setLocalReady(true)).catch(() => setShareToast('本机数据读取失败，暂未覆盖原数据。'))
 
     // 清掉旧版本可能写入本地分享表的原始音频 / 人脸字段。
     try {
@@ -183,8 +180,15 @@ export default function AICharacter() {
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
+  useEffect(() => {
+    const restore = () => { void Promise.all([loadLocal<ChatSession[]>('ai_chat_sessions').then((v) => setSessions(v ?? [])), loadLocal<VoiceModel>('ai_cloned_voice').then(setVoiceModel), loadLocal<AvatarModel>('ai_cloned_avatar').then((v) => { setAvatarModel(v); setCustomAvatar(v ?? DEFAULT_AI_AVATAR) })]) }
+    window.addEventListener('wyx:local-restored', restore)
+    return () => window.removeEventListener('wyx:local-restored', restore)
+  }, [])
+
   // 解析分享链接并恢复数字人配置
   useEffect(() => {
+    if (!localReady) return
     const params = new URLSearchParams(window.location.search)
     const shareId = params.get('shareId')
     if (shareId) {
@@ -202,6 +206,14 @@ export default function AICharacter() {
         } catch (e) {
           console.error('Failed to parse shareId base64 from URL:', e)
         }
+      } else if (/^[A-Za-z0-9_-]{22}$/.test(shareId)) {
+        void apiJson<{ config: any }>('/api/ai/shares/' + shareId).then(({ config }) => {
+          const safe = sanitizeShareConfig(config)
+          if (safe.customAvatar) setCustomAvatar(safe.customAvatar)
+          if (safe.characterStyle) setCharacterStyle(safe.characterStyle)
+          if (safe.background) setBackground(safe.background)
+          setShareToast('已加载公开分享配置')
+        }).catch((e) => setShareToast(e.message))
       } else {
         try {
           const shares = JSON.parse(localStorage.getItem('ai_character_shares') || '{}')
@@ -216,11 +228,11 @@ export default function AICharacter() {
         sharedConfig = sanitizeShareConfig(sharedConfig)
         if (sharedConfig.voiceModel) {
           setVoiceModel(sharedConfig.voiceModel)
-          localStorage.setItem('ai_cloned_voice', JSON.stringify(sharedConfig.voiceModel))
+
         }
         if (sharedConfig.avatarModel) {
           setAvatarModel(sharedConfig.avatarModel)
-          localStorage.setItem('ai_cloned_avatar', JSON.stringify(sharedConfig.avatarModel))
+
         }
         if (sharedConfig.customAvatar) {
           setCustomAvatar(sharedConfig.customAvatar)
@@ -236,20 +248,20 @@ export default function AICharacter() {
         setTimeout(() => setShareToast(null), 5000)
       }
     }
-  }, [])
+  }, [localReady])
 
   // 持久化保存数据
   useEffect(() => {
-    if (sessions.length > 0) localStorage.setItem('ai_chat_sessions', JSON.stringify(sessions))
-  }, [sessions])
+    if (localReady) void saveLocal('ai_chat_sessions', sessions).catch(() => setShareToast('历史记录保存失败，请导出后清理空间'))
+  }, [sessions, localReady])
 
   useEffect(() => {
-    if (voiceModel) localStorage.setItem('ai_cloned_voice', JSON.stringify(voiceModel))
-  }, [voiceModel])
+    if (localReady) void saveLocal('ai_cloned_voice', voiceModel).catch(() => setShareToast('参考音频保存失败，请清理本机空间'))
+  }, [voiceModel, localReady])
 
   useEffect(() => {
-    if (avatarModel) localStorage.setItem('ai_cloned_avatar', JSON.stringify(avatarModel))
-  }, [avatarModel])
+    if (localReady) void saveLocal('ai_cloned_avatar', avatarModel).catch(() => setShareToast('形象保存失败，请清理本机空间'))
+  }, [avatarModel, localReady])
 
   // 初始化欢迎消息
   const [messages, setMessages] = useState<Message[]>([
@@ -282,7 +294,7 @@ export default function AICharacter() {
     if (avatar.style) setCharacterStyle(avatar.style as any)
 
     // 同步到 localStorage
-    localStorage.setItem('ai_cloned_avatar', JSON.stringify(newAvatar))
+    void saveLocal('ai_cloned_avatar', newAvatar).catch(() => setShareToast('形象保存失败'))
 
     if (!completedSteps.includes('avatar-clone')) {
       setCompletedSteps(prev => [...prev, 'avatar-clone'])
@@ -308,13 +320,17 @@ export default function AICharacter() {
 
     // 如果是我的分身且有原始图片，则触发风格重绘
     if (customAvatar?.isCloned && customAvatar.originalUrl) {
+      imageAbortRef.current?.abort()
+      const controller = new AbortController()
+      imageAbortRef.current = controller
       setIsAvatarLoading(true)
       try {
         const result = await avatarCloneService.cloneAvatar({
           imageUrl: customAvatar.originalUrl,
-          style: newStyle
+          style: newStyle, signal: controller.signal
         })
 
+        if (controller.signal.aborted) return
         if (result.url) {
           const updatedAvatar = {
             ...customAvatar,
@@ -343,6 +359,10 @@ export default function AICharacter() {
   useEffect(() => () => chatAbortRef.current?.abort(), [])
 
   const handleSendMessage = async (content: string, attachments?: Message['attachments']) => {
+    if (attachments?.length) {
+      setMessages(prev => [...prev, { id: newId('notice'), role: 'assistant', content: '当前聊天模型仅支持文字，图片尚未发送。请描述图片内容，或使用形象生成入口。', timestamp: Date.now() }])
+      return
+    }
     chatAbortRef.current?.abort()
     const controller = new AbortController()
     chatAbortRef.current = controller
@@ -414,7 +434,7 @@ export default function AICharacter() {
           };
         }
 
-        ttsService.speak(
+        await ttsService.speak(
           fullContent,
           activeVoice,
           () => setIsSpeaking(true),

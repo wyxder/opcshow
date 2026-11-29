@@ -95,6 +95,9 @@ async function tokenSession(req) {
   const data = await settings.read()
   const token = (data.tokens ?? []).find((item) => item && !item.revoked && sameDigest(item.hash, digest))
   if (!token) return null
+  if (!token.expiresAt || new Date(token.expiresAt).getTime() <= Date.now() || !token.ownerId) return null
+  const owner = (await (await getStores()).users.read()).users.find((u) => u.id === token.ownerId)
+  if (!owner || owner.active === false || (owner.authVersion ?? 0) !== (token.authVersion ?? 0)) return null
   const now = Date.now()
   if (!token.lastUsedAt || now - new Date(token.lastUsedAt).getTime() > 60 * 1000) {
     await settings.update((d) => {
@@ -105,7 +108,8 @@ async function tokenSession(req) {
   return {
     mode: 'token',
     user: token.name || `api:${token.id}`,
-    role: token.role === 'editor' ? 'editor' : 'admin',
+    userId: owner.id,
+    role: owner.role === 'editor' || token.role === 'editor' ? 'editor' : 'admin',
     expiresAt: null,
     tokenId: token.id,
   }
@@ -119,7 +123,7 @@ export async function login({ user, password }, req) {
   const { users, sessions } = await getStores()
   const data = await users.read()
   const account = data.users.find((u) => u.user === user)
-  if (!account || !verifyPassword(password, account.passwordHash)) {
+  if (!account || account.active === false || !verifyPassword(password, account.passwordHash)) {
     await audit(user || 'anonymous', 'auth.login.failed', 'session', null, { ip: sha256(ip).slice(0, 16) })
     throw Object.assign(new Error('账号或密码不正确'), { status: 401, code: 'INVALID_CREDENTIALS' })
   }
@@ -129,7 +133,7 @@ export async function login({ user, password }, req) {
   await sessions.update((d) => {
     // BE-03：只存 sid 的哈希；过期会话在登录时清理，并限制总量
     d.sessions = d.sessions.filter((s) => s.expiresAt > Date.now()).slice(-500)
-    d.sessions.push({ id: sessionKey(sid), user: account.user, role: account.role, createdAt: Date.now(), expiresAt })
+    d.sessions.push({ id: sessionKey(sid), userId: account.id, authVersion: account.authVersion ?? 0, user: account.user, role: account.role, createdAt: Date.now(), expiresAt })
   })
   await audit(account.user, 'auth.login', 'session', null, { ip: sha256(ip).slice(0, 16) })
   return { sid, session: { mode: 'real', user: account.user, role: account.role, expiresAt: new Date(expiresAt).toISOString() } }
@@ -142,11 +146,13 @@ export function sessionCookie(sid) {
 export async function getSession(req) {
   const sid = await readSid(req)
   if (sid) {
-    const { sessions } = await getStores()
+    const { sessions, users } = await getStores()
     const data = await sessions.read()
     const found = data.sessions.find((s) => s.id === sessionKey(sid))
     if (found && found.expiresAt >= Date.now()) {
-      return { mode: 'real', user: found.user, role: found.role, expiresAt: new Date(found.expiresAt).toISOString(), sid }
+      const account = (await users.read()).users.find((u) => found.userId ? u.id === found.userId : u.user === found.user)
+      if (!account || account.active === false || (account.authVersion ?? 0) !== (found.authVersion ?? 0)) return null
+      return { mode: 'real', userId: account.id, user: account.user, role: account.role, expiresAt: new Date(found.expiresAt).toISOString(), sid }
     }
   }
   return tokenSession(req)

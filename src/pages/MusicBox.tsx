@@ -20,10 +20,12 @@ export default function MusicBox() {
   const [manifestReady, setManifestReady] = useState(false)
   const [audioFailed, setAudioFailed] = useState(false)
   const audioRef = useRef<HTMLAudioElement>(null)
+  const requestedTrack = useRef<string | null>(null)
   // fx.md R2：把原本没人用的 useMediaQuery 真正用在频谱动画上
   const reduced = usePrefersReducedMotion()
 
-  const track = playlist[index]
+  const rawTrack = playlist[index] ?? playlist[0]
+  const track = { ...(rawTrack ?? { id: '', title: '暂无曲目', artist: '', album: '', mood: '', color: '#b5d854', duration: 1, bars: [] as number[] }), bars: Array.isArray(rawTrack?.bars) ? rawTrack.bars : [], duration: Number(rawTrack?.duration) > 0 ? rawTrack!.duration : 1, lyric: Array.isArray(rawTrack?.lyric) ? rawTrack.lyric : [] }
   const lyricLine = Math.min(track.lyric.length - 1, Math.floor((progress / track.duration) * track.lyric.length))
   /** F3：有真实音频就走 play/pause/seek，没有就继续用模拟时钟并标注「试听暂缺」 */
   const src = manifestReady ? (resolveAudio(track.id)?.url ?? null) : null
@@ -57,34 +59,30 @@ export default function MusicBox() {
   }, [playing, src, volume])
 
   useEffect(() => {
-    if (!playing || src) return
-    const t = window.setInterval(() => {
-      setProgress((p) => {
-        if (p + 1 >= track.duration) {
-          if (repeat) return 0
-          setIndex((i) => (shuffle ? Math.floor(Math.random() * playlist.length) : (i + 1) % playlist.length))
-          return 0
-        }
-        return p + 1
-      })
-    }, 1000)
-    return () => window.clearInterval(t)
-  }, [playing, src, track.duration, repeat, shuffle])
+    if (!src) setPlaying(false)
+  }, [src, playing])
 
   useEffect(() => {
     setProgress(0)
     setAudioFailed(false)
-    audioRef.current?.pause()
-  }, [index])
+    const requested = requestedTrack.current === track.id && Boolean(src)
+    requestedTrack.current = null
+    setPlaying(requested)
+    if (!requested) audioRef.current?.pause()
+  }, [track.id])
 
   const jump = (dir: number) => {
+    if (!playlist.length) return
     const nextIndex = (index + dir + playlist.length) % playlist.length
+    requestedTrack.current = playlist[nextIndex]?.id ?? null
     setIndex(nextIndex)
-    // 有真实片段就播音频；没有就开“模拟播放”（进度条 / 频谱 / 歌词照常跑，UI 已标“试听暂缺”）
-    setPlaying(true)
+    // 只有实际音源存在时继续播放。
+    setPlaying(Boolean(resolveAudio(playlist[nextIndex]?.id ?? '')?.url))
   }
 
-  const totalDuration = useMemo(() => playlist.reduce((s, t) => s + t.duration, 0), [])
+  const totalDuration = playlist.reduce((s, t) => s + (Number(t.duration) || 0), 0)
+
+  if (!playlist.length) return <div className="shell py-12" role="status">暂无已发布曲目，请稍后再来。</div>
 
   return (
     <div className="shell">
@@ -112,7 +110,7 @@ export default function MusicBox() {
             </div>
             <span className="flex items-center gap-1.5 rounded-full border border-paper/20 px-2 py-0.5 font-mono text-[9.5px] text-paper/50">
               <span className={cn('h-1.5 w-1.5 rounded-full', playing ? 'animate-blink bg-lime' : 'bg-paper/30')} />
-              {src ? (playing ? 'PLAYING' : 'PAUSED') : playing ? 'SIMULATING' : 'NO PREVIEW'}
+              {src ? (playing ? 'PLAYING' : 'PAUSED') : 'NO PREVIEW'}
             </span>
           </div>
 
@@ -120,6 +118,7 @@ export default function MusicBox() {
             <p className="relative mt-3 flex items-start gap-1.5 rounded-lg border border-paper/15 bg-paper/[0.04] px-3 py-2 text-[10.5px] leading-relaxed text-paper/45">
               <AlertCircle size={12} className="mt-0.5 shrink-0" />
               {audioEnabled() ? `${audioNotice.configured}，但这首还没有片段` : audioNotice.missing}
+              {audioEnabled() && <button onClick={() => { setManifestReady(false); void loadAudioManifest(true).then(() => setManifestReady(true)) }}>重新加载音源</button>}
             </p>
           )}
           {audioFailed && (

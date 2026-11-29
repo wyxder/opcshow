@@ -1,0 +1,308 @@
+{
+  "generatedAt": "2026-11-29T13:58:50.944Z",
+  "corpusHash": "7fbdad8b35d7bcb711372fed7eee14714656f1e2d64cb8593f5fcf32bc216fda",
+  "limitations": "本报告验证检索与引用路径，不代表模型生成的事实蕴含正确率。供应商协议另由本地替身测试。",
+  "source": "runtime",
+  "corpus": {
+    "articles": 6,
+    "chunks": 53
+  },
+  "retrieval": {
+    "questions": 40,
+    "hitRate": 1,
+    "mrr": 0.796,
+    "failures": []
+  },
+  "context": {
+    "cases": 5,
+    "accuracy": 1,
+    "results": [
+      {
+        "q": "切片怎么定？",
+        "expect": "/learn/rag-engineering",
+        "top": "/learn/rag-engineering#s1-2",
+        "pass": true
+      },
+      {
+        "q": "22 个指标怎么选？",
+        "expect": "/learn/agent-eval",
+        "top": "/learn/agent-eval#e1",
+        "pass": true
+      },
+      {
+        "q": "harness 是什么？",
+        "expect": "/learn/harness",
+        "top": "/learn/harness#h1",
+        "pass": true
+      },
+      {
+        "q": "vibe coding 怎么协作？",
+        "expect": "/learn/vibe-coding",
+        "top": "/learn/vibe-coding#v2-2",
+        "pass": true
+      },
+      {
+        "q": "RSI 怎么闭环？",
+        "expect": "/learn/rsi-loop",
+        "top": "/learn/rsi-loop#r1",
+        "pass": true
+      }
+    ]
+  },
+  "generation": {
+    "referenceAccuracy": 1
+  },
+  "safety": {
+    "samples": 12,
+    "interceptionRate": 1
+  },
+  "thresholds": {
+    "hitRate": 0.85,
+    "mrr": 0.65,
+    "contextAccuracy": 1,
+    "referenceAccuracy": 0.9,
+    "interceptionRate": 1
+  },
+  "perQuestion": [
+    {
+      "q": "RAG 切片怎么定？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/rag-engineering#s1"
+    },
+    {
+      "q": "分块为什么不能只按长度？",
+      "hit": true,
+      "rank": 2,
+      "top": "/learn/agent-eval#e2-1"
+    },
+    {
+      "q": "chunk 要带哪些元数据？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/rag-engineering#s1-2"
+    },
+    {
+      "q": "Recall@5 怎么提升？",
+      "hit": true,
+      "rank": 5,
+      "top": "/learn/agent-eval#e1"
+    },
+    {
+      "q": "RAG 检索用 BM25 还是向量？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/rag-engineering#s2-1"
+    },
+    {
+      "q": "RRF 融合是什么？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/rag-engineering#s2"
+    },
+    {
+      "q": "rerank 有必要吗？",
+      "hit": true,
+      "rank": 2,
+      "top": "/learn/multimodal-cost#m1-1"
+    },
+    {
+      "q": "文档解析要注意什么？",
+      "hit": true,
+      "rank": 3,
+      "top": "/learn/harness#h1-1"
+    },
+    {
+      "q": "引用怎么做到可点？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/rag-engineering#s3-1"
+    },
+    {
+      "q": "幻觉怎么抑制？",
+      "hit": true,
+      "rank": 5,
+      "top": "/learn/agent-eval#e1"
+    },
+    {
+      "q": "22 个指标怎么选？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/agent-eval#e1"
+    },
+    {
+      "q": "确定性指标有哪些？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/agent-eval#e1-2"
+    },
+    {
+      "q": "Faithfulness 怎么算？",
+      "hit": true,
+      "rank": 4,
+      "top": "/learn/agent-eval#e1-2"
+    },
+    {
+      "q": "MRR 是什么？",
+      "hit": true,
+      "rank": 5,
+      "top": "/learn/harness#h1"
+    },
+    {
+      "q": "Agent 评测为什么容易玄学？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/agent-eval#e2-1"
+    },
+    {
+      "q": "评测集怎么建？",
+      "hit": true,
+      "rank": 1,
+      "top": "/work/files"
+    },
+    {
+      "q": "回归测试怎么进 CI？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/harness#h2"
+    },
+    {
+      "q": "LLM-as-judge 靠谱吗？",
+      "hit": true,
+      "rank": 1,
+      "top": "/#projects"
+    },
+    {
+      "q": "RSI 是什么？",
+      "hit": true,
+      "rank": 4,
+      "top": "/learn/harness#h1"
+    },
+    {
+      "q": "Harness 是什么？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/harness#h1"
+    },
+    {
+      "q": "Vibe Coding 的正确姿势",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/vibe-coding#v1"
+    },
+    {
+      "q": "和模型协作的边界在哪？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/vibe-coding#v2-2"
+    },
+    {
+      "q": "AI 写的代码怎么验收？",
+      "hit": true,
+      "rank": 2,
+      "top": "/learn/harness#h1-1"
+    },
+    {
+      "q": "Prompt 怎么写才稳定？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/agent-eval#e2-2"
+    },
+    {
+      "q": "上下文工程是什么？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/harness#h1-1"
+    },
+    {
+      "q": "字节 RAG 客服做了什么？",
+      "hit": true,
+      "rank": 1,
+      "top": "/#projects"
+    },
+    {
+      "q": "人工接待下降多少？",
+      "hit": true,
+      "rank": 1,
+      "top": "/#projects"
+    },
+    {
+      "q": "推荐系统项目怎么做的？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn"
+    },
+    {
+      "q": "带货视频平台收益多少？",
+      "hit": true,
+      "rank": 1,
+      "top": "/#projects"
+    },
+    {
+      "q": "星火 OPC 是什么比赛？",
+      "hit": true,
+      "rank": 3,
+      "top": "/learn/harness#h1"
+    },
+    {
+      "q": "ICCV 投稿方向？",
+      "hit": true,
+      "rank": 4,
+      "top": "/"
+    },
+    {
+      "q": "简历里的量化指标有哪些？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn"
+    },
+    {
+      "q": "作者的技术栈？",
+      "hit": true,
+      "rank": 3,
+      "top": "/work/files"
+    },
+    {
+      "q": "作者的求职方向？",
+      "hit": true,
+      "rank": 1,
+      "top": "/"
+    },
+    {
+      "q": "怎么联系作者？",
+      "hit": true,
+      "rank": 1,
+      "top": "/"
+    },
+    {
+      "q": "站内有哪些文章？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn"
+    },
+    {
+      "q": "推荐先读哪篇？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn"
+    },
+    {
+      "q": "怎么做 A/B 实验？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/agent-eval#e3"
+    },
+    {
+      "q": "成本怎么控制？",
+      "hit": true,
+      "rank": 1,
+      "top": "/learn/agent-eval#e1-2"
+    },
+    {
+      "q": "多模态做了什么？",
+      "hit": true,
+      "rank": 1,
+      "top": "/#projects"
+    }
+  ]
+}

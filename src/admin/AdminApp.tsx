@@ -10,6 +10,7 @@ import { apiJsonSafe } from '@/services/http'
 import { listPending } from '@/services/guestbook'
 // 所有后台页面按需加载，Admin 壳只保留导航、会话与登录逻辑。
 const AnalyticsPage = lazy(() => import('@/admin/pages/AnalyticsPage'))
+const DiagnosticsPage = lazy(() => import('@/admin/pages/DiagnosticsPage'))
 const ContentPage = lazy(() => import('@/admin/pages/ContentPage'))
 const FilesAdminPage = lazy(() => import('@/admin/pages/FilesAdminPage'))
 const ModerationPage = lazy(() => import('@/admin/pages/ModerationPage'))
@@ -41,6 +42,9 @@ export default function AdminApp() {
   // fx.md B2：会话适配层。未配服务端 = 演示会话（不拦人，但界面必须说清楚）
   useEffect(() => {
     reloadSession()
+    const expired = () => { setSession(null); setReady(true) }
+    window.addEventListener('wyx:session-expired', expired)
+    return () => window.removeEventListener('wyx:session-expired', expired)
   }, [reloadSession])
 
   // F-02 / F-07 / F-15：侧栏 badge 用真实待审数，不再写死
@@ -106,8 +110,10 @@ export default function AdminApp() {
   }
 
   const page = (() => {
+    if (session?.role === 'editor' && !['content', 'resume', 'files', 'review'].includes(key)) return <div role="alert">当前账号无权访问此模块，请从左侧选择内容管理、简历、文件或审核。</div>
     switch (key) {
       case 'overview':
+        if (tab === 'diagnostics') return <DiagnosticsPage />
         return tab === 'analytics' ? <AnalyticsPage show={show} /> : <OverviewPage show={show} go={go} />
       case 'profile':
         return <ProfilePage tab={tab as 'profile' | 'account' | 'security'} setTab={setTab} show={show} />
@@ -136,7 +142,7 @@ export default function AdminApp() {
   })()
 
   return (
-    <AdminShell section={key} onNavigate={(k) => go(k)} onLogout={handleLogout} pending={pending}>
+    <AdminShell section={key} onNavigate={(k) => go(k)} onLogout={handleLogout} pending={pending} allowed={session?.role === 'editor' ? ['content', 'resume', 'files', 'review'] : undefined}>
       {session?.mode === 'demo' && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border-1.5 border-dashed border-warning/60 bg-warning/10 px-3 py-2 text-[11.5px] text-ink">
           <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-admin-warning">DEMO · 未鉴权</span>

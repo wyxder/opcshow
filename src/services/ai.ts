@@ -7,7 +7,7 @@
  * 每次回答都带 source，UI 用它区分「实时模型」与「预置问答」，不冒充模型能力。
  */
 import { apiUrl, serverConfig } from './config'
-import { apiJsonSafe } from './http'
+import { apiJson, apiJsonSafe } from './http'
 import { articleMeta } from '@/data/articles.index'
 
 export type ChatRole = 'user' | 'assistant'
@@ -30,7 +30,7 @@ export type ChatRequest = {
 
 export type ChatHandlers = {
   onDelta: (text: string, meta?: { source: AnswerSource }) => void
-  onDone: (result: { source: AnswerSource; references: ChatReference[]; degraded: boolean }) => void
+  onDone: (result: { source: AnswerSource; references: ChatReference[]; degraded: boolean; messageId?: string }) => void
   /** 真实模型不可用（网络 / 超时 / 5xx）。适配层自己不外抛异常，避免未捕获 rejection */
   onError?: (err: unknown) => void
 }
@@ -171,16 +171,22 @@ export function clearSessionId() {
   }
 }
 
+export async function revokeRemoteSession() {
+  const id = readSessionId(), token = readSessionToken()
+  if (id && token && serverConfig.enabled) await apiJson(`/api/ai/sessions/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'X-Session-Token': token } })
+  clearSessionId()
+}
+
 /** 服务端返回的历史会话（只取展示需要的字段） */
-export async function loadRemoteSession(): Promise<{ role: ChatRole; text: string; source?: AnswerSource; references?: ChatReference[] }[]> {
+export async function loadRemoteSession(): Promise<{ messageId?: string; role: ChatRole; text: string; source?: AnswerSource; references?: ChatReference[] }[]> {
   const id = readSessionId()
   if (!id || !serverConfig.enabled) return []
   const token = readSessionToken()
-  const data = await apiJsonSafe<{ messages?: { role: string; text: string; source?: AnswerSource; references?: ChatReference[] }[] }>(`/api/ai/sessions/${encodeURIComponent(id)}`, {
+  const data = await apiJsonSafe<{ messages?: { id?: string; role: string; text: string; source?: AnswerSource; references?: ChatReference[] }[] }>(`/api/ai/sessions/${encodeURIComponent(id)}`, {
     headers: token ? { 'X-Session-Token': token } : {},
   })
   if (!data?.messages?.length) return []
-  return data.messages.map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', text: m.text, source: m.source, references: m.references }))
+  return data.messages.map((m) => ({ messageId: m.id, role: m.role === 'assistant' ? 'assistant' : 'user', text: m.text, source: m.source, references: m.references }))
 }
 
 /** FE-08：三态能力探测：model / retrieval / preset */
@@ -199,7 +205,6 @@ export const remoteProvider: AiChatProvider = {
     const ac = new AbortController()
     let cancelled = false
     let finished = false
-    let retried = false
     let reported = false
     let firstTokenTimer: number | undefined
 
@@ -216,6 +221,7 @@ export const remoteProvider: AiChatProvider = {
 
     const attempt = async () => {
       const token = readSessionToken()
+      firstTokenTimer = window.setTimeout(() => { ac.abort(); reportError(new Error('回答超时')) }, RESPONSE_TIMEOUT_MS)
       const res = await fetch(apiUrl(serverConfig.aiChatPath), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { 'X-Session-Token': token } : {}) },
@@ -233,12 +239,6 @@ export const remoteProvider: AiChatProvider = {
       })
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)
 
-      firstTokenTimer = window.setTimeout(() => {
-        if (finished || cancelled) return
-        ac.abort()
-        reportError(new Error('回答超时'))
-      }, RESPONSE_TIMEOUT_MS)
-
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
       let buffer = ''
@@ -246,6 +246,7 @@ export const remoteProvider: AiChatProvider = {
       let references: ChatReference[] = []
       let source: AnswerSource = 'model'
       let degraded = false
+      let messageId: string | undefined
       let sawDone = false
 
       for (; ;) {
@@ -258,7 +259,7 @@ export const remoteProvider: AiChatProvider = {
           if (!line.startsWith('data:')) continue
           const payload = line.slice(5).trim()
           if (!payload || payload === '[DONE]') continue
-          let obj: { delta?: string; done?: boolean; error?: string; reset?: boolean; source?: AnswerSource; references?: ChatReference[]; degraded?: boolean; sessionId?: string; sessionToken?: string }
+          let obj: { delta?: string; done?: boolean; error?: string; reset?: boolean; source?: AnswerSource; references?: ChatReference[]; degraded?: boolean; sessionId?: string; sessionToken?: string; messageId?: string }
           try {
             obj = JSON.parse(payload)
           } catch {
@@ -271,7 +272,6 @@ export const remoteProvider: AiChatProvider = {
             onDelta('', { source: 'model' })
           }
           if (obj.delta) {
-            clearFirstToken()
             text += obj.delta
             onDelta(text, { source: obj.source ?? 'model' })
           }
@@ -280,21 +280,14 @@ export const remoteProvider: AiChatProvider = {
           if (obj.references?.length) references = obj.references
           if (obj.source) source = obj.source
           if (typeof obj.degraded === 'boolean') degraded = obj.degraded
+          if (obj.messageId) messageId = obj.messageId
           if (obj.done) sawDone = true
         }
       }
 
       clearFirstToken()
-      if (sawDone) return { source, references, degraded }
-      // 断流：没收到 done 事件。首次先清空 UI 再重试一次，第二次仍无 done 则明确失败。
-      if (!text) throw new Error('连接中断，未收到内容')
-      if (retried) throw new Error('连接中断，未收到完整回答')
-      retried = true
-      text = ''
-      references = []
-      degraded = false
-      onDelta('', { source: 'model' })
-      return attempt()
+      if (sawDone) return { source, references, degraded, messageId }
+      throw new Error('连接中断，未收到完整回答；请手动重试')
     }
 
     void (async () => {
@@ -367,3 +360,7 @@ export function askSite(req: ChatRequest, handlers: ChatHandlers): CancelFn {
 
 /** 会话标题：埋点与用量统计（AI7）用得到，先给一个稳定实现 */
 export const chatTopic = (input: string) => input.slice(0, 24)
+
+export async function sendAnswerFeedback(messageId: string, rating: 'up' | 'down') {
+  return apiJson('/api/ai/feedback', { method: 'POST', headers: { 'X-Session-Token': readSessionToken() || '' }, body: JSON.stringify({ sessionId: readSessionId(), messageId, rating }) })
+}

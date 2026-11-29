@@ -29,6 +29,7 @@ export const sections = [
     tabs: [
       { key: 'overview', label: '总览' },
       { key: 'analytics', label: '数据看板' },
+      { key: 'diagnostics', label: '运行诊断' },
     ],
   },
   {
@@ -121,15 +122,17 @@ function NavList({
   onPick,
   compact,
   pending,
+  allowed,
 }: {
   active: SectionKey
   onPick: (key: SectionKey) => void
   compact?: boolean
   pending?: number | null
+  allowed?: readonly string[]
 }) {
   return (
     <nav className={cn('space-y-0.5', compact && 'mt-5')}>
-      {sections.map((s) => {
+      {sections.filter((s) => !allowed || allowed.includes(s.key)).map((s) => {
         const on = s.key === active
         const badge = s.key === 'review' ? (pending ?? 0) : 0
         return (
@@ -166,12 +169,14 @@ export default function AdminShell({
   onLogout,
   pending,
   children,
+  allowed,
 }: {
   section: SectionKey
   onNavigate: (key: SectionKey) => void
   onLogout?: () => void
   pending?: number | null
   children: ReactNode
+  allowed?: readonly string[]
 }) {
   const [drawer, setDrawer] = useState(false)
   const current = getSection(section)
@@ -195,7 +200,7 @@ export default function AdminShell({
         </Link>
 
         <div className="mt-7 flex-1 overflow-y-auto no-scrollbar">
-          <NavList active={section} onPick={onNavigate} pending={pending} />
+          <NavList active={section} onPick={onNavigate} pending={pending} allowed={allowed} />
         </div>
 
         <div className="mt-3 space-y-1 border-t border-ink/15 pt-3">
@@ -273,6 +278,7 @@ export default function AdminShell({
               <div className="mt-4 flex-1 overflow-y-auto no-scrollbar">
                 <NavList
                   active={section}
+                  allowed={allowed}
                   compact
                   pending={pending}
                   onPick={(k) => {
