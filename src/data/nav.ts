@@ -36,15 +36,17 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    key: 'ai',
-    label: 'AI分身',
-    en: 'AVATAR',
+    key: 'life',
+    label: '生活',
+    en: 'LIFE',
     index: '02',
-    to: '/ai',
+    // 默认入口 = 朋友圈（菜单第一项），/life 会在 App 路由里重定向到这里
+    to: '/life/moments',
     children: [
-      { label: '声音克隆', desc: '30 秒复刻你的音色', to: '/ai?tab=voice', icon: 'mic' },
-      { label: '形象复刻', desc: '一张照片生成数字形象', to: '/ai?tab=avatar', icon: 'wand' },
-      { label: '数字人对话', desc: '和专属分身聊两句 · 默认入口', to: '/ai?tab=chat', icon: 'bot' },
+      { label: '朋友圈', desc: '碎碎念与深夜复盘 · 默认入口', to: '/life/moments', icon: 'chat' },
+      { label: '旅拍相册', desc: '地图上的 11 座城市', to: '/life/travel', icon: 'map' },
+      { label: '恋爱记录', desc: '写给未来那个人的信', to: '/life/love', icon: 'heart' },
+      { label: '音乐盒', desc: '写代码时在听什么', to: '/life/music', icon: 'music' },
     ],
   },
   {
@@ -79,17 +81,15 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    key: 'life',
-    label: '生活',
-    en: 'LIFE',
+    key: 'ai',
+    label: 'AI分身',
+    en: 'AVATAR',
     index: '04',
-    // 默认入口 = 朋友圈（菜单第一项），/life 会在 App 路由里重定向到这里
-    to: '/life/moments',
+    to: '/ai',
     children: [
-      { label: '朋友圈', desc: '碎碎念与深夜复盘 · 默认入口', to: '/life/moments', icon: 'chat' },
-      { label: '旅拍相册', desc: '地图上的 11 座城市', to: '/life/travel', icon: 'map' },
-      { label: '恋爱记录', desc: '写给未来那个人的信', to: '/life/love', icon: 'heart' },
-      { label: '音乐盒', desc: '写代码时在听什么', to: '/life/music', icon: 'music' },
+      { label: '声音克隆', desc: '30 秒复刻你的音色', to: '/ai?tab=voice', icon: 'mic' },
+      { label: '形象复刻', desc: '一张照片生成数字形象', to: '/ai?tab=avatar', icon: 'wand' },
+      { label: '数字人对话', desc: '和专属分身聊两句 · 默认入口', to: '/ai?tab=chat', icon: 'bot' },
     ],
   },
   {

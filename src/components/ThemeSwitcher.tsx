@@ -30,14 +30,29 @@ export function ThemeSwitcher({
   className,
 }: {
   align?: 'left' | 'right'
-  /** bar = 桌面端带主题名的横条；dot = 移动端顶栏的圆形色板按钮 */
-  variant?: 'bar' | 'dot'
+  /** bar = 桌面端带主题名的横条；dot = 移动端圆形色板；fun = 移动端好看的调色盘按钮（点击弹主题面板） */
+  variant?: 'bar' | 'dot' | 'fun'
   className?: string
 }) {
   const { theme, setTheme, themes } = useTheme()
   const [open, setOpen] = useState(false)
+  const [toast, setToast] = useState('')
+  const toastTimer = useRef<number>(0)
   const wrapRef = useRef<HTMLDivElement>(null)
   const current = themes.find((t) => t.id === theme) ?? themes[0]
+
+  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+
+  /** 选中主题后冒出主题名气泡，让「好看的按钮」切换时有即时反馈 */
+  const pickTheme = (id: ThemeId, name: string, no: string) => {
+    setTheme(id)
+    setOpen(false)
+    if (variant === 'fun') {
+      window.clearTimeout(toastTimer.current)
+      setToast(`${no} ${name}`)
+      toastTimer.current = window.setTimeout(() => setToast(''), 1500)
+    }
+  }
 
   useEffect(() => {
     if (!open) return
@@ -64,7 +79,42 @@ export function ThemeSwitcher({
 
   return (
     <div ref={wrapRef} className={cn('relative', className)}>
-      {variant === 'dot' ? (
+      {variant === 'fun' ? (
+        /* 移动端首页：好看的调色盘主题钮——彩色渐变环 + 当前主题小样，点击弹出主题选择面板 */
+        <>
+          <motion.button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            whileTap={{ scale: 0.86, rotate: -14 }}
+            {...triggerA11y}
+            className="group relative flex h-9 w-9 items-center justify-center rounded-full border-1.5 border-ink bg-cream shadow-hard-sm transition-shadow active:shadow-none"
+          >
+            {/* 缓慢旋转的彩色渐变环，纯装饰 */}
+            <span
+              aria-hidden
+              className="absolute inset-[2px] animate-[spin_9s_linear_infinite] rounded-full opacity-90"
+              style={{ background: 'conic-gradient(from 0deg, #F2798F, #F7C948, #54C9A3, #5B8DEF, #A46BE0, #F2798F)' }}
+            />
+            <span className="relative flex h-[22px] w-[22px] items-center justify-center rounded-full border border-white/70 bg-cream/95 shadow-sm">
+              <Palette size={12.5} strokeWidth={2.5} className="text-ink" />
+            </span>
+          </motion.button>
+          <AnimatePresence>
+            {toast && (
+              <motion.span
+                key={toast}
+                initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.95 }}
+                transition={{ duration: 0.18 }}
+                className="pointer-events-none absolute right-0 top-[calc(100%+8px)] z-[80] whitespace-nowrap rounded-full border-1.5 border-ink bg-cream px-2.5 py-1 text-[10.5px] font-bold text-ink shadow-hard-sm"
+              >
+                🎨 {toast}
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </>
+      ) : variant === 'dot' ? (
         /* 移动端：一颗装着当前主题五色的圆钮，展开时微微旋转让色条立起来 */
         <button
           type="button"
@@ -125,10 +175,7 @@ export function ThemeSwitcher({
                     role="option"
                     aria-selected={on}
                     aria-label={`主题 ${t.no} ${t.name}${on ? '，当前已启用' : ''}`}
-                    onClick={() => {
-                      setTheme(t.id)
-                      setOpen(false)
-                    }}
+                    onClick={() => pickTheme(t.id, t.name, t.no)}
                     className={cn(
                       'flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors',
                       on ? 'bg-lime/25' : 'hover:bg-paper',

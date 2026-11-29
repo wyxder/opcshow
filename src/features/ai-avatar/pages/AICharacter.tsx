@@ -12,7 +12,7 @@ import { ragEngine } from '../lib/ragEngine'
 import { aiService, type ChatMessage } from '../services/aiService'
 import { ttsService } from '../services/ttsService'
 import { avatarCloneService } from '../services/avatarCloneService'
-import { Upload, History, MoreHorizontal, Sparkles, Bot, Brain, Zap, Share2, Settings } from 'lucide-react'
+import { Upload, History, MoreHorizontal, Sparkles, Bot, Brain, Zap, Share2 } from 'lucide-react'
 import { newId } from '@/lib/utils'
 import { DEFAULT_AI_AVATAR } from '../components/ai/defaults'
 import { sanitizeShareConfig } from '../lib/sharePayload'
@@ -576,7 +576,7 @@ export default function AICharacter() {
       <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-paper text-ink">
         {/* Header */}
         <div
-          className={`flex items-center justify-between px-3 md:px-6 pt-[88px] pb-1.5 md:pb-2 flex-shrink-0 z-50 ${currentStep === 'chat' ? 'absolute top-0 left-0 right-0 border-none bg-transparent' : 'border-b'
+          className={`flex items-center justify-between px-3 md:px-6 pt-3 md:pt-[88px] pb-1.5 md:pb-2 flex-shrink-0 z-50 ${currentStep === 'chat' ? 'absolute top-0 left-0 right-0 border-none bg-transparent' : 'border-b'
             }`}
           style={{
             borderColor: currentStep === 'chat' ? 'transparent' : themeConfig.colors.border,
@@ -631,15 +631,7 @@ export default function AICharacter() {
                       <History size={16} className="text-rose-300" />
                       <span>历史</span>
                     </motion.button>
-                    {/* 数字人配置紧靠「分享分身」左边，避免操作区分散在两侧 */}
-                    <motion.button
-                      onClick={() => setIsConfigOpen(true)}
-                      whileTap={{ scale: 0.95 }}
-                      className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-[13px] font-bold bg-teal-500/25 hover:bg-teal-500/35 border border-teal-400/40 backdrop-blur-md transition-all text-white shadow-[0_8px_20px_rgba(20,184,166,0.2),_inset_0_1px_1px_rgba(255,255,255,0.25)] hover:shadow-[0_8px_24px_rgba(20,184,166,0.35),_inset_0_1px_1px_rgba(255,255,255,0.4)]"
-                    >
-                      <Settings size={16} className="text-teal-200" />
-                      <span>数字人配置</span>
-                    </motion.button>
+                    {/* 数字人配置按钮已下线，分享分身作为操作区收口 */}
                     <motion.button
                       onClick={() => setIsShareOpen(true)}
                       whileTap={{ scale: 0.95 }}
@@ -696,14 +688,6 @@ export default function AICharacter() {
                   >
                     <History size={13} />
                     <span>历史对话</span>
-                  </button>
-                  <button
-                    onClick={() => setIsConfigOpen(true)}
-                    className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold bg-teal-500/20 border border-teal-500/30 text-teal-200 backdrop-blur-md active:scale-95 transition-all"
-                    title="数字人配置"
-                  >
-                    <Settings size={13} />
-                    <span>数字人配置</span>
                   </button>
                   <button
                     onClick={() => setIsShareOpen(true)}

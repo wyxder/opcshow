@@ -173,8 +173,8 @@ export default function Travel() {
           </div>
         </div>
 
-        {/* detail */}
-        <div className="flex flex-col gap-3">
+        {/* detail：移动端隐藏信息卡 / QUICK JUMP / 跳转按钮，桌面端保留 */}
+        <div className="hidden flex-col gap-3 lg:flex">
           <div className="overflow-hidden rounded-[24px] border-1.5 border-ink bg-cream">
             <Plate motif="rings" accent={active.color} label={`${active.lat.toFixed(2)}°N / ${active.lon.toFixed(2)}°E`} className="h-28" />
             <div className="p-4">

@@ -47,8 +47,8 @@ export default function Love() {
         <LoveHeartbeat />
       </div>
 
-      {/* 统计卡（在一起 / 见面次数 / 一起去过城市 / 合影）放在 TOGETHER WITH YOU 下方 */}
-      <div className="mb-6 mt-6 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      {/* 统计卡（在一起 / 见面次数 / 一起去过城市 / 合影）放在 TOGETHER WITH YOU 下方；移动端隐藏，桌面端保留 */}
+      <div className="mb-6 mt-6 hidden grid-cols-2 gap-2.5 lg:grid lg:grid-cols-4">
         {loveStats.map((s, i) => (
           <Reveal key={s.label} delay={i * 0.05}>
             <div className={cn('rounded-2xl border-1.5 border-ink p-4', i === 0 ? 'bg-ink text-paper' : 'bg-cream')}>

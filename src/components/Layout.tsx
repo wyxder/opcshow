@@ -34,7 +34,7 @@ import {
   Wand2,
   type LucideIcon,
 } from 'lucide-react'
-import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { navItems, type NavChild } from '@/data/nav'
@@ -42,7 +42,6 @@ import { projects } from '@/data/projects'
 import { articleSearchIndex } from '@/data/articles.index'
 import { links, profile, siteMeta } from '@/data/site'
 import { cn, usePrefersReducedMotion } from '@/lib/utils'
-import { getHomeView, subscribeHomeView, toggleHomeView } from '@/lib/homeView'
 import { openAssistant, setAssistantContext } from '@/lib/assistant'
 import { highlightParts, matchScore, pushRecentSearch, readRecentSearches } from '@/lib/search'
 import { Marquee } from '@/components/ui/primitives'
@@ -155,9 +154,11 @@ function Header() {
   const reduce = usePrefersReducedMotion()
   // 首页只走底部 6 个主菜单栏，顶部那排分栏菜单在首页不显示
   const isHome = pathname === '/'
-  // 3D 首屏时场景铺满整屏，顶栏改为悬浮在场景最上层，留白与场景内容对齐（20px）
-  const homeView = useSyncExternalStore(subscribeHomeView, getHomeView, getHomeView)
-  const isSceneHome = isHome && homeView === 'scene'
+  // AI 分身页是沉浸式全屏场景：移动端隐藏整条顶栏（分栏导航 + 主题切换），
+  // 导航交给常驻底部菜单栏，让数字人画面与操作区从屏幕顶部开始
+  const isAiPage = pathname.startsWith('/ai')
+  // 文字版首页已下线，首页恒为 3D 场景：顶栏悬浮在场景最上层，留白与场景内容对齐（20px）
+  const isSceneHome = isHome
   const closeTimer = useRef<number | null>(null)
 
   // hover 意图：进入即刻展开，离开延时 180ms 再收起（期间重新进入则取消）
@@ -207,15 +208,22 @@ function Header() {
   const isActive = (item: (typeof navItems)[number]) =>
     item.to === '/'
       ? pathname === '/'
-      : pathname.startsWith('/' + item.key)
-  // 当前所在的 01—06 分组：移动端顶栏只展开这一组的子菜单
-  const currentSection = navItems.find((item) => (item.to === '/' ? pathname === '/' : pathname.startsWith('/' + item.key)))
+      : pathname.startsWith('/' + item.key) ||
+        // 百宝箱 / 资源中心（/work/*）归属 AI知识库分组，进入这些页面时也要高亮它
+        (item.key === 'learn' && pathname.startsWith('/work'))
+  // 当前所在的 01—06 分组：移动端顶栏只展开这一组的子菜单。
+  // 「百宝箱 / 资源中心」(/work/*) 的子项已上移到 AI知识库分组，而 work 本身设了 noDropdown，
+  // 若不映射，进入这些页面时 currentSection 会命中 work → 顶栏三个 tab 全部消失。
+  // 这里把 /work/* 归到 learn，确保「知识库 / 百宝箱 / 资源中心」始终显示且能正确高亮。
+  const currentSection = pathname.startsWith('/work')
+    ? navItems.find((item) => item.key === 'learn')
+    : navItems.find((item) => (item.to === '/' ? pathname === '/' : pathname.startsWith('/' + item.key)))
   // 「交朋友 / 后台」胶囊在移动端顶栏只挂「我的」；桌面端右上角 CTA 则全站常驻
   const isMeSection = currentSection?.key === 'me'
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-[70]">
+      <header className={cn('fixed inset-x-0 top-0 z-[70]', isAiPage && 'hidden lg:block')}>
         <div className={cn(isSceneHome ? 'mx-auto w-full max-w-[1160px] px-5' : 'shell')}>
           <div
             className={cn(
@@ -255,11 +263,6 @@ function Header() {
                 isHome && 'hidden',
               )}
             >
-              {currentSection && (
-                <span aria-hidden className="mr-1 shrink-0 whitespace-nowrap font-mono text-[9px] tracking-[0.12em] text-ink/40">
-                  {currentSection.index} {currentSection.en}
-                </span>
-              )}
               {currentSection && !currentSection.noDropdown && currentSection.children.map((c) => {
                 const Icon = icons[c.icon ?? 'sparkles'] ?? Sparkles
                 // /ai?tab=voice 这类同路径不同 query 的子项必须按 tab 精确高亮，
@@ -415,7 +418,6 @@ function Header() {
 
             {/* actions：搜索 + 主题钮紧靠成组（小间距），主题钮已缩短为纯图标胶囊 */}
             <div className="flex items-center gap-1.5">
-              {isHome && <HomeViewToggle />}
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setPaletteOpen(true)}
@@ -444,8 +446,8 @@ function Header() {
                 <span className="h-1.5 w-1.5 animate-blink rounded-full bg-lime" />
                 交个朋友
               </button>
-              {/* 移动端右上角：主题切换（展开按钮已下线，导航由顶栏分栏 + 底部菜单栏接管） */}
-              <ThemeSwitcher variant="dot" className="lg:hidden" />
+              {/* 移动端右上角：仅首页保留好看的调色盘主题按钮；生活/知识库/我的等页顶栏不显示（桌面端由上方 bar 常驻） */}
+              {isHome && <ThemeSwitcher variant="fun" className="lg:hidden" />}
             </div>
           </div>
         </div>
@@ -454,24 +456,6 @@ function Header() {
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <ConnectModal open={connectOpen} onClose={() => setConnectOpen(false)} />
     </>
-  )
-}
-
-/** 首页首屏视图切换：3D 房间 ↔ 文字版（状态持久化，见 lib/homeView） */
-function HomeViewToggle() {
-  const view = useSyncExternalStore(subscribeHomeView, getHomeView, getHomeView)
-  const isScene = view === 'scene'
-  return (
-    <button
-      type="button"
-      onClick={() => toggleHomeView()}
-      aria-label={isScene ? '切换到文字版首页' : '切换到 3D 房间首页'}
-      title={isScene ? '切换到文字版首页' : '切换到 3D 房间首页'}
-      className="flex h-8 items-center gap-1.5 rounded-full border-1.5 border-ink/15 bg-paper px-2 text-[11px] text-ink/55 transition hover:border-ink hover:text-ink"
-    >
-      <Box size={13} />
-      <span className="hidden lg:inline">{isScene ? '文字版' : '3D 房间'}</span>
-    </button>
   )
 }
 

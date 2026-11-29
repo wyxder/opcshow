@@ -236,7 +236,7 @@ export default function Moments() {
             </div>
           </div>
 
-          <div className="rounded-2xl border-1.5 border-ink bg-cream p-4">
+          <div className="hidden rounded-2xl border-1.5 border-ink bg-cream p-4 lg:block">
             <p className="font-mono text-[9px] tracking-[0.16em] text-ink/35">HOT TAGS</p>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {hotTags.map((t) => (
@@ -247,7 +247,7 @@ export default function Moments() {
             </div>
           </div>
 
-          <div className="rounded-2xl border-1.5 border-ink bg-ink p-4 text-paper">
+          <div className="hidden rounded-2xl border-1.5 border-ink bg-ink p-4 text-paper lg:block">
             <p className="font-mono text-[9px] tracking-[0.16em] text-lime">VISITORS</p>
             <div className="mt-2.5 flex -space-x-2">
               {['羊', '陈', '哲', 'L', 'K'].map((v, i) => (
