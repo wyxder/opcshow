@@ -1704,7 +1704,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#lightbox").
   const chat = firstOf("chat"); if (chat) { const f = $("#chatfab"); f.hidden = false; f.querySelector("span").textContent = chat.label || "和我聊聊"; f.onclick = () => goTo(chat.id); }
   $("#flatgrid").innerHTML = MODS.map(m => `<button type="button" data-go="${esc(m.id)}"><span>${{ about: "🙋", journey: "📖", works: "🎬", products: "🚀", articles: "✍️", hobbies: "🎹", travel: "🗺️", contact: "💌", chat: "💬", custom: "✨" }[m.type]}</span>${esc(m.label)}<small>${esc(m.en)}</small></button>`).join("");
   $("#flatgrid").querySelectorAll("button").forEach(b => b.onclick = () => goTo(b.dataset.go));
-  $("#daynight").onclick = () => { document.body.classList.toggle("night"); const on = document.body.classList.contains("night"); $("#daynight").textContent = on ? "☀" : "☾"; SCENE_API && SCENE_API.night(on); saveTheme({ night: on }); };
+  $("#daynight").onclick = () => { document.body.classList.toggle("night"); const on = document.body.classList.contains("night"); $("#daynight").textContent = on ? "☀" : "☾"; SCENE_API && SCENE_API.night(on); saveTheme({ night: on }); try{parent.postMessage({type:"room:night",on:on},"*")}catch(e){} };
 })();
 
 /* 主题切换面板：房间 / 底座 / 光线 */
@@ -1735,13 +1735,20 @@ addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#lightbox").
       paintNight();
     });
   };
-  const open = () => { panel.hidden = false; btn.classList.add("on"); paintNight(); };
-  const close = () => { panel.hidden = true; btn.classList.remove("on"); };
+  const open = () => { panel.hidden = false; btn.classList.add("on"); paintNight(); try{parent.postMessage({type:"room:themePanel",open:true},"*")}catch(e){} };
+  const close = () => { panel.hidden = true; btn.classList.remove("on"); try{parent.postMessage({type:"room:themePanel",open:false},"*")}catch(e){} };
   btn.onclick = e => { e.stopPropagation(); panel.hidden ? open() : close(); };
   $("#tpclose").onclick = close;
   addEventListener("click", e => { if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) close(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) close(); });
   paintNight();
+  try{parent.postMessage({type:"room:themePanel",open:false},"*")}catch(e){}
+  try{parent.postMessage({type:"room:night",on:document.body.classList.contains("night")},"*")}catch(e){}
+  addEventListener("message", e => { const d = e && e.data; if (!d) return;
+    if (d.type === "room:toggleTheme") { panel.hidden ? open() : close(); }
+    if (d.type === "room:openTheme" && panel.hidden) open();
+    if (d.type === "room:toggleLight") $("#daynight").click();
+  });
 })();
 
 /* =====================================================================

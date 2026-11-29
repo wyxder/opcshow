@@ -22,12 +22,15 @@ import {
   Map,
   MessageCircle,
   Mic,
+  Moon,
   Music,
+  Palette,
   Search,
   Send,
   Settings,
   Share2,
   Sparkles,
+  Sun,
   Trophy,
   User,
   Users,
@@ -220,6 +223,28 @@ function Header() {
     : navItems.find((item) => (item.to === '/' ? pathname === '/' : pathname.startsWith('/' + item.key)))
   // 「交朋友 / 后台」胶囊在移动端顶栏只挂「我的」；桌面端右上角 CTA 则全站常驻
   const isMeSection = currentSection?.key === 'me'
+
+  // 首页顶栏右侧的「房子主题 / 光线」按钮只是 iframe 的代理：
+  // 点击发消息给 3D 场景，iframe 再把弹窗开合与夜间状态回传，保持两边视觉一致。
+  const [roomThemeOpen, setRoomThemeOpen] = useState(false)
+  const [roomNight, setRoomNight] = useState(false)
+  useEffect(() => {
+    const onRoomMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; open?: boolean; on?: boolean } | null
+      if (data?.type === 'room:themePanel') setRoomThemeOpen(Boolean(data.open))
+      if (data?.type === 'room:night') setRoomNight(Boolean(data.on))
+    }
+    window.addEventListener('message', onRoomMessage)
+    return () => window.removeEventListener('message', onRoomMessage)
+  }, [])
+  // 弹窗开合同时通知首页：SceneHero 也要淡出，否则父层文案会盖在 iframe 弹窗之上
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('room:themePanelChange', { detail: roomThemeOpen }))
+  }, [roomThemeOpen])
+  const sendRoomCommand = (type: 'room:toggleTheme' | 'room:toggleLight') => {
+    const frame = document.querySelector<HTMLIFrameElement>('iframe[title^="3D 房间"]')
+    frame?.contentWindow?.postMessage({ type }, '*')
+  }
 
   return (
     <>
@@ -437,8 +462,43 @@ function Header() {
                 <span className="h-1.5 w-1.5 animate-blink rounded-full bg-lime" />
                 交个朋友
               </button>
-              {/* 移动端右上角：仅首页保留好看的调色盘主题按钮；生活/知识库/我的等页顶栏不显示（桌面端由上方 bar 常驻） */}
-              {isHome && <ThemeSwitcher variant="fun" className="lg:hidden" />}
+              {/* 移动端首页：网页主题钮在左，房子主题 / 光线紧跟其右；
+                  两枚房子按钮通过 postMessage 控制 3D iframe，iframe 内原按钮已隐藏。 */}
+              {isHome && (
+                <div className="flex items-center gap-1 lg:hidden">
+                  <ThemeSwitcher variant="fun" />
+                  <motion.button
+                    type="button"
+                    onClick={() => sendRoomCommand('room:toggleTheme')}
+                    whileTap={{ scale: 0.86, rotate: -12 }}
+                    aria-label="切换房子主题"
+                    aria-expanded={roomThemeOpen}
+                    title="房子主题"
+                    className="group relative flex h-9 w-9 items-center justify-center rounded-full border-1.5 border-ink bg-cream shadow-hard-sm transition-shadow active:shadow-none"
+                  >
+                    <span
+                      aria-hidden
+                      className="absolute inset-[2px] rounded-full opacity-90"
+                      style={{ background: 'conic-gradient(from 40deg, #F2798F, #F7C948, #54C9A3, #5B8DEF, #A46BE0, #F2798F)' }}
+                    />
+                    <span className={cn('relative flex h-[22px] w-[22px] items-center justify-center rounded-full border border-white/70 shadow-sm', roomThemeOpen ? 'bg-lime' : 'bg-cream/95')}>
+                      <Palette size={12.5} strokeWidth={2.4} className="text-ink" />
+                    </span>
+                  </motion.button>
+                  <motion.button
+                    type="button"
+                    onClick={() => sendRoomCommand('room:toggleLight')}
+                    whileTap={{ scale: 0.86, rotate: roomNight ? -18 : 18 }}
+                    aria-label={roomNight ? '切换到白天' : '切换到夜晚'}
+                    title={roomNight ? '白天' : '夜晚'}
+                    className="group relative flex h-9 w-9 items-center justify-center rounded-full border-1.5 border-ink bg-cream shadow-hard-sm transition-shadow active:shadow-none"
+                  >
+                    <span className={cn('relative flex h-[22px] w-[22px] items-center justify-center rounded-full border border-white/70 shadow-sm', roomNight ? 'bg-ink' : 'bg-[#FFE9A8]')}>
+                      {roomNight ? <Sun size={12.5} strokeWidth={2.4} className="text-[#FFE9A8]" /> : <Moon size={12.5} strokeWidth={2.4} className="text-ink" />}
+                    </span>
+                  </motion.button>
+                </div>
+              )}
             </div>
           </div>
         </div>

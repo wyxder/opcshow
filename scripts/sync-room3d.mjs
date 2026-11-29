@@ -128,6 +128,24 @@ const SCENE_PATCHES = [
         'if (openId && frame % 3) return;  // 面板打开时降帧省电',
         'if (openId && frame % 6) return;  // 面板打开时降到 1/6 帧：背景被弹窗遮住，滚动更顺更省电',
     ],
+    // 顶栏代理按钮：房子主题 / 光线按钮搬到主站 header，iframe 通过消息响应，
+    // 并把弹窗开合与夜间状态回传父层，避免两边状态不同步。
+    [
+        '  $("#daynight").onclick = () => { document.body.classList.toggle("night"); const on = document.body.classList.contains("night"); $("#daynight").textContent = on ? "☀" : "☾"; SCENE_API && SCENE_API.night(on); saveTheme({ night: on }); };',
+        '  $("#daynight").onclick = () => { document.body.classList.toggle("night"); const on = document.body.classList.contains("night"); $("#daynight").textContent = on ? "☀" : "☾"; SCENE_API && SCENE_API.night(on); saveTheme({ night: on }); try{parent.postMessage({type:"room:night",on:on},"*")}catch(e){} };',
+    ],
+    [
+        '  const open = () => { panel.hidden = false; btn.classList.add("on"); paintNight(); };',
+        '  const open = () => { panel.hidden = false; btn.classList.add("on"); paintNight(); try{parent.postMessage({type:"room:themePanel",open:true},"*")}catch(e){} };',
+    ],
+    [
+        '  const close = () => { panel.hidden = true; btn.classList.remove("on"); };',
+        '  const close = () => { panel.hidden = true; btn.classList.remove("on"); try{parent.postMessage({type:"room:themePanel",open:false},"*")}catch(e){} };',
+    ],
+    [
+        '  paintNight();\n})();',
+        '  paintNight();\n  try{parent.postMessage({type:"room:themePanel",open:false},"*")}catch(e){}\n  try{parent.postMessage({type:"room:night",on:document.body.classList.contains("night")},"*")}catch(e){}\n  addEventListener("message", e => { const d = e && e.data; if (!d) return;\n    if (d.type === "room:toggleTheme") { panel.hidden ? open() : close(); }\n    if (d.type === "room:openTheme" && panel.hidden) open();\n    if (d.type === "room:toggleLight") $("#daynight").click();\n  });\n})();',
+    ],
 ]
 
 function customizeBuiltPage() {

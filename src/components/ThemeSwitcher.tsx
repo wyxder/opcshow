@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronDown, Palette } from 'lucide-react'
+import { Check, ChevronDown, Palette, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { SWATCH_TOKENS, type ThemeId } from '@/theme/theme'
@@ -96,7 +96,7 @@ export function ThemeSwitcher({
               style={{ background: 'conic-gradient(from 0deg, #F2798F, #F7C948, #54C9A3, #5B8DEF, #A46BE0, #F2798F)' }}
             />
             <span className="relative flex h-[22px] w-[22px] items-center justify-center rounded-full border border-white/70 bg-cream/95 shadow-sm">
-              <Palette size={12.5} strokeWidth={2.5} className="text-ink" />
+              <Sparkles size={13.5} strokeWidth={2.3} className="text-ink" />
             </span>
           </motion.button>
           <AnimatePresence>
@@ -156,12 +156,13 @@ export function ThemeSwitcher({
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
             className={cn(
-              'absolute top-[calc(100%+8px)] z-[80] overflow-hidden rounded-[18px] border-1.5 border-ink bg-cream p-1.5 shadow-hard',
-              variant === 'dot' ? 'w-[228px] max-w-[calc(100vw-24px)]' : 'w-[288px] max-w-[calc(100vw-28px)]',
-              align === 'right' ? 'right-0' : 'left-0',
+              'z-[80] overflow-hidden rounded-[18px] border-1.5 border-ink bg-cream shadow-hard',
+              variant === 'fun'
+                ? 'fixed left-3 right-3 mx-auto top-[calc(88px+env(safe-area-inset-top,0px))] w-[236px] max-w-full p-1'
+                : cn('absolute top-[calc(100%+8px)] p-1.5', variant === 'dot' ? 'w-[228px] max-w-[calc(100vw-24px)]' : 'w-[288px] max-w-[calc(100vw-28px)]', align === 'right' ? 'right-0' : 'left-0'),
             )}
           >
-            <div className="flex items-center justify-between px-2 pb-1.5 pt-1">
+            <div className="flex items-center justify-between px-2 pb-1 pt-0.5">
               <span className="font-mono text-[9px] tracking-[0.2em] text-ink/40">THEME / {themes.length}</span>
               <span className="font-mono text-[9px] text-ink/40">{current.no}</span>
             </div>
@@ -177,16 +178,17 @@ export function ThemeSwitcher({
                     aria-label={`主题 ${t.no} ${t.name}${on ? '，当前已启用' : ''}`}
                     onClick={() => pickTheme(t.id, t.name, t.no)}
                     className={cn(
-                      'flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors',
+                      'flex w-full items-center gap-2.5 rounded-xl px-2 text-left transition-colors',
+                      variant === 'fun' ? 'gap-2 rounded-lg px-1.5 py-1.5' : 'py-2',
                       on ? 'bg-lime/25' : 'hover:bg-paper',
                     )}
                   >
                     <span className="w-5 shrink-0 font-mono text-[9.5px] text-ink/40">{t.no}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12px] font-semibold leading-tight">{t.name}</span>
-                      <span className="mt-0.5 block truncate font-mono text-[8.5px] tracking-[0.14em] text-ink/40">{t.en}</span>
+                      <span className={cn('block truncate font-semibold leading-tight', variant === 'fun' ? 'text-[11.5px]' : 'text-[12px]')}>{t.name}</span>
+                      <span className={cn('mt-0.5 block truncate font-mono tracking-[0.14em] text-ink/40', variant === 'fun' ? 'text-[8px]' : 'text-[8.5px]')}>{t.en}</span>
                     </span>
-                    <ThemeSwatch id={t.id} className="h-4 w-[56px]" />
+                    <ThemeSwatch id={t.id} className={variant === 'fun' ? 'h-3.5 w-[44px]' : 'h-4 w-[56px]'} />
                     <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                       {on && <Check size={13} className="text-ink" />}
                     </span>
@@ -195,7 +197,10 @@ export function ThemeSwitcher({
               })}
             </div>
 
-            <p className="border-t border-dashed border-ink/15 px-2 pb-1 pt-2 font-mono text-[9px] leading-relaxed text-ink/35">
+            <p className={cn(
+              'border-t border-dashed border-ink/15 px-2 leading-relaxed text-ink/35',
+              variant === 'fun' ? 'pb-0.5 pt-1.5 font-mono text-[8.5px]' : 'pb-1 pt-2 font-mono text-[9px]',
+            )}>
               选择会记住，刷新和跳转都保持
             </p>
           </motion.div>

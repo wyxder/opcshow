@@ -34,15 +34,21 @@
     var joy = { x: 0, y: 0, active: false }
     var tap = null
 
-    // 点击波纹：在点击的屏幕坐标扩散一圈光晕，给「点地板走动 / 点物体飞入」一个即时反馈。
+    // 点击波纹：三层彩虹环从内向外依次扩散，随机起始色相让每次点击都不一样。
     // 元素用 CSS transform+opacity 动画（GPU 合成），动画结束即移除，不留 DOM、不卡渲染。
     function spawnRipple(x, y) {
-        var el = document.createElement('div')
-        el.className = 'ripple-fx'
-        el.style.left = x + 'px'
-        el.style.top = y + 'px'
-        document.body.appendChild(el)
-        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el) }, 760)
+        var hue = Math.round(Math.random() * 360)
+        for (var i = 0; i < 3; i++) {
+            var el = document.createElement('div')
+            el.className = 'ripple-fx ripple-layer-' + i
+            el.style.left = x + 'px'
+            el.style.top = y + 'px'
+            el.style.setProperty('--ripple-rotate', (hue + i * 45) + 'deg')
+            document.body.appendChild(el)
+            ;(function (node) {
+                setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node) }, 900)
+            })(el)
+        }
     }
 
     function init() {

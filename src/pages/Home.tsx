@@ -1327,15 +1327,23 @@ export default function Home() {
   const [activeProject, setActiveProject] = useState<Project | null>(null)
   const [cardOpen, setCardOpen] = useState(false)
   const [scenePanelOpen, setScenePanelOpen] = useState(false)
+  const [roomThemeOpen, setRoomThemeOpen] = useState(false)
 
-  // 3D 房间内容面板开合时，自动隐藏 / 恢复首页浮层文案
+  // 3D 房间内容面板 / 主题弹窗开合时，自动隐藏 / 恢复首页浮层文案。
+  // 主题弹窗在 iframe 内部，父层文案必须一起淡出，否则会盖在弹窗上面。
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.data?.type === 'room:panel') setScenePanelOpen(!!e.data.open)
     }
+    const onTheme = (e: Event) => setRoomThemeOpen(Boolean((e as CustomEvent).detail))
     window.addEventListener('message', onMsg)
-    return () => window.removeEventListener('message', onMsg)
+    window.addEventListener('room:themePanelChange', onTheme)
+    return () => {
+      window.removeEventListener('message', onMsg)
+      window.removeEventListener('room:themePanelChange', onTheme)
+    }
   }, [])
+  const heroHidden = scenePanelOpen || roomThemeOpen
 
   useSeo({
     title: '晓叶 · WYX.SPACE',
@@ -1348,7 +1356,7 @@ export default function Home() {
     <>
       {/* 3D 首屏必须整屏铺满，放在 shell 外面才能拿到完整视口宽度（文字版已下线，只保留 3D） */}
       <Room3D>
-        <SceneHero onContact={() => setCardOpen(true)} panelOpen={scenePanelOpen} />
+        <SceneHero onContact={() => setCardOpen(true)} panelOpen={heroHidden} />
       </Room3D>
       <div className="shell">
 
