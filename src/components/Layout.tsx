@@ -531,7 +531,7 @@ function Header() {
                   </motion.button>
                   {/* 场景工具：移动端只保留标签显隐，紧贴顶栏右侧；滑到第二屏后收起 */}
                   {!pastHero && (
-                    <div className="absolute right-0 top-[calc(100%+4px)] flex flex-col items-center gap-1.5">
+                    <div className="absolute right-0 top-[calc(100%+18px)] flex flex-col items-center gap-1.5">
                       <button
                         type="button"
                         onClick={toggleRoomTags}
