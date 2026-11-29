@@ -188,6 +188,17 @@ const SCENE_PATCHES = [
         'home() { focusId = null; goal = Object.assign({}, HOME, { t: HOME.t.clone() }); Object.values(items).forEach(x => x.tag.classList.remove("on")); },',
         'home() { focusId = null; goal = Object.assign({}, HOME, { t: HOME.t.clone() }); if (!phone) userR = R_MAX - 3; Object.values(items).forEach(x => x.tag.classList.remove("on")); },',
     ],
+    // 气泡定位提前到标签判断之前：移动端默认 hidden-tags，原先会直接 return，
+    // 气泡停在屏幕左上角（或看不见），导致「欢迎 / 惊喜」提示在手机上缺失。
+    [
+        '    renderer.render(scene, camera);\n    if ($("#labels").classList.contains("away") || $("#labels").classList.contains("hidden-tags")) return;',
+        '    renderer.render(scene, camera);\n    // bubble above avatar head（先于标签判断：移动端隐藏标签时气泡仍跟随人物）\n    if (bub.classList.contains("show")) { const v = new T.Vector3(av.position.x, 3.0, av.position.z).project(camera); bub.style.left = (v.x * .5 + .5) * innerWidth + "px"; bub.style.top = (-v.y * .5 + .5) * innerHeight + "px"; if (performance.now() > bubT || openId) bub.classList.remove("show"); }\n    if ($("#labels").classList.contains("away") || $("#labels").classList.contains("hidden-tags")) return;',
+    ],
+    // 移除标签块末尾的旧气泡定位（已提前，避免重复计算）
+    [
+        '\n    // bubble above avatar head\n    if (bub.classList.contains("show")) { const v = new T.Vector3(av.position.x, 3.0, av.position.z).project(camera); bub.style.left = (v.x * .5 + .5) * W + "px"; bub.style.top = (-v.y * .5 + .5) * H + "px"; if (performance.now() > bubT || openId) bub.classList.remove("show"); }',
+        '',
+    ],
     // 首屏欢迎语（小人头顶气泡）
     ['"欢迎来到我的小工作室～"', '"欢迎来到我的工作室～"'],
     // 人物先欢迎，再提示「可以点击房间物体有惊喜✨」

@@ -2405,14 +2405,14 @@ async function boot3D() {
     if (t > blinkAt) { u.eyes.forEach(e => e.scale.y = .15); if (t > blinkAt + .12) { u.eyes.forEach(e => e.scale.y = 1.25); blinkAt = t + 2 + Math.random() * 3; } }
     renderer.shadowMap.needsUpdate = performance.now() > (window.__ROOM_FLIGHT_UNTIL || 0);
     renderer.render(scene, camera);
+    // bubble above avatar head（先于标签判断：移动端隐藏标签时气泡仍跟随人物）
+    if (bub.classList.contains("show")) { const v = new T.Vector3(av.position.x, 3.0, av.position.z).project(camera); bub.style.left = (v.x * .5 + .5) * innerWidth + "px"; bub.style.top = (-v.y * .5 + .5) * innerHeight + "px"; if (performance.now() > bubT || openId) bub.classList.remove("show"); }
     if ($("#labels").classList.contains("away") || $("#labels").classList.contains("hidden-tags")) return;
     // tags (screen space, keep away from nav, push apart when overlapping)
     const W = innerWidth, H = innerHeight, top = isPhone() ? 70 : 96, bottom = isPhone() ? H - 80 : H - 20; tagPos.length = 0;
     Object.values(items).forEach(it => { const v = it.anchor.clone(); v.y += it.h * .14; v.project(camera); const vis = v.z < 1; let x = (v.x * .5 + .5) * W, y = (-v.y * .5 + .5) * H; x = Math.max(70, Math.min(W - 70, x)); y = Math.max(top, Math.min(bottom, y)); tagPos.push({ it, x, y, vis }); });
     for (let pass = 0; pass < 3; pass++) for (let i = 0; i < tagPos.length; i++) for (let j = i + 1; j < tagPos.length; j++) { const a = tagPos[i], b = tagPos[j]; const gap = W < 760 ? 58 : 76; if (Math.abs(a.y - b.y) < 36 && Math.abs(a.x - b.x) < gap) { const push = (gap - Math.abs(a.x - b.x)) / 2 + .5, s = a.x <= b.x ? -1 : 1; a.x += s * push; b.x -= s * push; } }
     tagPos.forEach(p => { p.it.tag.style.translate = `${p.x}px ${p.y}px`; p.it.tag.style.opacity = p.vis ? "" : "0"; p.it.tag.classList.toggle("on", hoverId === p.it.m.id || focusId === p.it.m.id); });
-    // bubble above avatar head
-    if (bub.classList.contains("show")) { const v = new T.Vector3(av.position.x, 3.0, av.position.z).project(camera); bub.style.left = (v.x * .5 + .5) * W + "px"; bub.style.top = (-v.y * .5 + .5) * H + "px"; if (performance.now() > bubT || openId) bub.classList.remove("show"); }
   }
   LOADER.to(.95); loop();
   setTimeout(() => { LOADER.done(); setTimeout(() => {

@@ -1327,6 +1327,15 @@ export default function Home() {
   const [scenePanelOpen, setScenePanelOpen] = useState(false)
   const [roomThemeOpen, setRoomThemeOpen] = useState(false)
   const [roomNight, setRoomNight] = useState(false)
+  // 主题弹窗在桌面端位于右上角，不会压住左侧首屏文案；只有移动端需要让它淡出避让
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => setIsDesktop(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   // 3D 房间内容面板 / 主题弹窗开合时，自动隐藏 / 恢复首页浮层文案。
   // 主题弹窗在 iframe 内部，父层文案必须一起淡出，否则会盖在弹窗上面。
@@ -1344,7 +1353,8 @@ export default function Home() {
       window.removeEventListener('room:themePanelChange', onTheme)
     }
   }, [])
-  const heroHidden = scenePanelOpen || roomThemeOpen
+  // 内容面板打开时文案整体淡出；主题弹窗只在移动端避让，桌面端「Hi，我是…」保持显示
+  const heroHidden = scenePanelOpen || (roomThemeOpen && !isDesktop)
 
   useSeo({
     title: '晓叶 · WYX.SPACE',

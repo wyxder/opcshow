@@ -232,6 +232,9 @@ function Header() {
   // 点击发消息给 3D 场景，iframe 再把弹窗开合与夜间状态回传，保持两边视觉一致。
   const [roomThemeOpen, setRoomThemeOpen] = useState(false)
   const [roomNight, setRoomNight] = useState(false)
+  // 点击 3D 物体打开内容面板时，父层顶栏会压住 iframe 面板右上角的 ESC / ✕，
+  // 打开期间让顶栏不接收点击并收起移动端场景控件，关闭后恢复。
+  const [roomPanelOpen, setRoomPanelOpen] = useState(false)
   // 移动端默认把 3D 场景里的标签（关于/足迹/作品…）收起来，桌面端保持常显
   const [roomTagsHidden, setRoomTagsHidden] = useState(true)
   const roomTagsHiddenRef = useRef(true)
@@ -239,6 +242,7 @@ function Header() {
     const onRoomMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; open?: boolean; on?: boolean } | null
       if (data?.type === 'room:themePanel') setRoomThemeOpen(Boolean(data.open))
+      if (data?.type === 'room:panel') setRoomPanelOpen(Boolean(data.open))
       if (data?.type === 'room:night') {
         setRoomNight(Boolean(data.on))
         // iframe 每次重载（换房子主题会 reload）都会先发一次 room:night，借这个时机同步标签显隐
@@ -270,7 +274,7 @@ function Header() {
 
   return (
     <>
-      <header className={cn('fixed inset-x-0 top-0 z-[70]', isAiPage && 'hidden lg:block')}>
+      <header className={cn('fixed inset-x-0 top-0 z-[70]', isAiPage && 'hidden lg:block', roomPanelOpen && 'pointer-events-none')}>
         <div className={cn(isSceneHome ? 'mx-auto w-full max-w-[1160px] px-5' : 'shell')}>
           <div
             className={cn(
@@ -487,7 +491,7 @@ function Header() {
               {/* 移动端首页：网页主题钮在左，房子主题 / 光线紧跟其右；
                   两枚房子按钮通过 postMessage 控制 3D iframe，iframe 内原按钮已隐藏。 */}
               {isHome && (
-                <div className="relative flex items-center gap-1 lg:hidden">
+                <div className={cn('relative flex items-center gap-1 transition-opacity duration-200 lg:hidden', roomPanelOpen && 'pointer-events-none opacity-0')}>
                   <ThemeSwitcher variant="fun" />
                   <motion.button
                     type="button"
@@ -513,12 +517,12 @@ function Header() {
                     aria-label={roomNight ? '切换到白天' : '切换到夜晚'}
                     title={roomNight ? '白天' : '夜晚'}
                     className="group relative flex h-9 w-9 items-center justify-center rounded-full text-white shadow-[0_4px_12px_rgba(28,35,66,0.2)] transition-[box-shadow,transform] active:shadow-none"
-                    style={{ background: roomNight ? 'linear-gradient(150deg, #6E7BE0, #2B3266)' : 'linear-gradient(150deg, #FFD37A, #F0A73C)' }}
+                    style={{ background: roomNight ? 'linear-gradient(150deg, #6E7BE0, #2B3266)' : 'linear-gradient(150deg, #7FC8F0, #3E8ED0)' }}
                   >
                     {roomNight ? (
                       <Sun size={16} strokeWidth={2.3} className="text-[#FFE9A8]" />
                     ) : (
-                      <Moon size={16} strokeWidth={2.3} className="text-[#3A2400]" />
+                      <Moon size={16} strokeWidth={2.3} className="text-white" />
                     )}
                   </motion.button>
                   {/* 场景工具行：标签显隐 / 放大 / 缩小，浮在这排按钮下方一行，
@@ -530,27 +534,27 @@ function Header() {
                       aria-pressed={!roomTagsHidden}
                       aria-label={roomTagsHidden ? '显示房子标签' : '隐藏房子标签'}
                       title={roomTagsHidden ? '显示房子标签' : '隐藏房子标签'}
-                      className="flex h-[27px] w-[27px] items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
                     >
-                      {roomTagsHidden ? <Eye size={13} strokeWidth={2.2} /> : <EyeOff size={13} strokeWidth={2.2} />}
+                      {roomTagsHidden ? <Eye size={15} strokeWidth={2.2} /> : <EyeOff size={15} strokeWidth={2.2} />}
                     </button>
                     <button
                       type="button"
                       onClick={() => sendRoomCommand('room:zoom', { dir: 'in' })}
                       aria-label="放大房子"
                       title="放大房子"
-                      className="flex h-[27px] w-[27px] items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
                     >
-                      <ZoomIn size={13} strokeWidth={2.2} />
+                      <ZoomIn size={15} strokeWidth={2.2} />
                     </button>
                     <button
                       type="button"
                       onClick={() => sendRoomCommand('room:zoom', { dir: 'out' })}
                       aria-label="缩小房子"
                       title="缩小房子"
-                      className="flex h-[27px] w-[27px] items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
                     >
-                      <ZoomOut size={13} strokeWidth={2.2} />
+                      <ZoomOut size={15} strokeWidth={2.2} />
                     </button>
                   </div>
                 </div>

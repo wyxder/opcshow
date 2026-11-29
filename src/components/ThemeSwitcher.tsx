@@ -87,7 +87,8 @@ export function ThemeSwitcher({
             onClick={() => setOpen((v) => !v)}
             whileTap={{ scale: 0.86, rotate: -10 }}
             {...triggerA11y}
-            className="group relative flex h-9 w-9 items-center justify-center rounded-full border-1.5 border-ink bg-lime text-ink shadow-hard-sm transition-colors hover:bg-lime/85 active:shadow-none"
+            className="group relative flex h-9 w-9 items-center justify-center rounded-full text-white shadow-[0_4px_12px_rgba(124,92,216,0.32)] transition-[filter,box-shadow,transform] hover:brightness-105 active:shadow-none"
+            style={{ background: 'linear-gradient(150deg, #C9B8FF, #8059E6)' }}
           >
             <SwatchBook size={15} strokeWidth={2.1} />
           </motion.button>

@@ -23,8 +23,8 @@
 /* 桌面端白天 / 夜晚按钮：去掉内层圆框，用不同底色区分两种状态 */
 #daynight {
     border: 0;
-    background: linear-gradient(150deg, #ffd37a, #f0a73c);
-    color: #3a2400;
+    background: linear-gradient(150deg, #7fc8f0, #3e8ed0);
+    color: #fff;
     box-shadow: 0 4px 12px rgba(28, 35, 66, 0.18);
 }
 
