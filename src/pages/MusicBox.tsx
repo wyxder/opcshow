@@ -359,21 +359,6 @@ export default function MusicBox() {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        {[
-          { title: '写需求', note: 'Lo-fi，不抢注意力', color: 'rgb(var(--c-sky))' },
-          { title: '跑评测', note: '节拍稳定，适合盯日志', color: 'rgb(var(--c-lime))' },
-          { title: '改 bug 到深夜', note: '只能听熟歌，不能听新歌', color: 'rgb(var(--c-rose))' },
-        ].map((c, i) => (
-          <div key={c.title} className="rounded-2xl border-1.5 border-ink bg-cream p-4" style={{ transform: `rotate(${i % 2 === 0 ? -0.6 : 0.6}deg)` }}>
-            <span className="inline-block rounded-full px-2 py-0.5 font-mono text-[9.5px]" style={{ background: c.color }}>
-              SCENE 0{i + 1}
-            </span>
-            <p className="mt-2 text-[13px] font-bold">{c.title}</p>
-            <p className="mt-0.5 text-[10.5px] text-ink/50">{c.note}</p>
-          </div>
-        ))}
-      </div>
     </div>
   )
 }

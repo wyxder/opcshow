@@ -97,13 +97,46 @@ const SCENE_PATCHES = [
         'sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);',
         'sun.shadow.mapSize.set(1024, 1024);',
     ],
+    // 给 public/room-3d/walk.js 暴露场景内部引用（小人移动要操作 av / 障碍物 / 相机方位）
+    [
+        '  SCENE_API = {',
+        '  try { window.__ROOM_WALK_CTX = { T, camera, canvas, av, avHit, hits, items, cam }; } catch (e) {}\n  SCENE_API = {',
+    ],
+    // 行走时暂停站立动画（身体 / 手臂由 walk.js 接管），并在同一帧推进行走
+    [
+        '    const u = av.userData; u.body.position.y = Math.sin(t * 2.2) * .03; u.arms.forEach((a, i) => a.rotation.x = Math.sin(t * 2.2 + i * Math.PI) * .08);',
+        '    const u = av.userData; if (!(window.__ROOM_WALK && window.__ROOM_WALK.isMoving())) { u.body.position.y = Math.sin(t * 2.2) * .03; u.arms.forEach((a, i) => a.rotation.x = Math.sin(t * 2.2 + i * Math.PI) * .08); }\n    if (window.__ROOM_WALK) window.__ROOM_WALK.tick(dt, t);',
+    ],
+    // 行走朝向交给 walk.js；静止时朝向按小人当前位置计算而不是出生点
+    [
+        '    let face = HOME.th; if (focusId && items[focusId]) { const c = items[focusId].view.t; face = Math.atan2(c.x - AVP[0], c.z - AVP[2]); } else face = Math.atan2(camera.position.x - AVP[0], camera.position.z - AVP[2]);\n    let dA = face - av.rotation.y; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); av.rotation.y += dA * Math.min(1, dt * 4);',
+        '    if (!(window.__ROOM_WALK && window.__ROOM_WALK.isMoving())) {\n    let face = HOME.th; if (focusId && items[focusId]) { const c = items[focusId].view.t; face = Math.atan2(c.x - av.position.x, c.z - av.position.z); } else face = Math.atan2(camera.position.x - av.position.x, camera.position.z - av.position.z);\n    let dA = face - av.rotation.y; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); av.rotation.y += dA * Math.min(1, dt * 4);\n    }',
+    ],
+    // 点击后加载性能：把弹窗内容渲染从「飞行结束瞬间」提前到「飞行期间」（主线程空闲），
+    // 飞行结束只做显示，消除 DOM 大注入与相机动画叠加造成的卡顿。
+    [
+        'function openPanel(id, keepScroll) { const m = MOD(id); if (!m) return; PANEL_KEYS = null;\n  const st = keepScroll ? pbody.scrollTop : 0; pbody.innerHTML = RENDER[m.type](m); pbody.scrollTop = st;\n  pbody.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTo(b.dataset.go)));\n  (INIT[m.type] || (() => {}))(m, pbody);',
+        'function renderPanelBody(id, keepScroll) { const m = MOD(id); if (!m) return false; const st = keepScroll ? pbody.scrollTop : 0; pbody.innerHTML = RENDER[m.type](m); pbody.scrollTop = st;\n  pbody.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTo(b.dataset.go)));\n  (INIT[m.type] || (() => {}))(m, pbody); return true;\n}\nfunction openPanel(id, keepScroll, prewarmed) { const m = MOD(id); if (!m) return; PANEL_KEYS = null;\n  if (!prewarmed) renderPanelBody(id, keepScroll);',
+    ],
+    // 飞行开始即预渲染弹窗内容（面板未打开时才预热；面板内跳转仍走原路径），飞行结束直接显示
+    [
+        '  const delay = SCENE_API ? SCENE_API.focus(id) : 0;\n  clearTimeout(goTo.t); goTo.t = setTimeout(() => openPanel(id), delay);',
+        '  const delay = SCENE_API ? SCENE_API.focus(id) : 0;\n  clearTimeout(goTo.t); let prewarmed = false;\n  if (!openId) { try { prewarmed = renderPanelBody(id, false); } catch (e) {} }\n  goTo.t = setTimeout(() => openPanel(id, false, prewarmed), delay);',
+    ],
+    // 面板打开时进一步降帧（背景被弹窗遮住，省电且弹窗滚动更顺）
+    [
+        'if (openId && frame % 3) return;  // 面板打开时降帧省电',
+        'if (openId && frame % 6) return;  // 面板打开时降到 1/6 帧：背景被弹窗遮住，滚动更顺更省电',
+    ],
 ]
 
 function customizeBuiltPage() {
     if (!existsSync(indexFile)) return
     let html = readFileSync(indexFile, 'utf8')
     for (const [from, to] of SCENE_PATCHES) html = html.replace(from, to)
-    if (!html.includes(linkTag)) html = html.replace('</head>', `${linkTag}\n</head>`)
+    const scriptTag = '<script src="./walk.js" defer></script>'
+    if (!html.includes(linkTag)) html = html.replace('</head>', `${linkTag}\n${scriptTag}\n</head>`)
+    else if (!html.includes(scriptTag)) html = html.replace('</head>', `${scriptTag}\n</head>`)
     writeFileSync(indexFile, html)
 }
 

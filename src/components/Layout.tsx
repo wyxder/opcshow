@@ -209,8 +209,8 @@ function Header() {
     item.to === '/'
       ? pathname === '/'
       : pathname.startsWith('/' + item.key) ||
-        // 百宝箱 / 资源中心（/work/*）归属 AI知识库分组，进入这些页面时也要高亮它
-        (item.key === 'learn' && pathname.startsWith('/work'))
+      // 百宝箱 / 资源中心（/work/*）归属 AI知识库分组，进入这些页面时也要高亮它
+      (item.key === 'learn' && pathname.startsWith('/work'))
   // 当前所在的 01—06 分组：移动端顶栏只展开这一组的子菜单。
   // 「百宝箱 / 资源中心」(/work/*) 的子项已上移到 AI知识库分组，而 work 本身设了 noDropdown，
   // 若不映射，进入这些页面时 currentSection 会命中 work → 顶栏三个 tab 全部消失。
@@ -289,22 +289,13 @@ function Header() {
                 )
               })}
               {isMeSection && (
-                <>
-                  <button
-                    onClick={() => setConnectOpen(true)}
-                    className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-1.5 border-ink bg-ink px-2 py-1 text-[10.5px] text-paper"
-                  >
-                    <MessageCircle size={10.5} className="shrink-0" />
-                    交朋友
-                  </button>
-                  <Link
-                    to="/admin"
-                    className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-ink/15 bg-paper px-2 py-1 text-[10.5px] text-ink/60"
-                  >
-                    <Settings size={10.5} className="shrink-0" />
-                    后台
-                  </Link>
-                </>
+                <Link
+                  to="/admin"
+                  className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-ink/15 bg-paper px-2 py-1 text-[10.5px] text-ink/60"
+                >
+                  <Settings size={10.5} className="shrink-0" />
+                  后台
+                </Link>
               )}
             </nav>
 

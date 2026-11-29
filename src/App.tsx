@@ -55,7 +55,7 @@ function AnimatedOutlet() {
             <Route path="life/moments" element={<Moments />} />
             <Route path="life/travel" element={<Travel />} />
             <Route path="life/music" element={<MusicBox />} />
-            <Route path="me" element={<Navigate to="/me/media" replace />} />
+            <Route path="me" element={<Navigate to="/me/guestbook" replace />} />
             <Route path="me/media" element={<Media />} />
             <Route path="me/guestbook" element={<Guestbook />} />
             <Route path="me/friends" element={<Friends />} />
