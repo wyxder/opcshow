@@ -34,7 +34,7 @@ import {
   Wand2,
   type LucideIcon,
 } from 'lucide-react'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { navItems, type NavChild } from '@/data/nav'
@@ -42,6 +42,7 @@ import { projects } from '@/data/projects'
 import { articleSearchIndex } from '@/data/articles.index'
 import { links, profile, siteMeta } from '@/data/site'
 import { cn, usePrefersReducedMotion } from '@/lib/utils'
+import { getHomeView, subscribeHomeView, toggleHomeView } from '@/lib/homeView'
 import { openAssistant, setAssistantContext } from '@/lib/assistant'
 import { highlightParts, matchScore, pushRecentSearch, readRecentSearches } from '@/lib/search'
 import { Marquee } from '@/components/ui/primitives'
@@ -154,6 +155,9 @@ function Header() {
   const reduce = usePrefersReducedMotion()
   // 首页只走底部 6 个主菜单栏，顶部那排分栏菜单在首页不显示
   const isHome = pathname === '/'
+  // 3D 首屏时场景铺满整屏，顶栏改为悬浮在场景最上层，留白与场景内容对齐（20px）
+  const homeView = useSyncExternalStore(subscribeHomeView, getHomeView, getHomeView)
+  const isSceneHome = isHome && homeView === 'scene'
   const closeTimer = useRef<number | null>(null)
 
   // hover 意图：进入即刻展开，离开延时 180ms 再收起（期间重新进入则取消）
@@ -212,7 +216,7 @@ function Header() {
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-[70]">
-        <div className="shell">
+        <div className={cn(isSceneHome ? 'mx-auto w-full max-w-[1160px] px-5' : 'shell')}>
           <div
             className={cn(
               'mt-3 flex items-center justify-between gap-3 rounded-[18px] border-1.5 border-ink bg-cream/90 px-3 py-2 backdrop-blur-xl transition-all duration-300',
@@ -229,15 +233,15 @@ function Header() {
               <span className="relative block h-9 w-9 shrink-0 -rotate-3 overflow-hidden rounded-[11px] border-1.5 border-ink bg-cream shadow-hard-sm transition-transform duration-300 group-hover:rotate-0">
                 <img
                   src="/image/logo-144.png"
-                  alt="晓叶 · WYX.SPACE 标志"
+                  alt="WYX·LAB ai studio 标志"
                   width={36}
                   height={36}
                   className="h-full w-full object-cover"
                 />
               </span>
               <span className="leading-none">
-                <span className="block text-[15px] font-extrabold tracking-tight">晓叶</span>
-                <span className="mt-1 block font-mono text-[9px] tracking-[0.18em] text-ink/45">WYX.SPACE / 2026</span>
+                <span className="block text-[13px] font-extrabold tracking-tight">WYX·LAB</span>
+                <span className="mt-0.5 block font-mono text-[8.5px] tracking-[0.16em] text-ink/45">ai studio</span>
               </span>
             </Link>
 
@@ -301,9 +305,9 @@ function Header() {
               )}
             </nav>
 
-            {/* desktop nav：一级项间距拉开（gap 5 / xl 7），下拉面板仍对准各自项 */}
+            {/* desktop nav：收紧间距让整条菜单栏更短、更居中（下拉面板仍对准各自项） */}
             <nav
-              className="hidden shrink-0 items-center gap-x-3 px-1 lg:flex xl:gap-x-7"
+              className="hidden shrink-0 items-center gap-x-0.5 px-1 lg:flex xl:gap-x-1.5"
               onMouseLeave={scheduleClose}
               onBlur={(e) => {
                 // 焦点离开整个导航容器才收起；在一级/二级之间移动不会关
@@ -315,95 +319,95 @@ function Header() {
                 // 首页是「直达型」一级项：hover / 聚焦 / 点击都不展开下拉，也不显示箭头
                 const plain = item.noDropdown === true
                 return (
-                <div
-                  key={item.key}
-                  className="relative"
-                  onMouseEnter={() => (plain ? setOpenKey(null) : openNow(item.key))}
-                  onFocus={() => (plain ? setOpenKey(null) : openNow(item.key))}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') {
-                      setOpenKey(null)
-                      ;(e.currentTarget.querySelector('a') as HTMLElement | null)?.focus()
-                    }
-                  }}
-                >
-                  <Link
-                    to={item.to}
-                    aria-current={isActive(item) ? 'page' : undefined}
-                    aria-haspopup={plain ? undefined : 'true'}
-                    aria-expanded={plain ? undefined : openKey === item.key}
-                    onClick={() => setOpenKey(plain ? null : openKey === item.key ? null : item.key)}
-                    className={cn(
-                      // whitespace-nowrap：6 个菜单项后导航变挤，禁止「首页」被折成两行
-                      'relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-2 text-[12px] font-medium transition-colors xl:px-3.5 xl:text-[13px]',
-                      isActive(item) ? 'text-ink' : 'text-ink/60 hover:text-ink',
-                    )}
+                  <div
+                    key={item.key}
+                    className="relative"
+                    onMouseEnter={() => (plain ? setOpenKey(null) : openNow(item.key))}
+                    onFocus={() => (plain ? setOpenKey(null) : openNow(item.key))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setOpenKey(null)
+                          ; (e.currentTarget.querySelector('a') as HTMLElement | null)?.focus()
+                      }
+                    }}
                   >
-                    {isActive(item) && (
-                      <motion.span
-                        layoutId="nav-pill"
-                        className="absolute inset-0 -z-10 rounded-full border-1.5 border-ink bg-lime"
-                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                      />
-                    )}
-                    <span className="hidden font-mono text-[9px] opacity-40 xl:inline">{item.index}</span>
-                    {item.label}
-                    {!plain && <ChevronDown size={11} className={cn('transition-transform', openKey === item.key && 'rotate-180')} />}
-                  </Link>
+                    <Link
+                      to={item.to}
+                      aria-current={isActive(item) ? 'page' : undefined}
+                      aria-haspopup={plain ? undefined : 'true'}
+                      aria-expanded={plain ? undefined : openKey === item.key}
+                      onClick={() => setOpenKey(plain ? null : openKey === item.key ? null : item.key)}
+                      className={cn(
+                        // whitespace-nowrap：6 个菜单项后导航变挤，禁止「首页」被折成两行
+                        'relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-2 text-[12px] font-medium transition-colors xl:px-3.5 xl:text-[13px]',
+                        isActive(item) ? 'text-ink' : 'text-ink/60 hover:text-ink',
+                      )}
+                    >
+                      {isActive(item) && (
+                        <motion.span
+                          layoutId="nav-pill"
+                          className="absolute inset-0 -z-10 rounded-full border-1.5 border-ink bg-lime"
+                          transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                        />
+                      )}
+                      <span className="hidden font-mono text-[9px] opacity-40 xl:inline">{item.index}</span>
+                      {item.label}
+                      {!plain && <ChevronDown size={11} className={cn('transition-transform', openKey === item.key && 'rotate-180')} />}
+                    </Link>
 
-                  {/* 紧凑下拉：挂在当前导航项文字正下方，单列、不遮满屏。
+                    {/* 紧凑下拉：挂在当前导航项文字正下方，单列、不遮满屏。
                       定位放在外层：framer-motion 会写内联 transform，
                       直接给 motion 元素挂 -translate-x-1/2 会被覆盖。 */}
-                  {!plain && (
-                  <div
-                    className={cn(
-                      // -mt-1.5 + pt-1.5 补一段透明桥接热区，消除一级与面板之间因间隙导致的 mouseleave 闪烁；
-                      // 展开项的 wrapper 抬到 z-[95]，避免相邻一级项的桥接热区盖在其之上抢走 hover
-                      'absolute top-full -mt-1.5 hidden w-[244px] pt-1.5 lg:block',
-                      openKey === item.key ? 'z-[95]' : 'z-[80]',
-                      i === 0 ? 'left-0' : i === arr.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2',
+                    {!plain && (
+                      <div
+                        className={cn(
+                          // -mt-1.5 + pt-1.5 补一段透明桥接热区，消除一级与面板之间因间隙导致的 mouseleave 闪烁；
+                          // 展开项的 wrapper 抬到 z-[95]，避免相邻一级项的桥接热区盖在其之上抢走 hover
+                          'absolute top-full -mt-1.5 hidden w-[244px] pt-1.5 lg:block',
+                          openKey === item.key ? 'z-[95]' : 'z-[80]',
+                          i === 0 ? 'left-0' : i === arr.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2',
+                        )}
+                      >
+                        <AnimatePresence>
+                          {openKey === item.key && (
+                            <motion.div
+                              key={item.key}
+                              initial={{ opacity: 0, y: reduce ? 0 : -4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: reduce ? 0 : -4 }}
+                              transition={{ duration: 0.14, ease: 'easeOut' }}
+                            >
+                              <div className="overflow-hidden rounded-[14px] border-1.5 border-ink bg-cream shadow-hard-sm">
+                                {item.children.map((child) => {
+                                  const Icon = icons[child.icon ?? 'sparkles'] ?? Sparkles
+                                  const childActive = isChildActive(child)
+                                  return (
+                                    <Link
+                                      key={child.to}
+                                      to={child.to}
+                                      onClick={() => setOpenKey(null)}
+                                      aria-current={childActive ? 'page' : undefined}
+                                      className={cn(
+                                        'group flex items-center gap-2.5 border-b border-ink/8 px-2.5 py-1.5 transition-colors last:border-0 hover:bg-lime/25',
+                                        childActive && 'bg-lime/25',
+                                      )}
+                                    >
+                                      <Icon size={13} className="shrink-0 text-ink/40 transition group-hover:text-ink" />
+                                      <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-[12px] font-medium leading-tight">{child.label}</span>
+                                        <span className="mt-0.5 block truncate text-[10px] leading-tight text-ink/40">{child.desc}</span>
+                                      </span>
+                                      <ArrowUpRight size={11} className="shrink-0 text-ink/20 opacity-0 transition group-hover:opacity-100" />
+                                    </Link>
+                                  )
+                                })}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
                     )}
-                  >
-                    <AnimatePresence>
-                      {openKey === item.key && (
-                        <motion.div
-                          key={item.key}
-                          initial={{ opacity: 0, y: reduce ? 0 : -4 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: reduce ? 0 : -4 }}
-                          transition={{ duration: 0.14, ease: 'easeOut' }}
-                        >
-                          <div className="overflow-hidden rounded-[14px] border-1.5 border-ink bg-cream shadow-hard-sm">
-                            {item.children.map((child) => {
-                              const Icon = icons[child.icon ?? 'sparkles'] ?? Sparkles
-                              const childActive = isChildActive(child)
-                              return (
-                                <Link
-                                  key={child.to}
-                                  to={child.to}
-                                  onClick={() => setOpenKey(null)}
-                                  aria-current={childActive ? 'page' : undefined}
-                                  className={cn(
-                                    'group flex items-center gap-2.5 border-b border-ink/8 px-2.5 py-1.5 transition-colors last:border-0 hover:bg-lime/25',
-                                    childActive && 'bg-lime/25',
-                                  )}
-                                >
-                                  <Icon size={13} className="shrink-0 text-ink/40 transition group-hover:text-ink" />
-                                  <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-[12px] font-medium leading-tight">{child.label}</span>
-                                    <span className="mt-0.5 block truncate text-[10px] leading-tight text-ink/40">{child.desc}</span>
-                                  </span>
-                                  <ArrowUpRight size={11} className="shrink-0 text-ink/20 opacity-0 transition group-hover:opacity-100" />
-                                </Link>
-                              )
-                            })}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
                   </div>
-                  )}
-                </div>
                 )
               })}
 
@@ -411,6 +415,7 @@ function Header() {
 
             {/* actions：搜索 + 主题钮紧靠成组（小间距），主题钮已缩短为纯图标胶囊 */}
             <div className="flex items-center gap-1.5">
+              {isHome && <HomeViewToggle />}
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setPaletteOpen(true)}
@@ -449,6 +454,24 @@ function Header() {
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <ConnectModal open={connectOpen} onClose={() => setConnectOpen(false)} />
     </>
+  )
+}
+
+/** 首页首屏视图切换：3D 房间 ↔ 文字版（状态持久化，见 lib/homeView） */
+function HomeViewToggle() {
+  const view = useSyncExternalStore(subscribeHomeView, getHomeView, getHomeView)
+  const isScene = view === 'scene'
+  return (
+    <button
+      type="button"
+      onClick={() => toggleHomeView()}
+      aria-label={isScene ? '切换到文字版首页' : '切换到 3D 房间首页'}
+      title={isScene ? '切换到文字版首页' : '切换到 3D 房间首页'}
+      className="flex h-8 items-center gap-1.5 rounded-full border-1.5 border-ink/15 bg-paper px-2 text-[11px] text-ink/55 transition hover:border-ink hover:text-ink"
+    >
+      <Box size={13} />
+      <span className="hidden lg:inline">{isScene ? '文字版' : '3D 房间'}</span>
+    </button>
   )
 }
 

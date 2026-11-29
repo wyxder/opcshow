@@ -1,0 +1,58 @@
+/*
+ * 首页嵌入定制样式。由 scripts/sync-room3d.mjs 在同步完成后自动注入成品页 <head> 末尾，
+ * 因此每次 dev / build 从 3D home 源重新同步都不会丢失。
+ *
+ * 1) 首屏品牌与导航改由主站顶栏承担；主题 / 灯光两枚圆形按钮横排悬浮在场景右上。
+ * 2) 成品自带的左下文案由主站 SceneHero 取代，这里整块隐藏。
+ * 3) 竖屏恢复缩放按钮（成品默认隐藏），房子默认最小缩放后两侧空间充足。
+ */
+.topbar {
+    top: calc(78px + env(safe-area-inset-top, 0px));
+    right: max(20px, env(safe-area-inset-right, 0px));
+    left: auto;
+    gap: 0;
+    padding: 0;
+}
+
+.logo,
+.nav {
+    display: none;
+}
+
+/* 主题面板贴着按钮下方展开，避免盖住按钮本身 */
+.themepanel {
+    top: calc(124px + env(safe-area-inset-top, 0px));
+    right: max(20px, env(safe-area-inset-right, 0px));
+}
+
+/* 成品内的「hi，我是…」文案已被主站 SceneHero 取代 */
+.hero {
+    display: none;
+}
+
+@media (max-width: 760px) {
+    .themepanel {
+        top: calc(124px + env(safe-area-inset-top, 0px));
+        right: 12px;
+    }
+
+    /* 竖屏也保留放大 / 缩小按钮，放在右侧中部，避开顶部文案、AI 入口与底栏 */
+    .zoomctl {
+        display: flex;
+        right: 12px;
+        top: 42%;
+        bottom: auto;
+        transform: translateY(-50%);
+        gap: 6px;
+    }
+
+    .zoomctl button {
+        width: 34px;
+        height: 34px;
+        font-size: 17px;
+    }
+
+    #hint {
+        display: none;
+    }
+}

@@ -1,0 +1,90 @@
+/**
+ * 把 3D home 的成品页面同步到 public/room-3d（首页 iframe 原样加载）。
+ *
+ * 约定：
+ *   · 源头 `3D home/3d-room-website-main/我的网站/my-site` 只读，绝不修改；
+ *   · 同步副本提交进仓库，源目录不存在（CI / 他人 clone）时跳过，直接用现有副本；
+ *   · 成品是单文件 index.html + vendor/three.min.js，无构建步骤。
+ *
+ * 注意：本环境 node 的 fs.cpSync 在含中文路径 + 递归目录时会让进程静默退出（127），
+ * 因此统一用 copyFileSync + 手写递归，避免构建中断或误删 index.html。
+ *
+ * 用法：node scripts/sync-room3d.mjs（dev / build 前置自动执行）
+ */
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)))
+const src = join(root, '3D home', '3d-room-website-main', '我的网站', 'my-site')
+const dest = join(root, 'public', 'room-3d')
+const indexFile = join(dest, 'index.html')
+const linkTag = '<link rel="stylesheet" href="./embed.css">'
+
+function copyDir(from, to) {
+    mkdirSync(to, { recursive: true })
+    for (const name of readdirSync(from)) {
+        const f = join(from, name)
+        const t = join(to, name)
+        if (statSync(f).isDirectory()) copyDir(f, t)
+        else copyFileSync(f, t)
+    }
+}
+
+/**
+ * 成品页定制：注入嵌入样式 + 改写 3D 相机默认构图。
+ *
+ * - 样式放在 public/room-3d/embed.css，这里补一行引用到成品 <head> 末尾；
+ * - 相机 HOME 是成品脚本里的局部常量，CSS 改不到，只能在这里按精确文本替换：
+ *   桌面把镜头目标左移，让房子落在画面右中；竖屏目标回到房间中心附近，让房子居中。
+ * 不改动 3D home 源目录，每次从源重新同步后这些定制仍然生效。
+ */
+const SCENE_PATCHES = [
+    [
+        'const HOME = { t: new T.Vector3(-3.4, 1.3, 3.4), r: phone ? 48 : 35, th: .78, ph: .6 };',
+        'const HOME = { t: new T.Vector3(phone ? 1.2 : -4.6, phone ? 1.9 : 1.2, phone ? 1.2 : 3.4), r: phone ? 52 : 44, th: .78, ph: .6 };',
+    ],
+    // 距离归一化在 resize 里重算，需要同口径改掉，否则首帧就被打回原值
+    [
+        '(w < h ? 48 : 35) * Math.max(1, 1.25 - w / 4000)',
+        '(w < h ? 52 : 44) * Math.max(1, 1.25 - w / 4000)',
+    ],
+    // 首屏默认用最小缩放（userR 顶到最远），房子与四周文案、工具按钮互不遮挡
+    [
+        'const R_MIN = -8, R_MAX = 12;',
+        'const R_MIN = -8, R_MAX = 12;\n  userR = R_MAX;',
+    ],
+    // 内容面板打开 / 关闭时通知父层，让主站 SceneHero 文案自动淡出隐藏
+    [
+        'document.body.classList.add("popen"); openId = id; }',
+        'document.body.classList.add("popen"); openId = id; try{parent.postMessage({type:"room:panel",open:true},"*")}catch(e){} }',
+    ],
+    [
+        'function closePanel() { document.body.classList.remove("popen");',
+        'function closePanel() { try{parent.postMessage({type:"room:panel",open:false},"*")}catch(e){} document.body.classList.remove("popen");',
+    ],
+]
+
+function customizeBuiltPage() {
+    if (!existsSync(indexFile)) return
+    let html = readFileSync(indexFile, 'utf8')
+    for (const [from, to] of SCENE_PATCHES) html = html.replace(from, to)
+    if (!html.includes(linkTag)) html = html.replace('</head>', `${linkTag}\n</head>`)
+    writeFileSync(indexFile, html)
+}
+
+if (!existsSync(join(src, 'index.html'))) {
+    customizeBuiltPage()
+    console.log('[sync-room3d] 源目录不存在，使用 public/room-3d 现有副本')
+    process.exit(0)
+}
+
+mkdirSync(dest, { recursive: true })
+copyFileSync(join(src, 'index.html'), join(dest, 'index.html'))
+for (const name of ['vendor', 'media']) {
+    const from = join(src, name)
+    if (existsSync(from)) copyDir(from, join(dest, name))
+}
+
+customizeBuiltPage()
+console.log('[sync-room3d] 已同步 3D 成品到 public/room-3d')

@@ -35,6 +35,8 @@ export const STORAGE_KEYS = {
   articleComments: namespaced('article-comments'),
   /** 后台编辑器正文形态：md 为 Markdown 抽屉，json 为旧 JSON 弹窗（L1 回滚入口） */
   adminEditorMode: namespaced('admin-editor-mode'),
+  /** 首页首屏视图：scene（3D 房间）/ text（文字版 Hero） */
+  homeView: namespaced('home-view'),
   /** 后台编辑器分屏三态：split / source / preview */
   adminEditorSplit: namespaced('admin-editor-split'),
   /** 未保存的 Markdown 草稿（只存文本，不存 sections，避免双真源） */

@@ -26,9 +26,10 @@ import {
   Trophy,
 
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { ProjectCover, ProjectModal } from '@/components/ProjectModal'
+import { Room3D } from '@/components/Room3D'
 import { Modal } from '@/components/ui/Modal'
 import { CountUp, Marquee, Plate, Reveal, SectionHead } from '@/components/ui/primitives'
 import { articleMeta } from '@/data/articles.index'
@@ -38,6 +39,7 @@ import { projects } from '@/data/projects'
 import type { Project } from '@/data/projects'
 import { cn, usePrefersReducedMotion } from '@/lib/utils'
 import { personJsonLd, useSeo } from '@/lib/seo'
+import { getHomeView, subscribeHomeView } from '@/lib/homeView'
 
 const colorMap: Record<string, string> = {
   lime: 'rgb(var(--c-lime))',
@@ -313,6 +315,69 @@ function Hero({ onContact }: { onContact: () => void }) {
         <span>01 — HELLO</span>
       </div>
     </section>
+  )
+}
+
+/**
+ * 3D 首屏里的自我介绍浮层。
+ *
+ * 复用文字版 Hero 的文案与视觉语言（HELLO / 晓叶 / 我是一名 … / CTA），
+ * 叠在 3D 场景之上：桌面左中，移动端顶部两行。这样 3D 场景仍然铺满整屏，
+ * 左侧信息区不会挤压房子，移动端也不会被文案或按钮遮挡。
+ */
+function SceneHero({ onContact, panelOpen }: { onContact: () => void; panelOpen: boolean }) {
+  // 面板打开时整块淡出、禁用交互，让内容面板独占视线
+  const fade = panelOpen ? 'opacity-0 -translate-y-2 pointer-events-none' : 'opacity-100 translate-y-0'
+  const base = 'scene-hero transition-all duration-300 ease-out'
+  return (
+    <>
+      {/* 移动端：顶部两行，房子在下方居中；面板打开时整块淡出隐藏 */}
+      <div className={`${base} ${fade} pointer-events-none absolute inset-x-0 top-[120px] z-20 px-5 lg:hidden`}>
+        <div className="flex items-baseline justify-center gap-2 text-center">
+          <span className="font-mono text-[9px] tracking-[0.24em] text-ink/45">HELLO</span>
+          <span className="h-px w-4 bg-ink/25" aria-hidden />
+          <span className="text-[12px] font-bold text-ink/60">你好，我是</span>
+          <span className="hero-name text-[28px] font-black leading-none tracking-[-0.05em]">晓叶</span>
+          <span aria-hidden className="animate-wiggle text-[17px] leading-none">👋</span>
+        </div>
+        <p className="mt-1.5 text-center text-[13px] font-bold text-ink/85">
+          我是一名 <Typewriter words={heroRoles} />
+        </p>
+      </div>
+
+      {/* 桌面：左中，组件放大并整体左移；面板打开时整块淡出隐藏 */}
+      <div className={`${base} ${fade} pointer-events-none absolute inset-0 z-20 hidden lg:block`}>
+        <div className="relative mx-auto h-full w-full max-w-[1240px] px-5">
+          <div className="pointer-events-auto absolute inset-y-0 -left-4 flex w-[520px] flex-col justify-center xl:-left-6">
+            <div className="flex items-baseline gap-2">
+              <span className="font-mono text-[11px] tracking-[0.28em] text-ink/45">HELLO</span>
+              <span className="h-px w-6 bg-ink/25" aria-hidden />
+              <span className="text-[16px] font-bold text-ink/60">你好，我是</span>
+            </div>
+            <div className="mt-2 flex items-baseline gap-3">
+              <span className="hero-name text-[clamp(60px,6.4vw,98px)] font-black leading-[0.98] tracking-[-0.055em]">晓叶</span>
+              <span aria-hidden className="animate-wiggle text-[clamp(28px,3vw,44px)] leading-none">👋</span>
+            </div>
+            <p className="mt-4 text-[clamp(18px,1.6vw,24px)] font-bold leading-snug text-ink/85">
+              我是一名 <Typewriter words={heroRoles} />
+            </p>
+            <p className="mt-3 max-w-[460px] text-[14px] leading-[1.9] text-ink-soft">
+              陕西科技大学多模态 AI 方向硕士在读，CCF-A 学生一作在投，{figures.products} 款 AI 商业产品上线者，
+              {figures.mainPlatformFollowers} 粉 AI 自媒体博主。信奉「把 Agent 做成产品，把产品做成事业」。
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              <a href="#projects" className="hero-cta-primary group">
+                <Rocket size={16} className="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                看看我的项目
+              </a>
+              <button type="button" onClick={onContact} className="hero-cta-secondary">
+                <Mail size={15} /> 联系我
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -1436,6 +1501,18 @@ function HomeCTA() {
 export default function Home() {
   const [activeProject, setActiveProject] = useState<Project | null>(null)
   const [cardOpen, setCardOpen] = useState(false)
+  const [scenePanelOpen, setScenePanelOpen] = useState(false)
+  // 首屏视图与顶栏切换按钮共享同一份持久化状态
+  const heroView = useSyncExternalStore(subscribeHomeView, getHomeView, getHomeView)
+
+  // 3D 房间内容面板开合时，自动隐藏 / 恢复首页浮层文案
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type === 'room:panel') setScenePanelOpen(!!e.data.open)
+    }
+    window.addEventListener('message', onMsg)
+    return () => window.removeEventListener('message', onMsg)
+  }, [])
 
   useSeo({
     title: '晓叶 · WYX.SPACE',
@@ -1445,91 +1522,99 @@ export default function Home() {
   })
 
   return (
-    <div className="shell">
-      <Hero onContact={() => setCardOpen(true)} />
+    <>
+      {/* 3D 首屏必须整屏铺满，放在 shell 外面才能拿到完整视口宽度 */}
+      {heroView === 'scene' && (
+        <Room3D>
+          <SceneHero onContact={() => setCardOpen(true)} panelOpen={scenePanelOpen} />
+        </Room3D>
+      )}
+      <div className="shell">
+        {heroView === 'text' && <Hero onContact={() => setCardOpen(true)} />}
 
-      {/* 奖项跑马灯：负 margin 抵消 shell 左右 gutter，整行占满视口宽度 */}
-      <div className="relative my-10 mx-[calc(50%_-_50vw)] overflow-hidden border-y-1.5 border-ink bg-lime py-2.5">
-        <Marquee
-          speed={32}
-          items={awards.slice(0, 8).map((a) => (
-            <span className="flex items-center gap-2 text-[13px] font-semibold">
-              <Award size={13} />
-              {a.name}
-              <span className="text-ink/50">{a.rank}</span>
-            </span>
-          ))}
-        />
-        <span className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-lime to-transparent" />
-        <span className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-lime to-transparent" />
-      </div>
-
-      <section className="space-y-14 pb-6">
-        <SkillsBento />
-        <ProjectCarousel onOpen={setActiveProject} paused={!!activeProject} />
-        <Honors />
-        <SceneWall />
-        <LifeTeaser />
-        <HomeCTA />
-      </section>
-
-      <ProjectModal project={activeProject} onClose={() => setActiveProject(null)} />
-
-      {/* name card modal */}
-      <Modal open={cardOpen} onClose={() => setCardOpen(false)} bare className="max-w-md">
-        <div className="relative overflow-hidden rounded-[26px]">
-          <div className="absolute inset-0 halftone opacity-20" />
-          <div className="relative bg-lime px-6 pb-5 pt-7">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="font-mono text-[9px] tracking-[0.22em] text-ink/50">PERSONAL CARD / 2026</p>
-                <h3 className="mt-2 text-[30px] font-extrabold leading-none">晓叶</h3>
-                <p className="mt-1.5 font-mono text-[10px] tracking-[0.18em] text-ink/55">WEI YUNXIAO · AI FULLSTACK</p>
-              </div>
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-1.5 border-ink bg-cream font-display text-xl font-extrabold">
-                魏
-              </div>
-            </div>
-            <p className="mt-4 text-[12.5px] leading-relaxed text-ink/75">
-              信息与通信工程硕士（多模态 AI），7 款 AI 付费产品作者，2.3w 粉 AI 内容创作者。正在找 AI 全栈 / 智能体开发实习。
-            </p>
-          </div>
-          <div className="relative bg-cream px-6 py-5">
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                ['年龄', '24 岁'],
-                ['家乡', '重庆万州'],
-                ['学历', '硕士在读 · 研二'],
-                ['到岗', '随时 · 6 个月+'],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <p className="font-mono text-[9.5px] tracking-[0.16em] text-ink/35">{k}</p>
-                  <p className="mt-0.5 text-[12px] font-semibold">{v}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 space-y-1.5 border-t border-dashed border-ink/20 pt-3.5 text-[11.5px]">
-              <p className="flex items-center gap-2">
-                <Mail size={12} className="text-ink/40" /> {profile.email}
-              </p>
-              <p className="flex items-center gap-2">
-                <MessageCircle size={12} className="text-ink/40" /> 微信 {profile.wechat} · 电话 {profile.phone}
-              </p>
-              <p className="flex items-center gap-2">
-                <MapPin size={12} className="text-ink/40" /> 西安 · 可接受远程 / 出差
-              </p>
-            </div>
-            <div className="mt-4 flex gap-2">
-              <a href={`mailto:${profile.email}`} className="btn-ink flex-1 !py-2 !text-[12px]">
-                发邮件
-              </a>
-              <Link to="/me/media" onClick={() => setCardOpen(false)} className="btn flex-1 !py-2 !text-[12px]">
-                了解更多
-              </Link>
-            </div>
-          </div>
+        {/* 奖项跑马灯：负 margin 抵消 shell 左右 gutter，整行占满视口宽度 */}
+        <div className="relative my-10 mx-[calc(50%_-_50vw)] overflow-hidden border-y-1.5 border-ink bg-lime py-2.5">
+          <Marquee
+            speed={32}
+            items={awards.slice(0, 8).map((a) => (
+              <span className="flex items-center gap-2 text-[13px] font-semibold">
+                <Award size={13} />
+                {a.name}
+                <span className="text-ink/50">{a.rank}</span>
+              </span>
+            ))}
+          />
+          <span className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-lime to-transparent" />
+          <span className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-lime to-transparent" />
         </div>
-      </Modal>
-    </div>
+
+        <section className="space-y-14 pb-6">
+          <SkillsBento />
+          <ProjectCarousel onOpen={setActiveProject} paused={!!activeProject} />
+          <Honors />
+          <SceneWall />
+          <LifeTeaser />
+          <HomeCTA />
+        </section>
+
+        <ProjectModal project={activeProject} onClose={() => setActiveProject(null)} />
+
+        {/* name card modal */}
+        <Modal open={cardOpen} onClose={() => setCardOpen(false)} bare className="max-w-md">
+          <div className="relative overflow-hidden rounded-[26px]">
+            <div className="absolute inset-0 halftone opacity-20" />
+            <div className="relative bg-lime px-6 pb-5 pt-7">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-mono text-[9px] tracking-[0.22em] text-ink/50">PERSONAL CARD / 2026</p>
+                  <h3 className="mt-2 text-[30px] font-extrabold leading-none">晓叶</h3>
+                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.18em] text-ink/55">WEI YUNXIAO · AI FULLSTACK</p>
+                </div>
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-1.5 border-ink bg-cream font-display text-xl font-extrabold">
+                  魏
+                </div>
+              </div>
+              <p className="mt-4 text-[12.5px] leading-relaxed text-ink/75">
+                信息与通信工程硕士（多模态 AI），7 款 AI 付费产品作者，2.3w 粉 AI 内容创作者。正在找 AI 全栈 / 智能体开发实习。
+              </p>
+            </div>
+            <div className="relative bg-cream px-6 py-5">
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  ['年龄', '24 岁'],
+                  ['家乡', '重庆万州'],
+                  ['学历', '硕士在读 · 研二'],
+                  ['到岗', '随时 · 6 个月+'],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <p className="font-mono text-[9.5px] tracking-[0.16em] text-ink/35">{k}</p>
+                    <p className="mt-0.5 text-[12px] font-semibold">{v}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 space-y-1.5 border-t border-dashed border-ink/20 pt-3.5 text-[11.5px]">
+                <p className="flex items-center gap-2">
+                  <Mail size={12} className="text-ink/40" /> {profile.email}
+                </p>
+                <p className="flex items-center gap-2">
+                  <MessageCircle size={12} className="text-ink/40" /> 微信 {profile.wechat} · 电话 {profile.phone}
+                </p>
+                <p className="flex items-center gap-2">
+                  <MapPin size={12} className="text-ink/40" /> 西安 · 可接受远程 / 出差
+                </p>
+              </div>
+              <div className="mt-4 flex gap-2">
+                <a href={`mailto:${profile.email}`} className="btn-ink flex-1 !py-2 !text-[12px]">
+                  发邮件
+                </a>
+                <Link to="/me/media" onClick={() => setCardOpen(false)} className="btn flex-1 !py-2 !text-[12px]">
+                  了解更多
+                </Link>
+              </div>
+            </div>
+          </div>
+        </Modal>
+      </div>
+    </>
   )
 }

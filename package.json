@@ -4,8 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && npm run gen:seo && vite build && npm run prerender",
+    "dev": "node scripts/sync-room3d.mjs && vite",
+    "build": "node scripts/sync-room3d.mjs && tsc -b && npm run gen:seo && vite build && npm run prerender",
+    "sync:room3d": "node scripts/sync-room3d.mjs",
     "preview": "vite preview",
     "gen:seo": "node scripts/gen-seo.mjs",
     "prerender": "node scripts/prerender.mjs",
