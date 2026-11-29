@@ -37,8 +37,7 @@ import {
   User,
   Users,
   Wand2,
-  ZoomIn,
-  ZoomOut,
+
   type LucideIcon,
 } from 'lucide-react'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
@@ -530,28 +529,9 @@ function Header() {
                       <Moon size={16} strokeWidth={2.3} className="text-white" />
                     )}
                   </motion.button>
-                  {/* 场景工具行：缩小 / 放大 / 标签，沿顶栏右侧纵向排列；
-                      滑到第二屏及以后整组收起，不再压在内容上 */}
+                  {/* 场景工具：移动端只保留标签显隐，紧贴顶栏右侧；滑到第二屏后收起 */}
                   {!pastHero && (
-                    <div className="absolute right-0 top-[calc(100%+10px)] flex flex-col items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => sendRoomCommand('room:zoom', { dir: 'out' })}
-                        aria-label="缩小房子"
-                        title="缩小房子"
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
-                      >
-                        <ZoomOut size={15} strokeWidth={2.2} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => sendRoomCommand('room:zoom', { dir: 'in' })}
-                        aria-label="放大房子"
-                        title="放大房子"
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
-                      >
-                        <ZoomIn size={15} strokeWidth={2.2} />
-                      </button>
+                    <div className="absolute right-0 top-[calc(100%+4px)] flex flex-col items-center gap-1.5">
                       <button
                         type="button"
                         onClick={toggleRoomTags}

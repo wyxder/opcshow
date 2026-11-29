@@ -33,22 +33,18 @@ body.night #daynight {
     color: #ffe9a8;
 }
 
-/* 桌面端白天的昼夜图标：字符 ☾ 受字体渲染影响偏灰，改用 CSS 画纯白月牙，
-   与左侧主题按钮的白色图标保持一致 */
+/* 桌面端白天：底色与左侧主题按钮一致的白色玻璃，图标换成同风格的月亮 emoji */
 @media (min-width: 1024px) {
     body:not(.night) #daynight {
+        background: var(--ui-glass);
+        box-shadow: none;
         font-size: 0;
-        color: #fff;
     }
 
     body:not(.night) #daynight::before {
-        content: "";
-        width: 15px;
-        height: 15px;
-        border-radius: 50%;
-        background: #fff;
-        -webkit-mask: radial-gradient(circle at 68% 32%, transparent 0 52%, #000 53%);
-        mask: radial-gradient(circle at 68% 32%, transparent 0 52%, #000 53%);
+        content: "🌙";
+        font-size: 17px;
+        line-height: 1;
     }
 }
 
