@@ -2257,7 +2257,7 @@ async function boot3D() {
   const canvas = $("#gl"), phone = isPhone();
   let renderer; try { renderer = new T.WebGLRenderer({ canvas, antialias: !phone, alpha: true, powerPreference: "high-performance" }); } catch (e) { return false; }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.25 : 1.5)); renderer.setClearColor(0x000000, 0);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, .4, 200);
   const hemi = new T.HemisphereLight("#FFFFFF", "#B8A898", .5); scene.add(hemi);
   const sun = new T.DirectionalLight("#FFF6EA", .62); sun.position.set(8, 16, 10); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
@@ -2357,7 +2357,7 @@ async function boot3D() {
 
   try { window.__ROOM_WALK_CTX = { T, camera, canvas, av, avHit, hits, items, cam }; } catch (e) {}
   SCENE_API = {
-    focus(id) { const it = items[id]; focusId = id; if (!it) { goal = Object.assign({}, HOME, { t: HOME.t.clone(), r: HOME.r + 3 }); return 250; } goal = { t: it.view.t.clone(), r: it.view.r, th: it.view.th, ph: it.view.ph }; userTh = userPh = userR = 0; Object.values(items).forEach(x => x.tag.classList.toggle("on", x.m.id === id)); return reduced ? 0 : 780; },
+    focus(id) { const it = items[id]; focusId = id; if (!it) { goal = Object.assign({}, HOME, { t: HOME.t.clone(), r: HOME.r + 3 }); return 250; } goal = { t: it.view.t.clone(), r: it.view.r, th: it.view.th, ph: it.view.ph }; userTh = userPh = userR = 0; Object.values(items).forEach(x => x.tag.classList.toggle("on", x.m.id === id)); window.__ROOM_FLIGHT_UNTIL = performance.now() + 820; return reduced ? 0 : 780; },
     home() { focusId = null; goal = Object.assign({}, HOME, { t: HOME.t.clone() }); Object.values(items).forEach(x => x.tag.classList.remove("on")); },
     night: setNight
   };
@@ -2390,7 +2390,9 @@ async function boot3D() {
     let dA = face - av.rotation.y; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); av.rotation.y += dA * Math.min(1, dt * 4);
     }
     if (t > blinkAt) { u.eyes.forEach(e => e.scale.y = .15); if (t > blinkAt + .12) { u.eyes.forEach(e => e.scale.y = 1.25); blinkAt = t + 2 + Math.random() * 3; } }
+    renderer.shadowMap.needsUpdate = performance.now() > (window.__ROOM_FLIGHT_UNTIL || 0);
     renderer.render(scene, camera);
+    if ($("#labels").classList.contains("away")) return;
     // tags (screen space, keep away from nav, push apart when overlapping)
     const W = innerWidth, H = innerHeight, top = isPhone() ? 70 : 96, bottom = isPhone() ? H - 80 : H - 20; tagPos.length = 0;
     Object.values(items).forEach(it => { const v = it.anchor.clone(); v.y += it.h * .14; v.project(camera); const vis = v.z < 1; let x = (v.x * .5 + .5) * W, y = (-v.y * .5 + .5) * H; x = Math.max(70, Math.min(W - 70, x)); y = Math.max(top, Math.min(bottom, y)); tagPos.push({ it, x, y, vis }); });

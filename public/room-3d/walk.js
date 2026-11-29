@@ -34,25 +34,75 @@
     var joy = { x: 0, y: 0, active: false }
     var tap = null
 
-    // 点击波纹：一次点击只保留一个波纹容器，内部三层彩虹环依次扩散。
-    // 连续点击会先移除上一次，避免多个波纹叠加造成「重复播放」的观感。
+    // 点击波纹：三层彩虹环由内向外依次扩散，只播一遍。
+    // 环是 walk.js 用 canvas 预渲染好的位图（conic-gradient + mask 放大时每帧重算栅格，
+    // 实测会掉 130ms 级长帧）；容器常驻复用，点击只改坐标并重启动画，不新建 DOM、不循环。
+    var rippleWrap = null
+    var rippleImgs = []
+    var ripplePre = []
+
+    function buildRippleImage(k) {
+        var S = 160
+        var cv = document.createElement('canvas')
+        cv.width = S; cv.height = S
+        var ctx = cv.getContext('2d')
+        if (!ctx) return ''
+        var cx = S / 2, cy = S / 2, rad = S / 2 - S * 0.09, steps = 90
+        ctx.lineWidth = S * 0.082
+        for (var i = 0; i < steps; i++) {
+            var a0 = (i / steps) * Math.PI * 2
+            var a1 = ((i + 1.25) / steps) * Math.PI * 2
+            ctx.beginPath()
+            ctx.arc(cx, cy, rad, a0, a1)
+            ctx.strokeStyle = 'hsl(' + Math.round((i / steps) * 360 + k * 36) + ',92%,64%)'
+            ctx.stroke()
+        }
+        var url = cv.toDataURL('image/png')
+        try { var im = new Image(); im.src = url; ripplePre.push(im) } catch (e) {}
+        return url
+    }
+
+    // 分帧预生成三张图：一次性画三张会占主线程几十毫秒，拆到空闲帧里做，点击时零成本
+    function primeRippleImages() {
+        var k = 0
+        var step = function () {
+            if (k > 2) return
+            if (!rippleImgs[k]) rippleImgs[k] = buildRippleImage(k)
+            k++
+            if (k < 3) idle(step)
+        }
+        idle(step)
+    }
+
+    function idle(fn) {
+        if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 1200 })
+        else setTimeout(fn, 160)
+    }
+
     function spawnRipple(x, y) {
-        var old = document.querySelectorAll('.ripple-fx')
-        for (var k = 0; k < old.length; k++) {
-            if (old[k].parentNode) old[k].parentNode.removeChild(old[k])
+        var fresh = false
+        for (var m = 0; m < 3; m++) {
+            if (rippleImgs[m] === undefined) rippleImgs[m] = buildRippleImage(m)
         }
-        var wrap = document.createElement('div')
-        wrap.className = 'ripple-fx'
-        wrap.style.left = x + 'px'
-        wrap.style.top = y + 'px'
-        var hue = Math.round(Math.random() * 360)
-        for (var i = 0; i < 3; i++) {
-            var ring = document.createElement('i')
-            ring.style.setProperty('--ripple-rotate', (hue + i * 40) + 'deg')
-            wrap.appendChild(ring)
+        if (!rippleWrap || !rippleWrap.parentNode) {
+            rippleWrap = document.createElement('div')
+            rippleWrap.className = 'ripple-fx'
+            for (var n = 0; n < 3; n++) {
+                var ring = document.createElement('i')
+                ring.style.setProperty('--ripple-img', 'url("' + rippleImgs[n] + '")')
+                rippleWrap.appendChild(ring)
+            }
+            document.body.appendChild(rippleWrap)
+            fresh = true
         }
-        document.body.appendChild(wrap)
-        setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap) }, 1150)
+        rippleWrap.style.left = x + 'px'
+        rippleWrap.style.top = y + 'px'
+        if (fresh) return
+        // 复用同一容器时手动重启一次动画（播完停在透明帧，不会自动循环）
+        var anims = rippleWrap.getAnimations ? rippleWrap.getAnimations({ subtree: true }) : []
+        for (var a = 0; a < anims.length; a++) {
+            try { anims[a].cancel(); anims[a].play() } catch (e) {}
+        }
     }
 
     function init() {
@@ -60,6 +110,7 @@
         bindKeyboard()
         bindCanvasClick()
         buildJoystick()
+        primeRippleImages()
         window.__ROOM_WALK = { tick: tick, isMoving: function () { return moving } }
     }
 

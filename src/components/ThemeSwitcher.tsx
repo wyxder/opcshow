@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronDown, Paintbrush, Palette } from 'lucide-react'
+import { Check, ChevronDown, Palette, SwatchBook } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { SWATCH_TOKENS, type ThemeId } from '@/theme/theme'
@@ -80,7 +80,7 @@ export function ThemeSwitcher({
   return (
     <div ref={wrapRef} className={cn('relative', className)}>
       {variant === 'fun' ? (
-        /* 移动端首页：网页主题钮——实心强调色 + 画笔图标，与右侧房子主题的彩色环明确区分 */
+        /* 移动端首页：网页主题钮——实心强调色 + 色卡图标，与右侧房子主题的紫色圆钮区分 */
         <>
           <motion.button
             type="button"
@@ -89,7 +89,7 @@ export function ThemeSwitcher({
             {...triggerA11y}
             className="group relative flex h-9 w-9 items-center justify-center rounded-full border-1.5 border-ink bg-lime text-ink shadow-hard-sm transition-colors hover:bg-lime/85 active:shadow-none"
           >
-            <Paintbrush size={14.5} strokeWidth={2.3} />
+            <SwatchBook size={15} strokeWidth={2.1} />
           </motion.button>
           <AnimatePresence>
             {toast && (

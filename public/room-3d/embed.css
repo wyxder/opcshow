@@ -128,61 +128,62 @@ body.night .themepanel .tp-opt.on {
     }
 }
 
-/* 点击波纹：一次点击只生成一个容器，内部三层彩虹环由内向外依次扩散。
-   transform / opacity 动画走 GPU 合成，动画结束即移除 DOM，不影响 3D 帧率。 */
+/* 点击波纹：一次点击只生成一个容器，内部三层彩虹环由内向外依次扩散，播一遍就停（不回放、不自循环）。
+   · 环用预渲染的彩虹 PNG（walk.js 用 canvas 画一次），动画只做 transform 缩放：
+     conic-gradient + mask 在放大时每帧都要重算栅格，实测会出现 130ms 级掉帧，换成位图后消失；
+   · animation-iteration-count 显式写 1 + fill both，结束停在透明帧；
+   · 容器常驻复用，点击只改坐标与色相，不新建 DOM。 */
 .ripple-fx {
     position: fixed;
-    z-index: 30;
-    width: 18px;
-    height: 18px;
-    margin: -9px 0 0 -9px;
+    z-index: 12;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
     pointer-events: none;
+    contain: layout style;
 }
 
 .ripple-fx i {
-    --ripple-rotate: 0deg;
     position: absolute;
     inset: 0;
+    display: block;
     border-radius: 50%;
     opacity: 0;
     will-change: transform, opacity;
-    background: conic-gradient(from var(--ripple-rotate), #FF5F6D, #FFAF3B, #F8E353, #61D095, #4EC5F1, #8A7CF7, #F06CB4, #FF5F6D);
-    -webkit-mask: radial-gradient(circle, transparent 40%, #000 50% 67%, transparent 76%);
-    mask: radial-gradient(circle, transparent 40%, #000 50% 67%, transparent 76%);
-    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.7));
-    animation: ripple-rainbow 0.72s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+    background-image: var(--ripple-img);
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    animation: ripple-rainbow 0.62s cubic-bezier(0.2, 0.7, 0.3, 1) 1 both;
 }
 
 .ripple-fx i:nth-child(2) {
-    animation-delay: 0.15s;
-    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.6));
+    animation-delay: 0.16s;
 }
 
 .ripple-fx i:nth-child(3) {
-    animation-delay: 0.3s;
-    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.5));
+    animation-delay: 0.32s;
 }
 
 @keyframes ripple-rainbow {
     0% {
-        transform: scale(0.4) rotate(0deg);
+        transform: scale(0.3) rotate(0deg);
         opacity: 0;
     }
 
-    10% {
+    12% {
         opacity: 0.95;
     }
 
-    60% {
-        opacity: 0.65;
+    62% {
+        opacity: 0.6;
     }
 
-    85% {
-        opacity: 0.25;
+    86% {
+        opacity: 0.22;
     }
 
     100% {
-        transform: scale(4.6) rotate(120deg);
+        transform: scale(3.6) rotate(90deg);
         opacity: 0;
     }
 }
@@ -191,6 +192,20 @@ body.night .themepanel .tp-opt.on {
     .ripple-fx i {
         animation-duration: 0.5s;
     }
+}
+
+/* 标签整层淡出：让一个合成层做 opacity 过渡，而不是 8 个 tag 各自过渡 */
+#labels {
+    transition: opacity 0.3s ease;
+    will-change: opacity;
+}
+
+#labels.away {
+    opacity: 0;
+}
+
+#labels.away .tag {
+    transition: none;
 }
 
 /* 桌面加载环对齐房子中心：只挪内容区，径向渐变背景仍铺满，避免露出底色 */

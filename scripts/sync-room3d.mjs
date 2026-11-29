@@ -98,6 +98,19 @@ const SCENE_PATCHES = [
         'sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);',
         'sun.shadow.mapSize.set(1024, 1024);',
     ],
+    // 镜头飞行卡顿：飞行期间场景几乎静止，阴影贴图不必每帧重算（1024² 的 PCFSoft 阴影是移动端
+    // 最贵的一趟 pass）。改成手动刷新，由 loop 在飞行结束后恢复，画面细节不变。
+    [
+        'renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;',
+        'renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;',
+    ],
+    // 记录飞行结束时间：loop 里用它判断「镜头是否已停稳」，停稳后才恢复阴影刷新
+    // 标签整层淡出时直接跳过屏幕投影 / 避让计算 / 逐帧写 8 个 tag 的 translate 与 opacity：
+    // 这些 DOM 写入原本与相机动画抢同一帧，是「飞行时周围物体一顿一顿」的主要来源。
+    [
+        '    renderer.render(scene, camera);\n    // tags (screen space, keep away from nav, push apart when overlapping)\n    const W = innerWidth, H = innerHeight',
+        '    renderer.shadowMap.needsUpdate = performance.now() > (window.__ROOM_FLIGHT_UNTIL || 0);\n    renderer.render(scene, camera);\n    if ($("#labels").classList.contains("away")) return;\n    // tags (screen space, keep away from nav, push apart when overlapping)\n    const W = innerWidth, H = innerHeight',
+    ],
     // 给 public/room-3d/walk.js 暴露场景内部引用（小人移动要操作 av / 障碍物 / 相机方位）
     [
         '  SCENE_API = {',
@@ -123,6 +136,12 @@ const SCENE_PATCHES = [
     [
         '    focus(id) { const it = items[id]; focusId = id; if (!it) { goal = Object.assign({}, HOME, { t: HOME.t.clone(), r: HOME.r + 3 }); return 250; } goal = { t: it.view.t.clone(), r: it.view.r, th: it.view.th, ph: it.view.ph }; userTh = userPh = userR = 0; Object.values(items).forEach(x => x.tag.classList.toggle("on", x.m.id === id)); return reduced ? 0 : 650; },',
         '    focus(id) { const it = items[id]; focusId = id; if (!it) { goal = Object.assign({}, HOME, { t: HOME.t.clone(), r: HOME.r + 3 }); return 250; } goal = { t: it.view.t.clone(), r: it.view.r, th: it.view.th, ph: it.view.ph }; userTh = userPh = userR = 0; Object.values(items).forEach(x => x.tag.classList.toggle("on", x.m.id === id)); return reduced ? 0 : 780; },',
+    ],
+    // 记录飞行结束时间（820ms 覆盖 780ms 飞行 + 少量缓冲）：loop 用它判断镜头是否停稳，
+    // 停稳后才恢复阴影刷新，飞行期间省掉最贵的一趟阴影 pass。
+    [
+        'return reduced ? 0 : 780; },',
+        'window.__ROOM_FLIGHT_UNTIL = performance.now() + 820; return reduced ? 0 : 780; },',
     ],
     // 顶栏代理按钮：房子主题 / 光线按钮搬到主站 header，iframe 通过消息响应，
     // 并把弹窗开合与夜间状态回传父层，避免两边状态不同步。

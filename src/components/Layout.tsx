@@ -474,16 +474,15 @@ function Header() {
                     aria-label="切换房子主题"
                     aria-expanded={roomThemeOpen}
                     title="房子主题"
-                    className="group relative flex h-9 w-9 items-center justify-center rounded-full border-1.5 border-ink bg-cream shadow-hard-sm transition-shadow active:shadow-none"
+                    className={cn(
+                      'group relative flex h-9 w-9 items-center justify-center rounded-full text-white transition-[box-shadow,transform]',
+                      roomThemeOpen
+                        ? 'scale-105 shadow-[0_6px_18px_rgba(110,91,216,0.45)]'
+                        : 'shadow-[0_4px_12px_rgba(94,84,168,0.26)]',
+                    )}
+                    style={{ background: 'linear-gradient(150deg, #AFA3F7, #6E5BD8)' }}
                   >
-                    <span
-                      aria-hidden
-                      className="absolute inset-[2px] rounded-full"
-                      style={{ background: 'radial-gradient(circle at 32% 26%, #FFB6C4, #F2798F 72%)' }}
-                    />
-                    <span className="relative flex h-[22px] w-[22px] items-center justify-center rounded-full border border-white/70 bg-cream shadow-sm">
-                      <Palette size={12.5} strokeWidth={2.4} className="text-ink" />
-                    </span>
+                    <Palette size={15.5} strokeWidth={2.1} />
                   </motion.button>
                   <motion.button
                     type="button"
