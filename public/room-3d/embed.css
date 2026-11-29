@@ -40,7 +40,7 @@
     .zoomctl {
         display: flex;
         right: 12px;
-        top: 42%;
+        top: 36%;
         bottom: auto;
         transform: translateY(-50%);
         gap: 6px;
