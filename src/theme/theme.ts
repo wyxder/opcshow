@@ -20,9 +20,9 @@ export type ThemeMeta = {
 
 export const THEMES: ThemeMeta[] = [
   { id: 'paper', no: '01', name: '纸感极简', en: 'PAPER & INK', note: '暖纸墨黑 · 荧光黄绿 · 硬边硬投影' },
-  { id: 'terminal', no: '02', name: '终端极客', en: 'TERMINAL GREEN', note: '近黑底 · 荧光绿 · 等宽字体' },
-  { id: 'pop', no: '03', name: '设计师青春', en: 'DESIGNER POP', note: '奶油粉 · 糖果色 · 大圆角' },
-  { id: 'lab', no: '04', name: '实验室科技', en: 'LAB PROTOCOL', note: '冷白实验台 · 电蓝与青 · 精密网格' },
+  { id: 'pop', no: '02', name: '设计师青春', en: 'DESIGNER POP', note: '奶油粉 · 糖果色 · 大圆角' },
+  { id: 'lab', no: '03', name: '实验室科技', en: 'LAB PROTOCOL', note: '冷白实验台 · 电蓝与青 · 精密网格' },
+  { id: 'terminal', no: '04', name: '终端极客', en: 'TERMINAL GREEN', note: '近黑底 · 荧光绿 · 等宽字体' },
 ]
 
 export const DEFAULT_THEME: ThemeId = siteMeta.defaultTheme
@@ -47,7 +47,7 @@ export function isThemeId(value: unknown): value is ThemeId {
 /**
  * 读取顺序（fx.md T1 / T5）：
  *   1. 访客显式选过的主题（本机 localStorage，最高优先）
- *   2. 系统偏好 prefers-color-scheme（暗色 → 02 终端极客）
+ *   2. 系统偏好 prefers-color-scheme（暗色 → 04 终端极客）
  *   3. 站点缺省主题 siteMeta.defaultTheme
  */
 export function prefersDarkTheme() {

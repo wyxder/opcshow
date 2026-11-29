@@ -374,7 +374,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 overflow-y-auto bg-black/75 backdrop-blur-md">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 overflow-y-auto bg-black/80">
           {/* Modal Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -390,13 +390,14 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
             className="relative w-full max-w-xl bg-[#121020] border border-white/15 rounded-[32px] overflow-hidden flex flex-col shadow-[0_25px_50px_rgba(0,0,0,0.55)] z-10 my-8"
+            style={{ backgroundColor: '#121020' }}
           >
             {/* Glowing jelly glass backdrops inside the modal panel */}
             <div className="absolute top-0 -left-20 w-72 h-72 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
             <div className="absolute bottom-0 -right-20 w-72 h-72 bg-rose-500/15 rounded-full blur-3xl pointer-events-none" />
 
             {/* Header */}
-            <div className="px-6 py-4 flex items-center justify-between border-b border-white/10 bg-white/[0.04] relative z-10">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-white/10 bg-[#1b1830] relative z-10">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-indigo-500/20 flex items-center justify-center text-indigo-300">
                   <Share2 size={16} />
@@ -412,12 +413,12 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
             </div>
 
             {/* Tab Selector */}
-            <div className="flex border-b border-white/10 bg-white/[0.04] relative z-10 px-6">
+            <div className="flex border-b border-white/10 bg-[#1b1830] relative z-10 px-6">
               <button
                 onClick={() => setActiveSection('poster')}
                 className={`flex-1 py-3 text-center text-xs font-bold transition-all border-b-2 ${activeSection === 'poster'
                   ? 'border-indigo-500 text-white'
-                  : 'border-transparent text-white/50 hover:text-white/80'
+                  : 'border-transparent text-white/65 hover:text-white/90'
                   }`}
               >
                 生成分享海报
@@ -426,7 +427,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                 onClick={() => setActiveSection('embed')}
                 className={`flex-1 py-3 text-center text-xs font-bold transition-all border-b-2 ${activeSection === 'embed'
                   ? 'border-indigo-500 text-white'
-                  : 'border-transparent text-white/50 hover:text-white/80'
+                  : 'border-transparent text-white/65 hover:text-white/90'
                   }`}
               >
                 嵌入到网页 (Iframe/Scripts)
@@ -436,8 +437,8 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
             {activeSection === 'poster' ? (
               <>
                 {/* Template Selector */}
-                <div className="px-6 py-4 border-b border-white/5 bg-white/[0.04] relative z-10">
-                  <p className="text-xs text-white/80 mb-2.5 font-bold flex items-center gap-1.5">
+                <div className="px-6 py-4 border-b border-white/10 bg-[#1b1830] relative z-10">
+                  <p className="text-xs text-white/90 mb-2.5 font-bold flex items-center gap-1.5">
                     <Sparkles size={12} className="text-indigo-300" />
                     选择分享卡片样式模板：
                   </p>
@@ -448,13 +449,13 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                         onClick={() => setCurrentTemplate(tpl.id as TemplateType)}
                         className={`flex flex-col items-center justify-center p-1.5 rounded-2xl border text-center transition-all ${currentTemplate === tpl.id
                           ? 'border-indigo-400 bg-indigo-500/25 shadow-[0_0_15px_rgba(99,102,241,0.3)]'
-                          : 'border-white/10 bg-white/[0.06] hover:bg-white/10'
+                          : 'border-white/15 bg-[#221f3a] hover:bg-[#2a2646]'
                           }`}
                       >
                         <div className={`w-8 h-8 rounded-full ${tpl.swatchBg} flex items-center justify-center text-xs font-bold shadow-inner mb-1 border border-white/10 shrink-0`}>
                           {tpl.icon}
                         </div>
-                        <span className="text-[10px] font-bold text-white/90">{tpl.name}</span>
+                        <span className="text-[10px] font-bold text-white">{tpl.name}</span>
                       </button>
                     ))}
                   </div>
@@ -662,7 +663,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                     <motion.button
                       whileTap={{ scale: 0.97 }}
                       onClick={handleCopyLink}
-                      className="flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-full text-sm font-bold bg-white/10 hover:bg-white/15 border border-white/25 text-white transition-all"
+                      className="flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-full text-sm font-bold bg-white/15 hover:bg-white/20 border border-white/30 text-white transition-all"
                     >
                       {copied ? (
                         <>
@@ -800,7 +801,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
             )}
 
             {/* Modal Footer Info */}
-            <div className="px-6 py-3.5 border-t border-white/10 bg-white/[0.04] flex items-center justify-center text-center relative z-10">
+            <div className="px-6 py-3.5 border-t border-white/10 bg-[#1b1830] flex items-center justify-center text-center relative z-10">
               <span className="text-[10px] text-white/60">
                 支持跨设备同步 · 仅分享公开配置，原始声音与上传人脸不会进入链接
               </span>
