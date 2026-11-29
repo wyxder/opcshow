@@ -9,6 +9,8 @@ import {
   ChevronDown,
   Command,
   Compass,
+  Eye,
+  EyeOff,
   FileText,
   Folder,
   Gauge,
@@ -228,11 +230,20 @@ function Header() {
   // 点击发消息给 3D 场景，iframe 再把弹窗开合与夜间状态回传，保持两边视觉一致。
   const [roomThemeOpen, setRoomThemeOpen] = useState(false)
   const [roomNight, setRoomNight] = useState(false)
+  // 移动端默认把 3D 场景里的标签（关于/足迹/作品…）收起来，桌面端保持常显
+  const [roomTagsHidden, setRoomTagsHidden] = useState(true)
+  const roomTagsHiddenRef = useRef(true)
   useEffect(() => {
     const onRoomMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; open?: boolean; on?: boolean } | null
       if (data?.type === 'room:themePanel') setRoomThemeOpen(Boolean(data.open))
-      if (data?.type === 'room:night') setRoomNight(Boolean(data.on))
+      if (data?.type === 'room:night') {
+        setRoomNight(Boolean(data.on))
+        // iframe 每次重载（换房子主题会 reload）都会先发一次 room:night，借这个时机同步标签显隐
+        if (window.matchMedia('(max-width: 1023px)').matches) {
+          sendRoomCommandRef.current?.('room:tags', { hidden: roomTagsHiddenRef.current })
+        }
+      }
     }
     window.addEventListener('message', onRoomMessage)
     return () => window.removeEventListener('message', onRoomMessage)
@@ -241,9 +252,18 @@ function Header() {
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('room:themePanelChange', { detail: roomThemeOpen }))
   }, [roomThemeOpen])
-  const sendRoomCommand = (type: 'room:toggleTheme' | 'room:toggleLight') => {
+  const sendRoomCommand = (type: 'room:toggleTheme' | 'room:toggleLight' | 'room:tags', payload?: Record<string, unknown>) => {
     const frame = document.querySelector<HTMLIFrameElement>('iframe[title^="3D 房间"]')
-    frame?.contentWindow?.postMessage({ type }, '*')
+    frame?.contentWindow?.postMessage({ type, ...payload }, '*')
+  }
+  // 消息监听只注册一次，用 ref 拿到最新的发送函数，避免闭包拿到旧状态
+  const sendRoomCommandRef = useRef(sendRoomCommand)
+  sendRoomCommandRef.current = sendRoomCommand
+  const toggleRoomTags = () => {
+    const next = !roomTagsHidden
+    setRoomTagsHidden(next)
+    roomTagsHiddenRef.current = next
+    sendRoomCommand('room:tags', { hidden: next })
   }
 
   return (
@@ -465,7 +485,7 @@ function Header() {
               {/* 移动端首页：网页主题钮在左，房子主题 / 光线紧跟其右；
                   两枚房子按钮通过 postMessage 控制 3D iframe，iframe 内原按钮已隐藏。 */}
               {isHome && (
-                <div className="flex items-center gap-1 lg:hidden">
+                <div className="relative flex items-center gap-1 lg:hidden">
                   <ThemeSwitcher variant="fun" />
                   <motion.button
                     type="button"
@@ -477,10 +497,10 @@ function Header() {
                     className={cn(
                       'group relative flex h-9 w-9 items-center justify-center rounded-full text-white transition-[box-shadow,transform]',
                       roomThemeOpen
-                        ? 'scale-105 shadow-[0_6px_18px_rgba(110,91,216,0.45)]'
-                        : 'shadow-[0_4px_12px_rgba(94,84,168,0.26)]',
+                        ? 'scale-105 shadow-[0_6px_18px_rgba(226,90,140,0.45)]'
+                        : 'shadow-[0_4px_12px_rgba(214,96,142,0.28)]',
                     )}
-                    style={{ background: 'linear-gradient(150deg, #AFA3F7, #6E5BD8)' }}
+                    style={{ background: 'linear-gradient(150deg, #FFB3C7, #E2608C)' }}
                   >
                     <Palette size={15.5} strokeWidth={2.1} />
                   </motion.button>
@@ -496,6 +516,18 @@ function Header() {
                       {roomNight ? <Sun size={12.5} strokeWidth={2.4} className="text-[#FFE9A8]" /> : <Moon size={12.5} strokeWidth={2.4} className="text-ink" />}
                     </span>
                   </motion.button>
+                  {/* 标签显隐：浮在这排按钮下方右对齐，不挤压顶栏；只影响 3D 场景里的
+                      关于 / 足迹 / 作品… 标签，桌面端不显示这个按钮、标签保持常显 */}
+                  <button
+                    type="button"
+                    onClick={toggleRoomTags}
+                    aria-pressed={!roomTagsHidden}
+                    aria-label={roomTagsHidden ? '显示房子标签' : '隐藏房子标签'}
+                    className="absolute right-0 top-[calc(100%+7px)] flex h-[27px] items-center gap-1 rounded-full border border-ink/10 bg-cream/90 px-2.5 text-[10.5px] font-bold text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
+                  >
+                    {roomTagsHidden ? <EyeOff size={12} strokeWidth={2.2} /> : <Eye size={12} strokeWidth={2.2} />}
+                    {roomTagsHidden ? '显示标签' : '隐藏标签'}
+                  </button>
                 </div>
               )}
             </div>

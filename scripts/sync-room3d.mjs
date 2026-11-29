@@ -161,6 +161,29 @@ const SCENE_PATCHES = [
         '  paintNight();\n})();',
         '  paintNight();\n  try{parent.postMessage({type:"room:themePanel",open:false},"*")}catch(e){}\n  try{parent.postMessage({type:"room:night",on:document.body.classList.contains("night")},"*")}catch(e){}\n  addEventListener("message", e => { const d = e && e.data; if (!d) return;\n    if (d.type === "room:toggleTheme") { panel.hidden ? open() : close(); }\n    if (d.type === "room:openTheme" && panel.hidden) open();\n    if (d.type === "room:toggleLight") $("#daynight").click();\n  });\n})();',
     ],
+    // 移动端标签显隐：主站顶栏的「显示/隐藏标签」通过消息控制，桌面端不参与
+    [
+        'if (d.type === "room:toggleLight") $("#daynight").click();',
+        'if (d.type === "room:toggleLight") $("#daynight").click();\n    if (d.type === "room:tags") { const l = $("#labels"); if (l) l.classList.toggle("hidden-tags", !!d.hidden); }',
+    ],
+    // 手机端默认收起标签（桌面端保持常显，只是加 class，桌面 CSS 不生效）
+    [
+        '$("#labels").appendChild(b); it.tag = b; });',
+        '$("#labels").appendChild(b); it.tag = b; });\n  if (isPhone()) $("#labels").classList.add("hidden-tags");',
+    ],
+    // 标签整层收起时同样跳过逐帧投影与样式写入（省掉手机上无意义的 DOM 计算）
+    [
+        'if ($("#labels").classList.contains("away")) return;',
+        'if ($("#labels").classList.contains("away") || $("#labels").classList.contains("hidden-tags")) return;',
+    ],
+    // 关闭详情回首页：桌面端把缩放恢复到「最小尺寸再稍大一点」，
+    // 否则 focus() 清零的 userR 会让房子停在被放大的状态，回不到首屏构图。
+    [
+        'home() { focusId = null; goal = Object.assign({}, HOME, { t: HOME.t.clone() }); Object.values(items).forEach(x => x.tag.classList.remove("on")); },',
+        'home() { focusId = null; goal = Object.assign({}, HOME, { t: HOME.t.clone() }); if (!phone) userR = R_MAX - 3; Object.values(items).forEach(x => x.tag.classList.remove("on")); },',
+    ],
+    // 首屏欢迎语（小人头顶气泡）
+    ['"欢迎来到我的小工作室～"', '"欢迎来到我的工作室～"'],
 ]
 
 function customizeBuiltPage() {

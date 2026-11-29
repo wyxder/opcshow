@@ -718,6 +718,60 @@
     color: rgb(var(--c-coral));
   }
 
+  /* 3D 首屏浮层的文字色板。
+     底色是房子场景（白天浅蓝天空 / 夜间深蓝夜空），不是站点底色，所以这里给一套场景专用色：
+     否则 terminal 之类深色主题的浅色 ink 会糊在浅蓝天空上，夜间深色字又会糊在夜空里。 */
+  .scene-hero {
+    --scene-ink: #1c2342;
+    --scene-dim: rgb(28 35 66 / 0.62);
+    --scene-body: rgb(28 35 66 / 0.88);
+    --scene-soft: rgb(28 35 66 / 0.74);
+    --scene-accent: #d2503a;
+    --scene-mark: #e7f56d;
+    color: var(--scene-ink);
+  }
+
+  .scene-hero.is-night {
+    --scene-ink: #f6f3ea;
+    --scene-dim: rgb(246 243 234 / 0.66);
+    --scene-body: rgb(246 243 234 / 0.92);
+    --scene-soft: rgb(246 243 234 / 0.78);
+    --scene-accent: #ffb08a;
+    --scene-mark: rgb(231 245 109 / 0.34);
+  }
+
+  .scene-hero .scene-dim {
+    color: var(--scene-dim);
+  }
+
+  .scene-hero .scene-body {
+    color: var(--scene-body);
+  }
+
+  .scene-hero .scene-soft {
+    color: var(--scene-soft);
+  }
+
+  .scene-hero .scene-type {
+    color: var(--scene-accent);
+  }
+
+  /* 光标跟着强调色走，不再依赖站点 --c-coral */
+  .scene-hero .scene-caret {
+    background: var(--scene-accent);
+  }
+
+  /* 名字沿用荧光笔底纹，但底纹色固定成场景色（夜间自动变淡） */
+  .scene-hero .hero-name {
+    color: var(--scene-ink);
+    background-image: linear-gradient(
+      transparent 64%,
+      var(--scene-mark) 64%,
+      var(--scene-mark) 96%,
+      transparent 96%
+    );
+  }
+
   .hero-cta-primary,
   .hero-cta-secondary {
     @apply inline-flex min-h-[46px] items-center justify-center gap-2 px-5 text-[13px] font-bold;

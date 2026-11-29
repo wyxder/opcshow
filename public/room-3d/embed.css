@@ -204,6 +204,13 @@ body.night .themepanel .tp-opt.on {
     opacity: 0;
 }
 
+/* 移动端默认收起标签：整层隐藏（visibility 一并关掉，避免看不见却能误触） */
+#labels.hidden-tags {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
 #labels.away .tag {
     transition: none;
 }

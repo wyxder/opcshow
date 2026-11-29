@@ -628,7 +628,7 @@ window.SITE = {
     "style": "pants",
     "accessory": "glasses",
     "lines": [
-      "欢迎来到我的小工作室～",
+      "欢迎来到我的工作室～",
       "点点桌上的东西，每一件都是一个板块",
       "右下角可以问我的 AI 分身任何问题",
       "深夜也在这儿跑实验。"
@@ -1744,6 +1744,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#lightbox").
     if (d.type === "room:toggleTheme") { panel.hidden ? open() : close(); }
     if (d.type === "room:openTheme" && panel.hidden) open();
     if (d.type === "room:toggleLight") $("#daynight").click();
+    if (d.type === "room:tags") { const l = $("#labels"); if (l) l.classList.toggle("hidden-tags", !!d.hidden); }
   });
 })();
 
@@ -2299,6 +2300,7 @@ async function boot3D() {
     const b = document.createElement("button"); b.type = "button"; b.className = "tag"; b.innerHTML = `<span class="txt">${esc(it.m.label)}<small>${esc(it.m.en)}</small></span>`; b.setAttribute("aria-label", it.m.label);
     b.addEventListener("click", () => goTo(it.m.id)); b.addEventListener("mouseenter", () => { hoverTag = it.m.id; }); b.addEventListener("mouseleave", () => { hoverTag = null; });
     $("#labels").appendChild(b); it.tag = b; });
+  if (isPhone()) $("#labels").classList.add("hidden-tags");
   const avHit = new T.Mesh(new T.BoxGeometry(1.2, 2.8, 1.2), hitMat); avHit.position.set(AVP[0], 1.4, AVP[2]); avHit.userData.id = "__me"; scene.add(avHit); hits.push(avHit);
 
   // camera rig
@@ -2358,7 +2360,7 @@ async function boot3D() {
   try { window.__ROOM_WALK_CTX = { T, camera, canvas, av, avHit, hits, items, cam }; } catch (e) {}
   SCENE_API = {
     focus(id) { const it = items[id]; focusId = id; if (!it) { goal = Object.assign({}, HOME, { t: HOME.t.clone(), r: HOME.r + 3 }); return 250; } goal = { t: it.view.t.clone(), r: it.view.r, th: it.view.th, ph: it.view.ph }; userTh = userPh = userR = 0; Object.values(items).forEach(x => x.tag.classList.toggle("on", x.m.id === id)); window.__ROOM_FLIGHT_UNTIL = performance.now() + 820; return reduced ? 0 : 780; },
-    home() { focusId = null; goal = Object.assign({}, HOME, { t: HOME.t.clone() }); Object.values(items).forEach(x => x.tag.classList.remove("on")); },
+    home() { focusId = null; goal = Object.assign({}, HOME, { t: HOME.t.clone() }); if (!phone) userR = R_MAX - 3; Object.values(items).forEach(x => x.tag.classList.remove("on")); },
     night: setNight
   };
   setNight(night);
@@ -2392,7 +2394,7 @@ async function boot3D() {
     if (t > blinkAt) { u.eyes.forEach(e => e.scale.y = .15); if (t > blinkAt + .12) { u.eyes.forEach(e => e.scale.y = 1.25); blinkAt = t + 2 + Math.random() * 3; } }
     renderer.shadowMap.needsUpdate = performance.now() > (window.__ROOM_FLIGHT_UNTIL || 0);
     renderer.render(scene, camera);
-    if ($("#labels").classList.contains("away")) return;
+    if ($("#labels").classList.contains("away") || $("#labels").classList.contains("hidden-tags")) return;
     // tags (screen space, keep away from nav, push apart when overlapping)
     const W = innerWidth, H = innerHeight, top = isPhone() ? 70 : 96, bottom = isPhone() ? H - 80 : H - 20; tagPos.length = 0;
     Object.values(items).forEach(it => { const v = it.anchor.clone(); v.y += it.h * .14; v.project(camera); const vis = v.z < 1; let x = (v.x * .5 + .5) * W, y = (-v.y * .5 + .5) * H; x = Math.max(70, Math.min(W - 70, x)); y = Math.max(top, Math.min(bottom, y)); tagPos.push({ it, x, y, vis }); });

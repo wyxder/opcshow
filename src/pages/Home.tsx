@@ -129,11 +129,11 @@ function Typewriter({ words }: { words: string[] }) {
   const longest = useMemo(() => words.reduce((a, b) => (b.length > a.length ? b : a), ''), [words])
 
   return (
-    <span className="relative inline-grid max-w-full text-coral" aria-label={words.join('，')}>
+    <span className="scene-type relative inline-grid max-w-full" aria-label={words.join('，')}>
       <span className="invisible col-start-1 row-start-1" aria-hidden>{longest}</span>
       <span className="col-start-1 row-start-1" aria-hidden>
         {text}
-        {!reduce && <span className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] animate-blink bg-coral align-middle" />}
+        {!reduce && <span className="scene-caret ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] animate-blink align-middle" />}
       </span>
     </span>
   )
@@ -150,20 +150,22 @@ const pad2 = (x: number) => String(x).padStart(2, '0')
  * 叠在 3D 场景之上：桌面左中，移动端顶部两行。这样 3D 场景仍然铺满整屏，
  * 左侧信息区不会挤压房子，移动端也不会被文案或按钮遮挡。
  */
-function SceneHero({ onContact, panelOpen }: { onContact: () => void; panelOpen: boolean }) {
+function SceneHero({ onContact, panelOpen, night }: { onContact: () => void; panelOpen: boolean; night: boolean }) {
   // 面板打开时整块淡出、禁用交互，让内容面板独占视线
   const fade = panelOpen ? 'opacity-0 -translate-y-2 pointer-events-none' : 'opacity-100 translate-y-0'
-  const base = 'scene-hero transition-all duration-300 ease-out'
+  // 底色是房子场景（白天浅蓝天空 / 夜间深蓝夜空），文字用场景色板而不是站点主题色：
+  // terminal 这类深色主题的浅色 ink 会直接糊在浅蓝天空上。
+  const base = `scene-hero ${night ? 'is-night' : ''} transition-all duration-300 ease-out`
   return (
     <>
       {/* 移动端：顶部两行，房子在下方居中；面板打开时整块淡出隐藏 */}
       <div className={`${base} ${fade} pointer-events-none absolute inset-x-0 top-[164px] z-20 pl-10 pr-2 lg:hidden`}>
         <div className="flex items-baseline justify-center gap-2 text-center">
-          <span className="text-[13.5px] font-bold text-ink/60">Hi，我是</span>
+          <span className="scene-dim text-[13.5px] font-bold">Hi，我是</span>
           <span className="hero-name text-[34px] font-black leading-none tracking-[-0.05em]">晓叶</span>
           <span aria-hidden className="animate-wiggle text-[21px] leading-none">👋</span>
         </div>
-        <p className="mt-2 text-center text-[15.5px] font-bold text-ink/85">
+        <p className="scene-body mt-2 text-center text-[15.5px] font-bold">
           我是一名 <Typewriter words={heroRoles} />
         </p>
       </div>
@@ -173,16 +175,16 @@ function SceneHero({ onContact, panelOpen }: { onContact: () => void; panelOpen:
         <div className="relative mx-auto h-full w-full max-w-[1240px] px-5">
           <div className="pointer-events-auto absolute inset-y-0 -left-4 flex w-[520px] flex-col justify-center xl:-left-6">
             <div className="flex items-baseline gap-2">
-              <span className="text-[16px] font-bold text-ink/60">Hi，我是</span>
+              <span className="scene-dim text-[16px] font-bold">Hi，我是</span>
             </div>
             <div className="mt-2 flex items-baseline gap-3">
               <span className="hero-name text-[clamp(60px,6.4vw,98px)] font-black leading-[0.98] tracking-[-0.055em]">晓叶</span>
               <span aria-hidden className="animate-wiggle text-[clamp(28px,3vw,44px)] leading-none">👋</span>
             </div>
-            <p className="mt-4 text-[clamp(18px,1.6vw,24px)] font-bold leading-snug text-ink/85">
+            <p className="scene-body mt-4 text-[clamp(18px,1.6vw,24px)] font-bold leading-snug">
               我是一名 <Typewriter words={heroRoles} />
             </p>
-            <p className="mt-3 max-w-[460px] text-[14px] leading-[1.9] text-ink-soft">
+            <p className="scene-soft mt-3 max-w-[460px] text-[14px] leading-[1.9]">
               陕西科技大学多模态 AI 方向硕士在读，CCF-A 学生一作在投，{figures.products} 款 AI 商业产品上线者，
               {figures.mainPlatformFollowers} 粉 AI 自媒体博主。信奉「把 Agent 做成产品，把产品做成事业」。
             </p>
@@ -1324,12 +1326,15 @@ export default function Home() {
   const [cardOpen, setCardOpen] = useState(false)
   const [scenePanelOpen, setScenePanelOpen] = useState(false)
   const [roomThemeOpen, setRoomThemeOpen] = useState(false)
+  const [roomNight, setRoomNight] = useState(false)
 
   // 3D 房间内容面板 / 主题弹窗开合时，自动隐藏 / 恢复首页浮层文案。
   // 主题弹窗在 iframe 内部，父层文案必须一起淡出，否则会盖在弹窗上面。
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.data?.type === 'room:panel') setScenePanelOpen(!!e.data.open)
+      // iframe 里的白天 / 夜晚切换：3D 首屏文案要跟着换深浅，否则夜间深色字糊在夜空里
+      if (e.data?.type === 'room:night') setRoomNight(!!e.data.on)
     }
     const onTheme = (e: Event) => setRoomThemeOpen(Boolean((e as CustomEvent).detail))
     window.addEventListener('message', onMsg)
@@ -1352,7 +1357,7 @@ export default function Home() {
     <>
       {/* 3D 首屏必须整屏铺满，放在 shell 外面才能拿到完整视口宽度（文字版已下线，只保留 3D） */}
       <Room3D>
-        <SceneHero onContact={() => setCardOpen(true)} panelOpen={heroHidden} />
+        <SceneHero onContact={() => setCardOpen(true)} panelOpen={heroHidden} night={roomNight} />
       </Room3D>
       <div className="shell">
 
