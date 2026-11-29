@@ -146,7 +146,7 @@ const pad2 = (x: number) => String(x).padStart(2, '0')
 /**
  * 3D 首屏里的自我介绍浮层。
  *
- * 复用文字版 Hero 的文案与视觉语言（HELLO / 晓叶 / 我是一名 … / CTA），
+ * 复用文字版 Hero 的文案与视觉语言（Hi，我是 / 晓叶 / 我是一名 … / CTA），
  * 叠在 3D 场景之上：桌面左中，移动端顶部两行。这样 3D 场景仍然铺满整屏，
  * 左侧信息区不会挤压房子，移动端也不会被文案或按钮遮挡。
  */
@@ -159,9 +159,7 @@ function SceneHero({ onContact, panelOpen }: { onContact: () => void; panelOpen:
       {/* 移动端：顶部两行，房子在下方居中；面板打开时整块淡出隐藏 */}
       <div className={`${base} ${fade} pointer-events-none absolute inset-x-0 top-[164px] z-20 pl-10 pr-2 lg:hidden`}>
         <div className="flex items-baseline justify-center gap-2 text-center">
-          <span className="font-mono text-[10.5px] tracking-[0.24em] text-ink/45">HELLO</span>
-          <span className="h-px w-4 bg-ink/25" aria-hidden />
-          <span className="text-[13.5px] font-bold text-ink/60">你好，我是</span>
+          <span className="text-[13.5px] font-bold text-ink/60">Hi，我是</span>
           <span className="hero-name text-[34px] font-black leading-none tracking-[-0.05em]">晓叶</span>
           <span aria-hidden className="animate-wiggle text-[21px] leading-none">👋</span>
         </div>
@@ -175,9 +173,7 @@ function SceneHero({ onContact, panelOpen }: { onContact: () => void; panelOpen:
         <div className="relative mx-auto h-full w-full max-w-[1240px] px-5">
           <div className="pointer-events-auto absolute inset-y-0 -left-4 flex w-[520px] flex-col justify-center xl:-left-6">
             <div className="flex items-baseline gap-2">
-              <span className="font-mono text-[11px] tracking-[0.28em] text-ink/45">HELLO</span>
-              <span className="h-px w-6 bg-ink/25" aria-hidden />
-              <span className="text-[16px] font-bold text-ink/60">你好，我是</span>
+              <span className="text-[16px] font-bold text-ink/60">Hi，我是</span>
             </div>
             <div className="mt-2 flex items-baseline gap-3">
               <span className="hero-name text-[clamp(60px,6.4vw,98px)] font-black leading-[0.98] tracking-[-0.055em]">晓叶</span>

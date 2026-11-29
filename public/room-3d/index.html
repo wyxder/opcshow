@@ -1637,12 +1637,10 @@ function chatInit(m, root) { const d = m.data || {}, log = root.querySelector("#
    4. 面板 / 导航 / 文章阅读 / 大图
    ===================================================================== */
 const panel = $("#panel"), pbody = $("#pbody"); let openId = null;
-function renderPanelBody(id, keepScroll) { const m = MOD(id); if (!m) return false; const st = keepScroll ? pbody.scrollTop : 0; pbody.innerHTML = RENDER[m.type](m); pbody.scrollTop = st;
+function openPanel(id, keepScroll) { const m = MOD(id); if (!m) return; PANEL_KEYS = null;
+  const st = keepScroll ? pbody.scrollTop : 0; pbody.innerHTML = RENDER[m.type](m); pbody.scrollTop = st;
   pbody.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTo(b.dataset.go)));
-  (INIT[m.type] || (() => {}))(m, pbody); return true;
-}
-function openPanel(id, keepScroll, prewarmed) { const m = MOD(id); if (!m) return; PANEL_KEYS = null;
-  if (!prewarmed) renderPanelBody(id, keepScroll);
+  (INIT[m.type] || (() => {}))(m, pbody);
   panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); document.body.classList.add("popen"); openId = id; try{parent.postMessage({type:"room:panel",open:true},"*")}catch(e){} }
 function closePanel() { try{parent.postMessage({type:"room:panel",open:false},"*")}catch(e){} document.body.classList.remove("popen"); panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true"); openId = null; PANEL_KEYS = null; pbody.querySelectorAll("video").forEach(v => v.pause()); }
 function openArticle(i, fromId) { const am = firstOf("articles"); const a = am && ((am.data || {}).items || [])[i]; if (!a) { toast("这篇文章还没写进来"); return; }
@@ -1684,9 +1682,7 @@ function goTo(id) {
   const m = MOD(id); if (!m) return; try{parent.postMessage({type:"room:panel",open:true},"*")}catch(e){}
   $("#hero").classList.add("away"); $("#hint").classList.add("away"); $("#labels").classList.add("away");
   const delay = SCENE_API ? SCENE_API.focus(id) : 0;
-  clearTimeout(goTo.t); let prewarmed = false;
-  if (!openId) { try { prewarmed = renderPanelBody(id, false); } catch (e) {} }
-  goTo.t = setTimeout(() => openPanel(id, false, prewarmed), delay);
+  clearTimeout(goTo.t); goTo.t = setTimeout(() => openPanel(id), delay);
 }
 $("#pclose").onclick = () => goTo("home");
 addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#lightbox").classList.contains("on")) $("#lightbox").classList.remove("on"); else if ($("#editor").classList.contains("on")) $("#editor").classList.remove("on"); else if (openId) goTo("home"); return; } if (openId && PANEL_KEYS) PANEL_KEYS(e); });
@@ -2361,7 +2357,7 @@ async function boot3D() {
 
   try { window.__ROOM_WALK_CTX = { T, camera, canvas, av, avHit, hits, items, cam }; } catch (e) {}
   SCENE_API = {
-    focus(id) { const it = items[id]; focusId = id; if (!it) { goal = Object.assign({}, HOME, { t: HOME.t.clone(), r: HOME.r + 3 }); return 250; } goal = { t: it.view.t.clone(), r: it.view.r, th: it.view.th, ph: it.view.ph }; userTh = userPh = userR = 0; Object.values(items).forEach(x => x.tag.classList.toggle("on", x.m.id === id)); return reduced ? 0 : 650; },
+    focus(id) { const it = items[id]; focusId = id; if (!it) { goal = Object.assign({}, HOME, { t: HOME.t.clone(), r: HOME.r + 3 }); return 250; } goal = { t: it.view.t.clone(), r: it.view.r, th: it.view.th, ph: it.view.ph }; userTh = userPh = userR = 0; Object.values(items).forEach(x => x.tag.classList.toggle("on", x.m.id === id)); return reduced ? 0 : 780; },
     home() { focusId = null; goal = Object.assign({}, HOME, { t: HOME.t.clone() }); Object.values(items).forEach(x => x.tag.classList.remove("on")); },
     night: setNight
   };
@@ -2369,7 +2365,7 @@ async function boot3D() {
 
   // loop
   const clock = new T.Clock(); let frame = 0, blinkAt = 2;
-  let sceneVisible = true; try { addEventListener("message", e => { if (e.data && e.data.type === "room:visibility") sceneVisible = e.data.visible !== false; }); } catch (err) {}
+  var sceneVisible = true; try { addEventListener("message", e => { if (e.data && e.data.type === "room:visibility") sceneVisible = e.data.visible !== false; }); } catch (err) {}
   const tagPos = [];
   function loop() { requestAnimationFrame(loop); if (document.hidden || !sceneVisible) return; const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime; frame++;
     if (openId && frame % 6) return;  // 面板打开时降到 1/6 帧：背景被弹窗遮住，滚动更顺更省电

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronDown, Palette, Sparkles } from 'lucide-react'
+import { Check, ChevronDown, Paintbrush, Palette } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { SWATCH_TOKENS, type ThemeId } from '@/theme/theme'
@@ -80,24 +80,16 @@ export function ThemeSwitcher({
   return (
     <div ref={wrapRef} className={cn('relative', className)}>
       {variant === 'fun' ? (
-        /* 移动端首页：好看的调色盘主题钮——彩色渐变环 + 当前主题小样，点击弹出主题选择面板 */
+        /* 移动端首页：网页主题钮——实心强调色 + 画笔图标，与右侧房子主题的彩色环明确区分 */
         <>
           <motion.button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            whileTap={{ scale: 0.86, rotate: -14 }}
+            whileTap={{ scale: 0.86, rotate: -10 }}
             {...triggerA11y}
-            className="group relative flex h-9 w-9 items-center justify-center rounded-full border-1.5 border-ink bg-cream shadow-hard-sm transition-shadow active:shadow-none"
+            className="group relative flex h-9 w-9 items-center justify-center rounded-full border-1.5 border-ink bg-lime text-ink shadow-hard-sm transition-colors hover:bg-lime/85 active:shadow-none"
           >
-            {/* 缓慢旋转的彩色渐变环，纯装饰 */}
-            <span
-              aria-hidden
-              className="absolute inset-[2px] animate-[spin_9s_linear_infinite] rounded-full opacity-90"
-              style={{ background: 'conic-gradient(from 0deg, #F2798F, #F7C948, #54C9A3, #5B8DEF, #A46BE0, #F2798F)' }}
-            />
-            <span className="relative flex h-[22px] w-[22px] items-center justify-center rounded-full border border-white/70 bg-cream/95 shadow-sm">
-              <Sparkles size={13.5} strokeWidth={2.3} className="text-ink" />
-            </span>
+            <Paintbrush size={14.5} strokeWidth={2.3} />
           </motion.button>
           <AnimatePresence>
             {toast && (

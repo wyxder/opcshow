@@ -128,47 +128,39 @@ body.night .themepanel .tp-opt.on {
     }
 }
 
-/* 点击波纹：三层彩虹环由内向外依次扩散，尺寸克制、不遮挡场景。
+/* 点击波纹：一次点击只生成一个容器，内部三层彩虹环由内向外依次扩散。
    transform / opacity 动画走 GPU 合成，动画结束即移除 DOM，不影响 3D 帧率。 */
 .ripple-fx {
-    --ripple-rotate: 0deg;
-    --ripple-max: 3.2;
-    --ripple-delay: 0s;
     position: fixed;
     z-index: 30;
     width: 18px;
     height: 18px;
     margin: -9px 0 0 -9px;
-    border-radius: 50%;
     pointer-events: none;
+}
+
+.ripple-fx i {
+    --ripple-rotate: 0deg;
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
     opacity: 0;
     will-change: transform, opacity;
     background: conic-gradient(from var(--ripple-rotate), #FF5F6D, #FFAF3B, #F8E353, #61D095, #4EC5F1, #8A7CF7, #F06CB4, #FF5F6D);
     -webkit-mask: radial-gradient(circle, transparent 40%, #000 50% 67%, transparent 76%);
     mask: radial-gradient(circle, transparent 40%, #000 50% 67%, transparent 76%);
-    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.75));
-    animation: ripple-rainbow 0.68s cubic-bezier(0.2, 0.7, 0.3, 1) var(--ripple-delay) forwards;
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.7));
+    animation: ripple-rainbow 0.72s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 
-.ripple-fx::after {
-    content: "";
-    position: absolute;
-    inset: 3px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 70%);
+.ripple-fx i:nth-child(2) {
+    animation-delay: 0.15s;
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.6));
 }
 
-/* 三层错开起点与最大半径，视觉上就是一环推着一环往外散 */
-.ripple-fx.ripple-layer-1 {
-    --ripple-max: 3.5;
-    --ripple-delay: 0.09s;
-    filter: hue-rotate(45deg) drop-shadow(0 0 4px rgba(255, 255, 255, 0.6));
-}
-
-.ripple-fx.ripple-layer-2 {
-    --ripple-max: 4.4;
-    --ripple-delay: 0.18s;
-    filter: hue-rotate(90deg) drop-shadow(0 0 3px rgba(255, 255, 255, 0.5));
+.ripple-fx i:nth-child(3) {
+    animation-delay: 0.3s;
+    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.5));
 }
 
 @keyframes ripple-rainbow {
@@ -177,20 +169,27 @@ body.night .themepanel .tp-opt.on {
         opacity: 0;
     }
 
-    12% {
+    10% {
         opacity: 0.95;
     }
 
+    60% {
+        opacity: 0.65;
+    }
+
+    85% {
+        opacity: 0.25;
+    }
+
     100% {
-        transform: scale(var(--ripple-max)) rotate(120deg);
+        transform: scale(4.6) rotate(120deg);
         opacity: 0;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ripple-fx {
-        animation-duration: 0.3s;
-        animation-delay: 0s;
+    .ripple-fx i {
+        animation-duration: 0.5s;
     }
 }
 
@@ -206,13 +205,13 @@ body.night .themepanel .tp-opt.on {
         padding-left: 0;
     }
 
-    /* 主题弹窗贴近顶栏（124px），减少上方空白；盖在场景与文案之上 */
+    /* 主题弹窗贴近顶栏（104px），减少上方空白；盖在场景与文案之上 */
     .themepanel {
-        top: calc(124px + env(safe-area-inset-top, 0px)) !important;
+        top: calc(104px + env(safe-area-inset-top, 0px)) !important;
         right: 12px;
         z-index: 60;
         width: min(300px, calc(100vw - 48px));
-        max-height: calc(100svh - 218px);
+        max-height: calc(100svh - 198px);
         overflow-y: auto;
         padding: 12px 12px 10px;
         border-radius: 16px;

@@ -61,9 +61,10 @@ const SCENE_PATCHES = [
         'const m = MOD(id); if (!m) return; try{parent.postMessage({type:"room:panel",open:true},"*")}catch(e){}\n  $("#hero").classList.add("away");',
     ],
     // iframe 离开父页面视口时暂停 WebGL 渲染（下滑后上滑卡顿的根因：离屏仍满帧渲染）
+    // var 而非 let：源目录缺失时会反复 patch 同一份副本，var 允许重复声明，不会让整段脚本 SyntaxError
     [
         'const clock = new T.Clock(); let frame = 0, blinkAt = 2;',
-        'const clock = new T.Clock(); let frame = 0, blinkAt = 2;\n  let sceneVisible = true; try { addEventListener("message", e => { if (e.data && e.data.type === "room:visibility") sceneVisible = e.data.visible !== false; }); } catch (err) {}',
+        'const clock = new T.Clock(); let frame = 0, blinkAt = 2;\n  var sceneVisible = true; try { addEventListener("message", e => { if (e.data && e.data.type === "room:visibility") sceneVisible = e.data.visible !== false; }); } catch (err) {}',
     ],
     [
         'function loop() { requestAnimationFrame(loop); if (document.hidden) return;',
@@ -112,21 +113,16 @@ const SCENE_PATCHES = [
         '    let face = HOME.th; if (focusId && items[focusId]) { const c = items[focusId].view.t; face = Math.atan2(c.x - AVP[0], c.z - AVP[2]); } else face = Math.atan2(camera.position.x - AVP[0], camera.position.z - AVP[2]);\n    let dA = face - av.rotation.y; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); av.rotation.y += dA * Math.min(1, dt * 4);',
         '    if (!(window.__ROOM_WALK && window.__ROOM_WALK.isMoving())) {\n    let face = HOME.th; if (focusId && items[focusId]) { const c = items[focusId].view.t; face = Math.atan2(c.x - av.position.x, c.z - av.position.z); } else face = Math.atan2(camera.position.x - av.position.x, camera.position.z - av.position.z);\n    let dA = face - av.rotation.y; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); av.rotation.y += dA * Math.min(1, dt * 4);\n    }',
     ],
-    // 点击后加载性能：把弹窗内容渲染从「飞行结束瞬间」提前到「飞行期间」（主线程空闲），
-    // 飞行结束只做显示，消除 DOM 大注入与相机动画叠加造成的卡顿。
-    [
-        'function openPanel(id, keepScroll) { const m = MOD(id); if (!m) return; PANEL_KEYS = null;\n  const st = keepScroll ? pbody.scrollTop : 0; pbody.innerHTML = RENDER[m.type](m); pbody.scrollTop = st;\n  pbody.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTo(b.dataset.go)));\n  (INIT[m.type] || (() => {}))(m, pbody);',
-        'function renderPanelBody(id, keepScroll) { const m = MOD(id); if (!m) return false; const st = keepScroll ? pbody.scrollTop : 0; pbody.innerHTML = RENDER[m.type](m); pbody.scrollTop = st;\n  pbody.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTo(b.dataset.go)));\n  (INIT[m.type] || (() => {}))(m, pbody); return true;\n}\nfunction openPanel(id, keepScroll, prewarmed) { const m = MOD(id); if (!m) return; PANEL_KEYS = null;\n  if (!prewarmed) renderPanelBody(id, keepScroll);',
-    ],
-    // 飞行开始即预渲染弹窗内容（面板未打开时才预热；面板内跳转仍走原路径），飞行结束直接显示
-    [
-        '  const delay = SCENE_API ? SCENE_API.focus(id) : 0;\n  clearTimeout(goTo.t); goTo.t = setTimeout(() => openPanel(id), delay);',
-        '  const delay = SCENE_API ? SCENE_API.focus(id) : 0;\n  clearTimeout(goTo.t); let prewarmed = false;\n  if (!openId) { try { prewarmed = renderPanelBody(id, false); } catch (e) {} }\n  goTo.t = setTimeout(() => openPanel(id, false, prewarmed), delay);',
-    ],
     // 面板打开时进一步降帧（背景被弹窗遮住，省电且弹窗滚动更顺）
     [
         'if (openId && frame % 3) return;  // 面板打开时降帧省电',
         'if (openId && frame % 6) return;  // 面板打开时降到 1/6 帧：背景被弹窗遮住，滚动更顺更省电',
+    ],
+    // 相机飞行约 650ms 收敛；把面板渲染延后到 780ms，等画面基本停稳再注入大量 DOM，
+    // 避免「镜头还在动 + 弹窗内容渲染」叠在一起造成掉帧。
+    [
+        '    focus(id) { const it = items[id]; focusId = id; if (!it) { goal = Object.assign({}, HOME, { t: HOME.t.clone(), r: HOME.r + 3 }); return 250; } goal = { t: it.view.t.clone(), r: it.view.r, th: it.view.th, ph: it.view.ph }; userTh = userPh = userR = 0; Object.values(items).forEach(x => x.tag.classList.toggle("on", x.m.id === id)); return reduced ? 0 : 650; },',
+        '    focus(id) { const it = items[id]; focusId = id; if (!it) { goal = Object.assign({}, HOME, { t: HOME.t.clone(), r: HOME.r + 3 }); return 250; } goal = { t: it.view.t.clone(), r: it.view.r, th: it.view.th, ph: it.view.ph }; userTh = userPh = userR = 0; Object.values(items).forEach(x => x.tag.classList.toggle("on", x.m.id === id)); return reduced ? 0 : 780; },',
     ],
     // 顶栏代理按钮：房子主题 / 光线按钮搬到主站 header，iframe 通过消息响应，
     // 并把弹窗开合与夜间状态回传父层，避免两边状态不同步。
@@ -151,7 +147,21 @@ const SCENE_PATCHES = [
 function customizeBuiltPage() {
     if (!existsSync(indexFile)) return
     let html = readFileSync(indexFile, 'utf8')
+
+    // 幂等还原：源目录缺失时会对 public/room-3d 现有副本反复 patch，
+    // 若不清掉上一次注入，sceneVisible 会重复声明 → 整段 3D 脚本 SyntaxError，
+    // 首屏 loader 永远停在 0%（部署环境「正在布置房间…」卡死的成因）。
+    html = html.replace(/if \(document\.hidden \|\| !sceneVisible\) return;/, 'if (document.hidden) return;')
+    html = html.replace(/\n[ \t]*(?:let|var) sceneVisible = true;[^\n]*/g, '')
+
     for (const [from, to] of SCENE_PATCHES) html = html.replace(from, to)
+
+    // 断言：可见性守卫只允许一处声明。宁可构建失败，也不把坏页面发出去。
+    const decls = html.match(/(?:let|var) sceneVisible\b/g) ?? []
+    if (decls.length > 1) {
+        throw new Error(`[sync-room3d] sceneVisible 重复声明 ${decls.length} 次，已中止（避免 3D 首屏卡 0%）`)
+    }
+
     const scriptTag = '<script src="./walk.js" defer></script>'
     if (!html.includes(linkTag)) html = html.replace('</head>', `${linkTag}\n${scriptTag}\n</head>`)
     else if (!html.includes(scriptTag)) html = html.replace('</head>', `${scriptTag}\n</head>`)

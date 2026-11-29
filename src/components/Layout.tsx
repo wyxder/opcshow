@@ -478,10 +478,10 @@ function Header() {
                   >
                     <span
                       aria-hidden
-                      className="absolute inset-[2px] rounded-full opacity-90"
-                      style={{ background: 'conic-gradient(from 40deg, #F2798F, #F7C948, #54C9A3, #5B8DEF, #A46BE0, #F2798F)' }}
+                      className="absolute inset-[2px] rounded-full"
+                      style={{ background: 'radial-gradient(circle at 32% 26%, #FFB6C4, #F2798F 72%)' }}
                     />
-                    <span className={cn('relative flex h-[22px] w-[22px] items-center justify-center rounded-full border border-white/70 shadow-sm', roomThemeOpen ? 'bg-lime' : 'bg-cream/95')}>
+                    <span className="relative flex h-[22px] w-[22px] items-center justify-center rounded-full border border-white/70 bg-cream shadow-sm">
                       <Palette size={12.5} strokeWidth={2.4} className="text-ink" />
                     </span>
                   </motion.button>

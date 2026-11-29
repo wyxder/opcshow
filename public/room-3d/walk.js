@@ -34,21 +34,25 @@
     var joy = { x: 0, y: 0, active: false }
     var tap = null
 
-    // 点击波纹：三层彩虹环从内向外依次扩散，随机起始色相让每次点击都不一样。
-    // 元素用 CSS transform+opacity 动画（GPU 合成），动画结束即移除，不留 DOM、不卡渲染。
+    // 点击波纹：一次点击只保留一个波纹容器，内部三层彩虹环依次扩散。
+    // 连续点击会先移除上一次，避免多个波纹叠加造成「重复播放」的观感。
     function spawnRipple(x, y) {
+        var old = document.querySelectorAll('.ripple-fx')
+        for (var k = 0; k < old.length; k++) {
+            if (old[k].parentNode) old[k].parentNode.removeChild(old[k])
+        }
+        var wrap = document.createElement('div')
+        wrap.className = 'ripple-fx'
+        wrap.style.left = x + 'px'
+        wrap.style.top = y + 'px'
         var hue = Math.round(Math.random() * 360)
         for (var i = 0; i < 3; i++) {
-            var el = document.createElement('div')
-            el.className = 'ripple-fx ripple-layer-' + i
-            el.style.left = x + 'px'
-            el.style.top = y + 'px'
-            el.style.setProperty('--ripple-rotate', (hue + i * 45) + 'deg')
-            document.body.appendChild(el)
-            ;(function (node) {
-                setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node) }, 900)
-            })(el)
+            var ring = document.createElement('i')
+            ring.style.setProperty('--ripple-rotate', (hue + i * 40) + 'deg')
+            wrap.appendChild(ring)
         }
+        document.body.appendChild(wrap)
+        setTimeout(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap) }, 1150)
     }
 
     function init() {
