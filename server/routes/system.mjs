@@ -11,10 +11,10 @@
  * GET  /api/openapi.json            OpenAPI 3.1
  */
 import { mkdir, readdir, readFile, writeFile, rm, stat } from 'node:fs/promises'
-import { randomBytes, createHash } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { route, routes } from '../lib/router.mjs'
+import { route } from '../lib/router.mjs'
 import { sendJson, sendError, readJson } from '../lib/http.mjs'
 import { env } from '../lib/env.mjs'
 import { getStores, backupSnapshot, restoreSnapshot } from '../lib/store.mjs'
@@ -22,57 +22,54 @@ import { getSession, requireRole, audit, ROLE_ADMIN } from '../lib/auth.mjs'
 import { text, object } from '../lib/validate.mjs'
 import { invalidate } from '../ai/indexer.mjs'
 import { createVersion } from '../lib/resume.mjs'
-import { encodeBackup, decodeBackup, restoreBackup } from '../lib/backup.mjs'
 
 const BACKUP_DIR = resolve(env.dataDir, 'backups')
 const startedAt = Date.now()
 
 /* ---------------------------------- jobs ---------------------------------- */
 
-const activeJobs = new Set()
-async function runJob(id) {
-  if (activeJobs.has(id)) return
-  activeJobs.add(id)
-  const { jobs } = await getStores()
-  try {
-    const job = (await jobs.read()).jobs.find((j) => j.id === id)
-    if (!job || job.status !== 'pending') return
-    await jobs.update((d) => { const j = d.jobs.find((x) => x.id === id); j.status = 'running'; j.attempts += 1; j.leaseUntil = Date.now() + 30000 })
-    const fields = parseResumeText(job.input.text)
-    const modules = fields.map((f) => ({ id: 'm_' + f.key, title: f.key, summary: f.value, items: [], enabled: true }))
-    if ((await jobs.read()).jobs.find((j) => j.id === id)?.status === 'cancelled') return
-    const version = await createVersion({ name: '解析 ' + job.createdAt.slice(0, 16), note: '简历规则解析，待人工确认', modules, source: 'parse', actor: job.actor, jobId: id })
-    await jobs.update((d) => {
-      const j = d.jobs.find((x) => x.id === id)
-      j.status = 'completed'; j.finishedAt = new Date().toISOString(); j.leaseUntil = null
-      j.result = { fileName: job.input.fileName, fields, modules, versionId: version.id, engine: 'local-rules', extractedAt: j.finishedAt }
-    })
-  } catch (error) {
-    await jobs.update((d) => { const j = d.jobs.find((x) => x.id === id); if (j && j.status !== 'cancelled') { j.status = 'failed'; j.error = error.message; j.finishedAt = new Date().toISOString() } })
-  } finally { activeJobs.delete(id) }
-}
+const MAX_ATTEMPTS = 2
 
-route('POST', '/api/jobs/:id/retry', async ({ req, res, params }) => {
-  requireRole(await getSession(req))
+async function pushJob(type, input, work) {
   const { jobs } = await getStores()
-  await jobs.update((d) => {
-    const job = d.jobs.find((j) => j.id === params.id)
-    if (!job || job.status !== 'failed' || !job.input?.text) throw Object.assign(new Error('仅支持重试保留输入的失败任务'), { status: 409 })
-    job.status = 'pending'; job.error = null
+  const job = await jobs.update((data) => {
+    const item = { id: `job_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, type, status: 'running', attempts: 0, input, createdAt: new Date().toISOString(), result: null, error: null }
+    data.jobs.unshift(item)
+    data.jobs = data.jobs.slice(0, 500)
+    return item
   })
-  setTimeout(() => { void runJob(params.id) }, 500)
-  sendJson(res, 202, { id: params.id, status: 'pending' })
-})
-route('POST', '/api/jobs/:id/cancel', async ({ req, res, params }) => {
-  requireRole(await getSession(req))
-  const { jobs } = await getStores()
-  await jobs.update((d) => {
-    const job = d.jobs.find((j) => j.id === params.id)
-    if (!job || activeJobs.has(params.id) || !['pending', 'failed'].includes(job.status)) throw Object.assign(new Error('任务已执行，请刷新结果；待执行任务可取消'), { status: 409 })
-    job.status = 'cancelled'; job.finishedAt = new Date().toISOString()
+
+  // BE-08：请求内只负责建任务，真正执行放到下一个事件循环，接口可以立即 202
+  setImmediate(async () => {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      try {
+        const result = await work(input)
+        await jobs.update((data) => {
+          const j = data.jobs.find((x) => x.id === job.id)
+          if (!j) return
+          j.status = 'completed'
+          j.attempts = attempt
+          j.result = result
+          j.finishedAt = new Date().toISOString()
+        })
+        return
+      } catch (err) {
+        if (attempt === MAX_ATTEMPTS) {
+          await jobs.update((data) => {
+            const j = data.jobs.find((x) => x.id === job.id)
+            if (!j) return
+            j.status = 'dead'
+            j.attempts = attempt
+            j.error = err.message
+            j.finishedAt = new Date().toISOString()
+          })
+        }
+      }
+    }
   })
-  sendJson(res, 200, { id: params.id, status: 'cancelled' })
-})
+
+  return { id: job.id, status: 'running' }
+}
 
 route('GET', '/api/jobs/:id', async ({ req, res, reqId, params }) => {
   requireRole(await getSession(req))
@@ -106,26 +103,33 @@ function parseResumeText(raw) {
     { key: '技能标签', value: skills.length ? skills.join('、') : '未识别', confidence: skills.length ? 88 : 40 },
     { key: '量化指标', value: metrics.length ? metrics.join('、') : '未识别', confidence: metrics.length ? 84 : 40 },
     { key: '项目提及', value: `${projectCount} 处`, confidence: projectCount ? 80 : 40 },
-  ].map(({ confidence, ...field }) => {
-    const terms = field.key === '邮箱' ? [email] : field.key === '手机' ? [phone] : field.key === '学历' ? (textValue.match(/硕士|本科|博士|研究生|在读/g) ?? []) : field.key === '技能标签' ? skills : field.key === '量化指标' ? metrics : projectCount ? ['项目'] : []
-    const evidence = textValue.split(/\r?\n/).filter((line) => terms.some((term) => term && line.includes(term))).join('\n').slice(0, 1000)
-    return { ...field, engine: 'local-rules', matched: !!evidence, evidence, rule: '文本规则命中，待人工核对；不代表统计置信度', confidence: null }
-  })
+  ]
 }
 
 route('POST', '/api/resume/parse', async ({ req, res }) => {
   const session = requireRole(await getSession(req))
   const body = object(await readJson(req, 2 * 1024 * 1024))
   const raw = text(body.text ?? body.content ?? '', { field: '简历文本', min: 10, max: 60000 })
-  const { jobs } = await getStores()
-  const fingerprint = createHash('sha256').update(session.user + '|' + raw).digest('hex')
-  const job = await jobs.update((d) => {
-    const previous = d.jobs.find((j) => j.fingerprint === fingerprint && ['pending', 'running', 'completed'].includes(j.status))
-    if (previous) return previous
-    const item = { id: 'job_' + randomBytes(12).toString('hex'), type: 'resume.parse', fingerprint, actor: session.user, status: 'pending', attempts: 0, input: { text: raw, fileName: String(body.fileName || 'resume.txt').slice(0, 120) }, createdAt: new Date().toISOString(), result: null, error: null }
-    d.jobs.unshift(item); d.jobs = d.jobs.slice(0, 500); return item
+  const job = await pushJob('resume.parse', { chars: raw.length }, async () => {
+    const fields = parseResumeText(raw)
+    // 解析结果同时写成一个简历版本，后台「模块 / 版本」两个 Tab 直接可用
+    const modules = fields.map((f) => ({ id: `m_${f.key}`, title: f.key, summary: f.value, items: [], enabled: true }))
+    const version = await createVersion({
+      name: `解析 ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+      note: '简历解析生成',
+      modules,
+      source: 'parse',
+      actor: session.user,
+    })
+    return {
+      fileName: body.fileName ? String(body.fileName).slice(0, 120) : 'resume.txt',
+      fields,
+      modules,
+      versionId: version.id,
+      extractedAt: new Date().toISOString(),
+      engine: 'local-rules',
+    }
   })
-  setTimeout(() => { void runJob(job.id) }, 300)
   await audit(session.user, 'resume.parse', job.id, null, { status: job.status })
   sendJson(res, 202, job)
 })
@@ -137,7 +141,7 @@ route('POST', '/api/admin/backup', async ({ req, res }) => {
   const body = await readJson(req, 64 * 1024)
   const includeSensitive = body.includeSensitive === true
   await mkdir(BACKUP_DIR, { recursive: true })
-  const snapshot = await encodeBackup(await backupSnapshot({ includeSensitive }))
+  const snapshot = await backupSnapshot({ includeSensitive })
   // 同一秒内多次备份不再互相覆盖
   const name = `backup-${snapshot.createdAt.replace(/[:.]/g, '-')}-${randomBytes(3).toString('hex')}.json`
   await writeFile(join(BACKUP_DIR, name), JSON.stringify(snapshot), 'utf8')
@@ -173,12 +177,12 @@ route('POST', '/api/admin/backup/:id/restore', async ({ req, res, reqId, params 
   if (!/^backup-[\w.-]+\.json$/.test(params.id) || params.id.includes('..')) return sendError(res, 404, 'NOT_FOUND', '备份不存在', reqId)
   const full = join(BACKUP_DIR, params.id)
   if (!existsSync(full)) return sendError(res, 404, 'NOT_FOUND', '备份不存在', reqId)
-  const content = decodeBackup(JSON.parse(await readFile(full, 'utf8')))
+  const content = JSON.parse(await readFile(full, 'utf8'))
   // 恢复前先落一份完整安全快照，恢复失败时 store 内部还会做文件级回滚。
-  const pre = await encodeBackup(await backupSnapshot({ includeSensitive: true }))
+  const pre = await backupSnapshot({ includeSensitive: true })
   const preName = `backup-prerestore-${pre.createdAt.replace(/[:.]/g, '-')}-${randomBytes(3).toString('hex')}.json`
   await writeFile(join(BACKUP_DIR, preName), JSON.stringify(pre), 'utf8')
-  await restoreBackup(content)
+  await restoreSnapshot(content.snapshot)
   // 恢复后：问答索引与聚合缓存必须失效，否则会继续用旧内容/旧数字
   invalidate()
   const { clearAnalyticsCache } = await import('../lib/hits.mjs')
@@ -202,7 +206,7 @@ route('GET', '/api/admin/metrics', async ({ req, res }) => {
     dataDir: env.dataDir,
     auditEvents: audited.logs.length,
     recentAudit: audited.logs.slice(0, 10),
-    jobs: { total: jobs.jobs.length, dead: jobs.jobs.filter((j) => ['dead', 'failed'].includes(j.status)).length },
+    jobs: { total: jobs.jobs.length, dead: jobs.jobs.filter((j) => j.status === 'dead').length },
     model: { configured: Boolean(env.ai.apiKey && env.ai.baseUrl), model: env.ai.model },
   })
 })
@@ -305,7 +309,7 @@ const openapi = {
       '/ai/models/{id}': { patch: { summary: '启停 / 设为默认' }, delete: { summary: '删除模型' } },
       '/ai/eval': { get: { summary: '评测报告', responses: { 200: { description: '报告 JSON' } } } },
       '/resume/parse': { post: { summary: '简历解析任务', responses: { 202: { description: 'job id' } } } },
-      '/jobs/{id}': { get: { summary: '任务状态（pending/running/completed/failed/cancelled）', responses: { 200: { description: 'job' } } } },
+      '/jobs/{id}': { get: { summary: '任务状态（失败进入 dead）', responses: { 200: { description: 'job' } } } },
       '/admin/backup': { get: { summary: '备份列表' }, post: { summary: '创建快照' } },
       '/admin/backup/{id}/restore': { post: { summary: '恢复快照', responses: { 200: { description: '已恢复' } } } },
       '/admin/metrics': { get: { summary: '运行指标', responses: { 200: { description: 'metrics' } } } },
@@ -328,38 +332,7 @@ const openapi = {
 
 }
 route('GET', '/api/openapi.json', async ({ res }) => {
-  const spec = structuredClone(openapi)
-  spec.components.schemas.ContentMutation = { type: 'object', required: ['id', 'version'], properties: { id: { type: 'string' }, version: { type: 'integer', minimum: 1 }, status: { enum: ['draft', 'pending', 'published', 'hidden'] } } }
-  spec.components.schemas.Job = { type: 'object', required: ['id', 'status'], properties: { id: { type: 'string' }, status: { enum: ['pending', 'running', 'completed', 'failed', 'cancelled'] }, error: { type: ['string', 'null'] }, result: { type: ['object', 'null'] } } }
-  spec.components.schemas.Chat = { type: 'object', required: ['answer', 'source', 'sessionId'], properties: { answer: { type: 'string' }, source: { enum: ['model', 'retrieval'] }, sessionId: { type: 'string' }, sessionToken: { type: 'string' }, messageId: { type: 'string' }, references: { type: 'array', items: { type: 'object' } }, degraded: { type: 'boolean' } } }
-  const nested = spec.paths['/auth/login']
-  for (const [key, value] of Object.entries(nested)) if (key.startsWith('/')) { spec.paths[key] = value; delete nested[key] }
-  for (const row of routes.filter((r) => r.pattern.startsWith('/api/') && !r.pattern.startsWith('/api/v1/'))) {
-    const path = row.pattern.slice(4).replace(/:([^/]+)/g, '{$1}')
-    const method = row.method.toLowerCase()
-    spec.paths[path] ??= {}
-    spec.paths[path][method] ??= { summary: `${row.method} ${path}` }
-    const op = spec.paths[path][method]
-    op.parameters ??= row.keys.map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } }))
-    op.responses ??= { 200: { description: '成功，响应结构以该接口契约为准' } }
-    for (const code of [400, 401, 403, 409, 413, 422, 428, 429, 503]) op.responses[code] ??= { description: `HTTP ${code}`, content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } }
-  }
-  spec.components.securitySchemes = { cookie: { type: 'apiKey', in: 'cookie', name: 'wyx_session' }, bearer: { type: 'http', scheme: 'bearer' }, sessionToken: { type: 'apiKey', in: 'header', name: 'X-Session-Token' } }
-  spec.components.schemas.Page = { type: 'object', required: ['items', 'total', 'nextCursor'], properties: { items: { type: 'array', items: { type: 'object' } }, total: { type: 'integer' }, nextCursor: { type: ['string', 'null'] } } }
-  for (const [path, methods] of Object.entries(spec.paths)) for (const [method, op] of Object.entries(methods)) {
-    if (path.startsWith('/admin/') || path.startsWith('/jobs')) op.security = [{ cookie: [] }, { bearer: [] }]
-    if (path.startsWith('/content/') && ['put', 'delete', 'post'].includes(method) && path.includes('{id}')) {
-      op.parameters = (op.parameters || []).filter((p) => p.name !== 'If-Match')
-      op.parameters.push({ name: 'If-Match', in: 'header', required: true, schema: { type: 'string' }, description: '基准 version；缺失 428，冲突 409' })
-    }
-    if (path.startsWith('/ai/sessions/') || path === '/ai/feedback' && method === 'post') op.security = [{ sessionToken: [] }]
-    const responseSchema = path === '/ai/chat' && method === 'post' ? 'Chat' : path === '/jobs/{id}' && method === 'get' ? 'Job' : path.startsWith('/content/') && ['put', 'post'].includes(method) && path.includes('{id}') ? 'ContentMutation' : null
-    if (responseSchema) op.responses[200] = { description: '成功', content: { 'application/json': { schema: { $ref: '#/components/schemas/' + responseSchema } } } }
-    if (path === '/content/{domain}' && method === 'get') op.description = 'page=1 或 /api/v1 返回 Page；summary=1 仅返回文章摘要。旧路径保留数组兼容。'
-    if (path === '/ai/chat') op.description = 'SSE: phase → delta → done（含 messageId/source/references/sessionId）；error 或连接中断不算完成。缓冲模式通过证据校验后发送正文。'
-    for (const response of Object.values(op.responses || {})) response.headers = { ...(response.headers || {}), 'X-Request-Id': { schema: { type: 'string' } } }
-  }
-  sendJson(res, 200, spec)
+  sendJson(res, 200, openapi, { 'Cache-Control': 'public, max-age=3600' })
 })
 
 route('GET', '/healthz', async ({ res }) => sendJson(res, 200, { status: 'ok', uptime: Math.round((Date.now() - startedAt) / 1000) }))

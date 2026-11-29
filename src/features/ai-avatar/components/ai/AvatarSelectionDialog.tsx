@@ -1,4 +1,3 @@
-import { useDialog } from '../../hooks/useDialog'
 import React, { useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Upload, User, Check, Video, Image as ImageIcon, Sparkles, Bot, RefreshCw } from 'lucide-react'
@@ -66,15 +65,10 @@ interface AvatarSelectionDialogProps {
 }
 
 export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvatar, currentAvatarUrl, onGoToClone }: AvatarSelectionDialogProps) {
-  const imageAbort = useRef<AbortController | null>(null)
-  const lastAttempt = useRef('')
-  React.useEffect(() => () => imageAbort.current?.abort(), [])
-  const dialog = useDialog(isOpen, onClose)
     const [activeTab, setActiveTab] = useState<'presets' | 'my'>('presets')
     const [genderFilter, setGenderFilter] = useState<'all' | 'live2d' | 'male' | 'female'>('all')
     const [myStyleFilter, setMyStyleFilter] = useState<CharacterStyle>(myAvatar?.style || 'realistic')
     const [isGeneratingStyle, setIsGeneratingStyle] = useState(false)
-    React.useEffect(() => { imageAbort.current?.abort(); setIsGeneratingStyle(false); lastAttempt.current = '' }, [isOpen, myStyleFilter])
 
     // 从 myAvatar 初始化已生成的风格
     const [generatedAvatars, setGeneratedAvatars] = useState<Record<CharacterStyle, AvatarModel | null>>(() => {
@@ -144,7 +138,7 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
     React.useEffect(() => {
         const generateAvatarForStyle = async () => {
             // 基本检查
-            if (!isOpen || !myAvatar?.originalUrl || isGeneratingStyle || generatedAvatars[myStyleFilter]) {
+            if (!myAvatar?.originalUrl || isGeneratingStyle || generatedAvatars[myStyleFilter]) {
                 return
             }
 
@@ -160,21 +154,14 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
                 return
             }
 
-            const key = myStyleFilter + ':' + myAvatar.originalUrl.slice(-80)
-            if (lastAttempt.current === key) return
-            lastAttempt.current = key
-            imageAbort.current?.abort()
-            const controller = new AbortController()
-            imageAbort.current = controller
             // 真正开始生成
             setIsGeneratingStyle(true)
             try {
                 const result = await avatarCloneService.cloneAvatar({
                     imageUrl: myAvatar.originalUrl,
-                    style: myStyleFilter, signal: controller.signal
+                    style: myStyleFilter
                 })
 
-                if (controller.signal.aborted) return
                 if (result.error) throw new Error(result.error)
 
                 const newAvatar: AvatarModel = {
@@ -242,7 +229,7 @@ export function AvatarSelectionDialog({ isOpen, onClose, onSelectAvatar, myAvata
                         className="fixed inset-0 bg-black/40 backdrop-blur-sm"
                     />
 
-                    <motion.div {...dialog} aria-label="数字人设置与操作"
+                    <motion.div
                         initial={{ y: '100%' }}
                         animate={{ y: 0 }}
                         exit={{ y: '100%' }}

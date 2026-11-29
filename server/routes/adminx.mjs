@@ -13,7 +13,7 @@ import { mkdir, readdir, readFile, writeFile, rm, stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { route } from '../lib/router.mjs'
 import { sendJson, sendError, readJson, sha256 } from '../lib/http.mjs'
-import { getStores, backupSnapshot, validateSnapshot } from '../lib/store.mjs'
+import { getStores, backupSnapshot } from '../lib/store.mjs'
 import { requireRole, ROLE_ADMIN, audit, hashPassword } from '../lib/auth.mjs'
 import { text, object, arrayOf } from '../lib/validate.mjs'
 import { env } from '../lib/env.mjs'
@@ -22,7 +22,6 @@ import { isIpRule } from '../lib/ipguard.mjs'
 import { DEFAULT_REVIEW_RULES } from '../lib/review.mjs'
 import { invalidate } from '../ai/indexer.mjs'
 import { saveModules } from '../lib/resume.mjs'
-import { decodeBackup } from '../lib/backup.mjs'
 
 const BACKUP_DIR = resolve(env.dataDir, 'backups')
 const UPLOAD_DIR = resolve(env.dataDir, 'uploads')
@@ -79,11 +78,9 @@ route('PATCH', '/api/admin/users/:id', async ({ req, res, reqId, params, session
   await store.update((d) => {
     const u = asArray(d.users).find((x) => x.id === params.id)
     if (!u) return
-    if (u.role === 'admin' && u.active !== false && (body.active === false || body.role === 'editor') && d.users.filter((x) => x.role === 'admin' && x.active !== false).length <= 1) throw Object.assign(new Error('至少保留一个启用的管理员'), { status: 422, code: 'LAST_ADMIN' })
     if (body.user) u.user = nextUser
     if (body.role) u.role = body.role
     if (body.active !== undefined) u.active = Boolean(body.active)
-    u.authVersion = (u.authVersion ?? 0) + 1
     u.updatedAt = iso()
     saved = publicUser(u)
   })
@@ -117,7 +114,7 @@ route('POST', '/api/admin/users/:id/reset-password', async ({ req, res, reqId, p
   if (!asArray(data.users).some((u) => u.id === params.id)) return sendError(res, 404, 'NOT_FOUND', '账号不存在', reqId)
   await store.update((d) => {
     const u = asArray(d.users).find((x) => x.id === params.id)
-    if (u) { u.passwordHash = hashPassword(password); u.authVersion = (u.authVersion ?? 0) + 1; u.updatedAt = iso() }
+    if (u) { u.passwordHash = hashPassword(password); u.updatedAt = iso() }
   })
   const sessions = (await getStores()).sessions
   const who = asArray(data.users).find((u) => u.id === params.id)?.user
@@ -145,8 +142,6 @@ route('POST', '/api/admin/tokens', async ({ req, res, session }) => {
   const role = body.role === 'editor' ? 'editor' : 'admin'
   const token = `wyx_${randomBytes(24).toString('hex')}`
   const record = { id: `tok_${rid()}`, name, role, prefix: token.slice(0, 12), hash: sha256(token), createdAt: iso(), lastUsedAt: null, revoked: false }
-  const owner = (await (await getStores()).users.read()).users.find((u) => u.id === session.userId || u.user === session.user)
-  Object.assign(record, { ownerId: owner.id, authVersion: owner.authVersion ?? 0, scope: role === 'editor' ? 'content:write' : 'admin', expiresAt: new Date(Date.now() + 90 * 86400000).toISOString() })
   await (await settingsStore()).update((d) => {
     d.tokens = [...asArray(d.tokens), record].slice(-50)
     d.updatedAt = iso()
@@ -234,14 +229,6 @@ route('GET', '/api/admin/backup/:id/download', async ({ res, reqId, params, sess
 route('POST', '/api/admin/backup/import', async ({ req, res, reqId, session }) => {
   admin(session)
   const body = await readJson(req, 32 * 1024 * 1024)
-  if (body.encrypted === true) {
-    validateSnapshot(decodeBackup(body).snapshot)
-    await mkdir(BACKUP_DIR, { recursive: true })
-    const name = `backup-import-${rid()}.json`
-    await writeFile(join(BACKUP_DIR, name), JSON.stringify(body), { mode: 0o600 })
-    return sendJson(res, 201, { id: name, createdAt: body.createdAt, note: '已验证加密备份，可执行恢复' })
-  }
-  if (body.snapshot?.__meta?.includeSensitive !== false) return sendError(res, 422, 'ENCRYPTED_BACKUP_REQUIRED', '完整灾备必须使用加密归档；脱敏导出仅作内容参考', reqId)
   const snapshot = body.snapshot && typeof body.snapshot === 'object' ? body.snapshot : body
   // 至少要有内容或用户数据，避免把空对象当备份写进去
   if (!snapshot || typeof snapshot !== 'object' || (!snapshot.content && !snapshot.users)) {
@@ -310,7 +297,7 @@ route('POST', '/api/admin/config/import', async ({ req, res, reqId, session }) =
 route('GET', '/api/admin/backup-plan', async ({ res, session }) => {
   admin(session)
   const data = await (await settingsStore()).read()
-  sendJson(res, 200, data.backupPlan ?? { enabled: false, time: '03:00', retain: 7, lastRunAt: null, note: '单实例按 UTC 每分钟检查计划；需配置 BACKUP_KEY。' })
+  sendJson(res, 200, data.backupPlan ?? { enabled: false, time: '03:00', retain: 7, lastRunAt: null, note: '站内计划仅记录配置；真正定时执行需外部调度器调用 POST /api/admin/backup' })
 })
 
 route('PUT', '/api/admin/backup-plan', async ({ req, res, session }) => {
@@ -318,10 +305,10 @@ route('PUT', '/api/admin/backup-plan', async ({ req, res, session }) => {
   const body = await readJson(req, 16 * 1024)
   const value = {
     enabled: Boolean(body.enabled),
-    time: /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(body.time) ? body.time : '03:00',
+    time: /^\d{2}:\d{2}$/.test(body.time) ? body.time : '03:00',
     retain: Math.min(Math.max(num(body.retain, 7), 1), 60),
     lastRunAt: (await (await settingsStore()).read()).backupPlan?.lastRunAt ?? null,
-    note: '单实例服务每分钟检查一次，按 UTC 执行加密灾备；需要配置 BACKUP_KEY。停机期间不执行，重启后补当日备份。',
+    note: '站内计划仅记录配置；真正定时执行需外部调度器调用 POST /api/admin/backup',
   }
   await (await settingsStore()).update((d) => { d.backupPlan = value; d.updatedAt = iso() })
   await audit(session.user, 'admin.backup-plan.update', 'backupPlan', null, value)
@@ -697,7 +684,7 @@ route('GET', '/api/admin/analytics/breakdown', async ({ res, url, session }) => 
   admin(session)
   const s = await getStores()
   const [analytics, ai] = await Promise.all([s.analytics.read(), s.ai.read()])
-  const hits = windowHits(asArray(analytics.hits), url.searchParams.get('window') === '30d' ? '30d' : '7d').filter((h) => ['page', 'page_view'].includes(h.kind))
+  const hits = windowHits(asArray(analytics.hits), url.searchParams.get('window') === '30d' ? '30d' : '7d')
   const paths = new Map()
   for (const h of hits) paths.set(h.path, (paths.get(h.path) ?? 0) + 1)
   const pageRank = [...paths.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([path, pv]) => ({ path, pv }))

@@ -18,7 +18,6 @@ import { awards, education, research, skillGroups, stats } from '@/data/site'
 import { resourceFiles, toolboxGroups } from '@/data/work'
 import { serverConfig } from './config'
 import { apiJson, apiJsonSafe, NotSupportedError } from './http'
-import { allPages, contentVersions } from './pagination'
 
 export type ContentDomain =
   | 'articles'
@@ -45,7 +44,7 @@ export interface ContentRepository {
   /** 写（B3）：未接入服务端时抛 NotSupportedError */
   upsert: (domain: ContentDomain, id: string, payload: unknown, version?: number) => Promise<unknown>
   /** 状态机（B3）：草稿 → 待审 → 已发布 → 已隐藏 */
-  setStatus: (domain: ContentDomain, id: string, status: PublishStatus, version?: number) => Promise<unknown>
+  setStatus: (domain: ContentDomain, id: string, status: PublishStatus) => Promise<unknown>
   /** 删除（服务端为软删除：状态置为 hidden，仍可重新发布） */
   remove: (domain: ContentDomain, id: string) => Promise<unknown>
 }
@@ -101,29 +100,26 @@ export const localContent: ContentRepository = {
 export const remoteContent: ContentRepository = {
   origin: 'server',
   async list<K extends ContentDomain>(domain: K): Promise<DomainData[K]> {
-    return await allPages(`/api/content/${domain}`) as DomainData[K]
+    const data = await apiJsonSafe<DomainData[K]>(`/api/content/${domain}`)
+    // 接口挂了也不能让页面空掉：回落本地快照
+    return data ?? (localSnapshot[domain] as DomainData[K])
   },
   async listAdmin<K extends ContentDomain>(domain: K): Promise<DomainData[K]> {
     // 后台列表失败必须显式报错：静默回落到本地快照会让「删除/发布」看起来生效了但没有落库。
     // no-store：写操作后立刻重新拉取，避免 30s HTTP 缓存把旧 version 带回来触发 409。
-    return await allPages(`/api/content/${domain}?scope=admin`) as DomainData[K]
+    const data = await apiJson<{ items: DomainData[K] }>(`/api/content/${domain}?scope=admin&limit=200`, { cache: 'no-store' })
+    return data.items
   },
   create: (domain, id, payload) => apiJson<{ id: string; version: number; status: PublishStatus }>('/api/content', { method: 'POST', body: JSON.stringify({ domain, id, payload }) }),
-  upsert: async (domain, id, payload, version) => {
-    const result = await apiJson<{ version: number }>(`/api/content/${domain}/${id}`, {
+  upsert: (domain, id, payload, version) =>
+    apiJson(`/api/content/${domain}/${id}`, {
       method: 'PUT',
-      headers: { 'If-Match': `"${version ?? contentVersions.get(`${domain}/${id}`) ?? 0}"` },
+      headers: version ? { 'If-Match': `"${version}"` } : {},
       body: JSON.stringify({ payload }),
-    })
-    contentVersions.set(`${domain}/${id}`, result.version)
-    return result
-  },
-  setStatus: async (domain, id, status, version) => {
-    const result = await apiJson<{ version: number }>(`/api/content/${domain}/${id}/status`, { method: 'POST', headers: { 'If-Match': String(version ?? contentVersions.get(`${domain}/${id}`) ?? -1) }, body: JSON.stringify({ status }) })
-    contentVersions.set(`${domain}/${id}`, result.version)
-    return result
-  },
-  remove: (domain, id) => apiJson(`/api/content/${domain}/${id}`, { method: 'DELETE', headers: { 'If-Match': String(contentVersions.get(`${domain}/${id}`) ?? -1) } }),
+    }),
+  setStatus: (domain, id, status) =>
+    apiJson(`/api/content/${domain}/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) }),
+  remove: (domain, id) => apiJson(`/api/content/${domain}/${id}`, { method: 'DELETE' }),
 }
 
 /** 服务端未配置时直接用本地快照，页面永远拿得到数据 */
@@ -152,7 +148,8 @@ export type AdminArticle = Article & {
 /** 后台文章列表：必须拿 scope=admin 才有草稿；未登录时服务端会静默降级，故不能替代路由守卫。 */
 export async function listAdminArticles(): Promise<AdminArticle[]> {
   if (!serverConfig.enabled) throw new NotSupportedError('后台文章读取')
-  return allPages<AdminArticle>('/api/content/articles?scope=admin')
+  const data = await apiJson<{ items: AdminArticle[] }>('/api/content/articles?scope=admin&limit=200', { cache: 'no-store' })
+  return data.items
 }
 
 /** 单篇读取：404 不吞，由编辑器提示「文章不存在或已被删除」。 */

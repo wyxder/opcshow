@@ -9,9 +9,6 @@ import { apiUrl, serverConfig } from '@/services/config'
 
 export class TTSService {
   private audio: HTMLAudioElement | null = null
-  private controller: AbortController | null = null
-  private generation = 0
-  private audioUrl: string | null = null
   private isPlaying: boolean = false
   private live2dAudioInterval: any = null
 
@@ -26,14 +23,14 @@ export class TTSService {
     isLive2dActive?: boolean
   ): Promise<void> {
     const ttsStore = useSentioTtsStore.getState()
-    if (!ttsStore.enable) throw new Error('请先开启语音合成')
+    if (!ttsStore.enable) return
     if (!serverConfig.enabled) {
-      throw new Error('语音合成需要服务端网关')
+      console.warn('[TTS] 需要服务端网关，当前未配置 VITE_API_BASE')
+      return
     }
 
     // Stop any current playback
     this.stop()
-    const generation = this.generation
 
     try {
       // Filter out emojis and special characters for better TTS quality
@@ -50,7 +47,6 @@ export class TTSService {
       }
 
       const controller = new AbortController()
-      this.controller = controller
       const timer = window.setTimeout(() => controller.abort(), 60 * 1000)
       let response: Response
       try {
@@ -67,7 +63,6 @@ export class TTSService {
 
       if (!response.ok) throw new Error('TTS 服务暂时不可用')
       const audioBlob = await response.blob()
-      if (controller.signal.aborted || generation !== this.generation) return
 
       if (isLive2dActive) {
         // =============== LIVE2D 口型同步核心适配 ===============
@@ -77,7 +72,6 @@ export class TTSService {
         const mp3ArrayBuffer = await audioBlob.arrayBuffer();
         // 1. 将 MP3 转为 WAV PCM 格式以进行振幅解析
         const wavArrayBuffer = await convertMp3ArrayBufferToWavArrayBuffer(mp3ArrayBuffer);
-        if (generation !== this.generation) return
 
         // 2. 将音频载入 Live2D 口型队列
         manager.pushAudioQueue(wavArrayBuffer);
@@ -97,7 +91,6 @@ export class TTSService {
       } else {
         // =============== 标准多媒体播放路径 ===============
         const audioUrl = URL.createObjectURL(audioBlob)
-        this.audioUrl = audioUrl
         this.audio = new Audio(audioUrl)
         this.isPlaying = true
         if (onStart) onStart()
@@ -116,11 +109,9 @@ export class TTSService {
         await this.audio.play()
       }
     } catch (error) {
-      if (generation !== this.generation) return
       console.error('TTS Error:', error)
       this.isPlaying = false
       if (onEnd) onEnd()
-      throw error
     }
   }
 
@@ -128,11 +119,6 @@ export class TTSService {
    * Stop current playback
    */
   stop(): void {
-    this.generation += 1
-    this.controller?.abort()
-    this.controller = null
-    if (this.audioUrl) URL.revokeObjectURL(this.audioUrl)
-    this.audioUrl = null
     // 停止 Live2D 音频播放；运行时尚未加载时无需触发额外下载。
     void import('../lib/live2d/live2dManager')
       .then(({ Live2dManager }) => Live2dManager.getInstance().stopAudio())

@@ -60,7 +60,6 @@ export async function apiJson<T>(path: string, init: FetchInit = {}): Promise<T>
       headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
     })
     if (!res.ok) {
-      if (res.status === 401 && window.location.pathname.startsWith('/admin')) window.dispatchEvent(new Event('wyx:session-expired'))
       let body: unknown = undefined
       try {
         body = await res.json()
@@ -73,9 +72,7 @@ export async function apiJson<T>(path: string, init: FetchInit = {}): Promise<T>
       const message = typeof parsed.message === 'string' ? parsed.message : `${path} → HTTP ${res.status}`
       throw new ApiError(message, res.status, { code, details, body })
     }
-    const value = (await res.json()) as T
-    if (init.method && !['GET', 'HEAD'].includes(init.method) && path.startsWith('/api/content')) window.dispatchEvent(new Event('wyx:content-changed'))
-    return value
+    return (await res.json()) as T
   } catch (err) {
     if (err instanceof ApiError) throw err
     if ((err as Error)?.name === 'AbortError') throw new ApiError(`${path} 请求超时`)

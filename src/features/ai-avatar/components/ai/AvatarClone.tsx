@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Upload, Camera, User, Check, RefreshCw, Sparkles, Image, Video, Box, Trash2, EyeOff, Palette, UserCircle } from 'lucide-react'
 import type { ThemeConfig } from '../../lib/themes'
@@ -14,8 +14,6 @@ interface AvatarCloneProps {
 }
 
 export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: AvatarCloneProps) {
-  const abortRef = useRef<AbortController | null>(null)
-  useEffect(() => () => { abortRef.current?.abort() }, [])
   const [selectedStyle, setSelectedStyle] = useState<CharacterStyle>('cartoon')
   const [uploadedMedia, setUploadedMedia] = useState<{ type: 'image' | 'video', url: string, file: File } | null>(null)
   const [isCloning, setIsCloning] = useState(false)
@@ -111,8 +109,25 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
   // 启动进度动画
   const startProgressAnimation = () => {
     setProgress(0)
-    setProgressText('任务已提交，等待生成结果（供应商未提供进度）')
+    const stages = [
+      { progress: 15, text: '正在分析图片特征...', duration: 1500 },
+      { progress: 40, text: '正在构建人物模型...', duration: 2000 },
+      { progress: 70, text: '正在生成对应风格...', duration: 2500 },
+      { progress: 90, text: '正在优化细节效果...', duration: 1500 },
+      { progress: 95, text: '即将完成...', duration: 1000 }
+    ]
 
+    let currentStage = 0
+    setProgressText(stages[0].text)
+
+    progressIntervalRef.current = setInterval(() => {
+      if (currentStage < stages.length) {
+        const stage = stages[currentStage]
+        setProgress(stage.progress)
+        setProgressText(stage.text)
+        currentStage++
+      }
+    }, 1500)
   }
 
   // 停止进度动画
@@ -139,9 +154,6 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
   const cloneAvatar = async () => {
     if (!uploadedMedia) return
 
-    abortRef.current?.abort()
-    const controller = new AbortController()
-    abortRef.current = controller
     setIsCloning(true)
     startProgressAnimation()
 
@@ -153,10 +165,9 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
       console.log(`Sending image for cloning (${(base64.length / 1024 / 1024).toFixed(2)} MB)...`)
       const result = await avatarCloneService.cloneAvatar({
         imageUrl: base64,
-        style: selectedStyle, signal: controller.signal
+        style: selectedStyle
       })
 
-      if (controller.signal.aborted) return
       if (result.error) {
         throw new Error(result.error)
       }
@@ -190,7 +201,6 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
 
   return (
     <div className="h-full flex flex-col">
-      {isCloning && <button onClick={() => { abortRef.current?.abort(); setIsCloning(false); stopProgressAnimation(false) }}>取消生成</button>}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 overflow-auto">
         {/* 左侧：上传区域 - 包含标题和标签切换 */}
         <div
@@ -211,7 +221,7 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
               形象复刻
             </motion.h2>
             <p className="text-xs md:text-sm" style={{ color: themeConfig.colors.textMuted }}>
-              上传照片，创建您的专属数字形象
+              上传照片或视频，创建您的专属数字形象
             </p>
           </div>
 
@@ -229,7 +239,7 @@ export function AvatarClone({ themeConfig, onAvatarCloned, existingAvatar }: Ava
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp"
+                accept="image/*,video/*"
                 className="hidden"
                 onChange={handleFileUpload}
               />

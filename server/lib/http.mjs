@@ -36,7 +36,7 @@ export function applyCors(req, res) {
     res.setHeader('Vary', 'Origin')
     res.setHeader('Access-Control-Allow-Credentials', 'true')
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,If-Match,Idempotency-Key,X-CSRF-Token,X-Session-Token,X-Task-Token')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,If-Match,Idempotency-Key,X-CSRF-Token')
     // BE-11：让跨域前端能读到版本与缓存头，便于做乐观锁与 304 判定
     res.setHeader('Access-Control-Expose-Headers', 'ETag,X-Content-Version,X-Request-Id')
     res.setHeader('Access-Control-Max-Age', '600')
@@ -129,7 +129,7 @@ export function rateLimit(key, limit, windowMs) {
  * 不再无条件信任 X-Forwarded-For，避免直连伪造头绕过登录限流与 AI 配额。
  */
 export function clientIp(req) {
-  if (env.trustProxy && (process.env.TRUSTED_PROXY_IPS || '127.0.0.1,::1,::ffff:127.0.0.1').split(',').includes(req.socket.remoteAddress)) {
+  if (env.trustProxy) {
     const real = req.headers['x-real-ip']
     if (typeof real === 'string' && real.trim()) return real.trim()
     const fwd = req.headers['x-forwarded-for']
@@ -172,7 +172,6 @@ export function errorOf(err) {
 export function paginate(items, cursor, limit = 20) {
   const size = Math.min(Math.max(Number(limit) || 20, 1), 100)
   const start = cursor ? items.findIndex((x) => x.id === cursor) + 1 : 0
-  if (cursor && start === 0) throw Object.assign(new Error('分页游标已失效，请刷新列表'), { status: 400, code: 'INVALID_CURSOR' })
   const slice = items.slice(start, start + size)
   const nextCursor = start + size < items.length ? slice[slice.length - 1]?.id ?? null : null
   return { items: slice, nextCursor, total: items.length }
@@ -189,7 +188,7 @@ function sweepIdem(now) {
 export function idempotency(req, payload) {
   const key = req.headers['idempotency-key']
   if (!key) return null
-  const digest = sha256([req.method, req.url, req.headers.cookie, req.headers.authorization, key, JSON.stringify(payload)].join('|'))
+  const digest = sha256(key + '|' + JSON.stringify(payload))
   const hit = idem.get(digest)
   if (hit && hit.expires > Date.now()) return hit.result
   return null
@@ -198,16 +197,5 @@ export function rememberIdempotency(req, payload, result) {
   const key = req.headers['idempotency-key']
   if (!key) return
   sweepIdem(Date.now())
-  idem.set(sha256([req.method, req.url, req.headers.cookie, req.headers.authorization, key, JSON.stringify(payload)].join('|')), { result, expires: Date.now() + 5 * 60 * 1000 })
-}
-
-const mutations = new Map()
-export async function serializeIdempotent(req, run) {
-  const key = req.headers['idempotency-key']
-  if (!key) return run()
-  const digest = sha256([req.method, req.url, req.headers.cookie, req.headers.authorization, key].join('|'))
-  const previous = mutations.get(digest) ?? Promise.resolve()
-  const next = previous.catch(() => {}).then(run)
-  mutations.set(digest, next)
-  try { return await next } finally { if (mutations.get(digest) === next) mutations.delete(digest) }
+  idem.set(sha256(key + '|' + JSON.stringify(payload)), { result, expires: Date.now() + 5 * 60 * 1000 })
 }

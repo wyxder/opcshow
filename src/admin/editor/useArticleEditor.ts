@@ -1,4 +1,3 @@
-import { convertAsync } from '@/lib/editor/convert-async'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import type { Section } from '@/data/articles'
 import { STATUS_LABELS, contents, getArticle, toServerStatus, type PublishStatus } from '@/services/content'
@@ -18,7 +17,7 @@ export type EditorForm = {
 
 export type Conflict = { currentVersion: number | null }
 
-type DraftRecord = { articleId: string; form: EditorForm; baseVersion?: number | null; savedAt: number }
+type DraftRecord = { articleId: string; form: EditorForm; savedAt: number }
 
 export const DEFAULT_FORM: EditorForm = {
     title: '',
@@ -54,18 +53,14 @@ export function useArticleEditor(articleId: string | null, options: { onSaved?: 
     const [importWarnings, setImportWarnings] = useState<ConvertWarning[]>([])
     const [draftAvailable, setDraftAvailable] = useState<DraftRecord | null>(null)
     const [loadedSections, setLoadedSections] = useState<Section[]>([])
-    const [savedForm, setSavedForm] = useState('')
-    const draftKey = `${STORAGE_KEYS.adminEditorDraft}:${articleId}`
     const onSavedRef = useRef(options.onSaved)
     onSavedRef.current = options.onSaved
 
     const deferredMarkdown = useDeferredValue(form.markdown)
-    const [conversion, setConversion] = useState(() => markdownToSections(''))
-    useEffect(() => {
-        let active = true
-        void convertAsync(deferredMarkdown, loadedSections).then((value) => { if (active) setConversion(value) }).catch((error) => { if (active) setError(error.message) })
-        return () => { active = false }
-    }, [deferredMarkdown, loadedSections])
+    const conversion = useMemo(
+        () => markdownToSections(deferredMarkdown, { existing: loadedSections }),
+        [deferredMarkdown, loadedSections],
+    )
     const warnings = useMemo(() => [...importWarnings, ...conversion.warnings], [importWarnings, conversion.warnings])
 
     const reload = useCallback(async () => {
@@ -85,7 +80,6 @@ export function useArticleEditor(articleId: string | null, options: { onSaved?: 
                 markdown: serialized.markdown,
             }
             setForm(next)
-            setSavedForm(JSON.stringify(next))
             setVersion(article.version)
             setBaselineStatus(next.status)
             setLoadedSections(article.sections)
@@ -104,7 +98,7 @@ export function useArticleEditor(articleId: string | null, options: { onSaved?: 
 
     useEffect(() => {
         if (!articleId) return
-        const stored = readSession<DraftRecord | null>(draftKey, null, isDraftRecord)
+        const stored = readSession<DraftRecord | null>(STORAGE_KEYS.adminEditorDraft, null, isDraftRecord)
         setDraftAvailable(stored && stored.articleId === articleId ? stored : null)
     }, [articleId])
 
@@ -114,8 +108,8 @@ export function useArticleEditor(articleId: string | null, options: { onSaved?: 
 
     useEffect(() => {
         if (!articleId || loading) return
-        const payload: DraftRecord = { articleId, form, baseVersion: version, savedAt: Date.now() }
-        writeSession(draftKey, payload)
+        const payload: DraftRecord = { articleId, form, savedAt: Date.now() }
+        writeSession(STORAGE_KEYS.adminEditorDraft, payload)
     }, [articleId, form, loading])
 
     const persist = useCallback(
@@ -130,8 +124,7 @@ export function useArticleEditor(articleId: string | null, options: { onSaved?: 
                 return
             }
 
-            let latest
-            try { latest = await convertAsync(form.markdown, loadedSections) } catch (error) { setError((error as Error).message); return false }
+            const latest = markdownToSections(form.markdown, { existing: loadedSections })
             if (latest.warnings.some((w) => w.level === 'error')) {
                 setError('正文存在无法保存的格式，请先修正转换提示中的错误')
                 return
@@ -167,23 +160,19 @@ export function useArticleEditor(articleId: string | null, options: { onSaved?: 
                 let note = '已保存'
                 if (form.status !== baselineStatus) {
                     try {
-                        const statusResult = await contents.setStatus('articles', articleId, toServerStatus(form.status), nextVersion) as { version: number }
-                        setVersion(statusResult.version)
+                        await contents.setStatus('articles', articleId, toServerStatus(form.status))
                         setBaselineStatus(form.status)
                         note = '已保存并更新状态'
-                    } catch (err) {
-                        setError(`正文已保存，状态变更失败：${(err as Error).message}，请重试`)
-                        return false
+                    } catch {
+                        note = '正文已保存，状态未变更'
                     }
                 }
 
-                removeSession(draftKey)
+                removeSession(STORAGE_KEYS.adminEditorDraft)
                 setDraftAvailable(null)
                 setMessage(note)
                 setConflict(null)
                 onSavedRef.current?.()
-                setSavedForm(JSON.stringify(form))
-                return true
             } catch (err) {
                 if (isVersionConflict(err)) {
                     const current = (err as { details?: { currentVersion?: unknown } }).details?.currentVersion
@@ -208,20 +197,19 @@ export function useArticleEditor(articleId: string | null, options: { onSaved?: 
 
     const restoreDraft = useCallback(() => {
         if (!draftAvailable) return
-        if (draftAvailable.baseVersion != null && draftAvailable.baseVersion !== version) { setConflict({ currentVersion: version }); setError('草稿基于旧版本，请对比当前服务端内容后再保存') }
         setForm(draftAvailable.form)
+        setBaselineStatus(draftAvailable.form.status)
         setDraftAvailable(null)
         setMessage('已恢复未保存草稿')
-    }, [draftAvailable, version])
+    }, [draftAvailable])
 
     const discardDraft = useCallback(() => {
-        removeSession(draftKey)
+        removeSession(STORAGE_KEYS.adminEditorDraft)
         setDraftAvailable(null)
     }, [])
 
     return {
         loading,
-        savedForm,
         loadError,
         saving,
         error,

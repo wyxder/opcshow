@@ -44,7 +44,6 @@ function parseAttrs(raw: string): Record<string, string> {
  * 未闭合：整段原样保留并记 CONTAINER_UNCLOSED（warn），不阻断保存。
  */
 export function preprocessContainers(input: string): PreprocessResult {
-    if (!input.includes(':::')) return { text: input, containers: [], warnings: [] }
     const lines = input.split(/\r?\n/)
     const out: string[] = []
     const containers: ContainerBlock[] = []

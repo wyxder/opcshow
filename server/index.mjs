@@ -7,14 +7,12 @@
  */
 import { createServer } from 'node:http'
 import { env, assertSecureConfig } from './lib/env.mjs'
-import { applyCors, setCommonHeaders, sendError, checkOrigin, errorOf, logEvent, requestId, serializeIdempotent } from './lib/http.mjs'
+import { applyCors, setCommonHeaders, sendError, checkOrigin, errorOf, logEvent, requestId } from './lib/http.mjs'
 import { match } from './lib/router.mjs'
 import { ensureUsers, getSession, audit } from './lib/auth.mjs'
 import { cleanupTmpFiles } from './lib/store.mjs'
 import { evaluateIpGuard } from './lib/ipguard.mjs'
 import { getIndex } from './ai/indexer.mjs'
-import { recoverJobs, runMaintenance } from './lib/maintenance.mjs'
-import { acquireInstanceLock } from './lib/instance-lock.mjs'
 
 import './routes/auth.mjs'
 import './routes/content.mjs'
@@ -23,7 +21,6 @@ import './routes/files.mjs'
 import './routes/analytics.mjs'
 import './routes/ai.mjs'
 import './routes/avatar.mjs'
-import './routes/shares.mjs'
 import './routes/system.mjs'
 import './routes/settings.mjs'
 import './routes/admin.mjs'
@@ -34,10 +31,7 @@ const bootAt = Date.now()
 const server = createServer(async (req, res) => {
   const reqId = requestId()
   const started = Date.now()
-  let url
-  try {
-  url = new URL(req.url ?? '/', 'http://localhost')
-  decodeURIComponent(url.pathname)
+  const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
   setCommonHeaders(res, req)
   applyCors(req, res)
   res.setHeader('X-Request-Id', reqId)
@@ -71,12 +65,13 @@ const server = createServer(async (req, res) => {
     return sendError(res, 404, 'NOT_FOUND', `没有这个接口：${req.method} ${url.pathname}`, reqId)
   }
 
+  try {
     const session = await getSession(req).catch(() => null)
-    await serializeIdempotent(req, () => hit.handler({ req, res, url, reqId, params: hit.params, session }))
+    await hit.handler({ req, res, url, reqId, params: hit.params, session })
     logEvent('info', 'http.request', { reqId, method: req.method, path: url.pathname, status: res.statusCode, ms: Date.now() - started })
   } catch (err) {
-    const mapped = err instanceof URIError || err?.code === 'ERR_INVALID_URL' ? { status: 400, code: 'INVALID_URL', message: '请求地址编码无效' } : errorOf(err)
-    logEvent('error', 'http.error', { reqId, method: req.method, path: url?.pathname, ...mapped, stack: err?.stack?.split('\n').slice(0, 4).join(' | ') })
+    const mapped = errorOf(err)
+    logEvent('error', 'http.error', { reqId, method: req.method, path: url.pathname, ...mapped, stack: err?.stack?.split('\n').slice(0, 4).join(' | ') })
     if (!res.headersSent) sendError(res, mapped.status, mapped.code, mapped.message, reqId, { details: err?.details })
     else res.end()
   }
@@ -85,12 +80,9 @@ const server = createServer(async (req, res) => {
 async function boot() {
   // BE-01：缺口令 / 仍用示例口令时直接拒绝启动
   assertSecureConfig()
-  await acquireInstanceLock()
   const cleaned = await cleanupTmpFiles()
   if (cleaned) logEvent('info', 'store.tmp.cleaned', { count: cleaned })
   await ensureUsers()
-  await recoverJobs()
-  setInterval(() => { void runMaintenance().catch((error) => logEvent('error', 'maintenance.failed', { error: error.message })) }, 60000).unref()
   await getIndex()
   server.listen(env.port, env.host, () => {
     logEvent('info', 'server.start', {
