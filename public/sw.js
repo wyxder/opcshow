@@ -9,7 +9,7 @@
  *   · /api → network-first，离线时明确返回 503 + OFFLINE，不伪造成功
  * 更新：新 SW 不自动 skipWaiting，等页面上的「新版本可用」提示确认后切换。
  */
-const VERSION = 'wyx-v3'
+const VERSION = 'wyx-v4'
 const SHELL_CACHE = `${VERSION}-shell`
 const RUNTIME_CACHE = `${VERSION}-runtime`
 const API_CACHE = `${VERSION}-api`
@@ -39,17 +39,27 @@ self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting()
 })
 
+/**
+ * 写入缓存。调用方必须传入已经 clone 过的 Response：
+ * clone 只能在 fetch 返回后、页面读取 body 之前同步完成，
+ * 否则 await caches.open() 之后 body 已被消费，clone 会抛
+ * "Response body is already used"（线上 3D 页面卡 0% 的伴随报错）。
+ */
 async function put(cacheName, request, response) {
   if (!response || !response.ok) return
-  const cache = await caches.open(cacheName)
-  await cache.put(request, response.clone()).catch(() => null)
+  try {
+    const cache = await caches.open(cacheName)
+    await cache.put(request, response)
+  } catch {
+    /* 不可缓存响应 / 配额不足：忽略，不影响页面 */
+  }
 }
 
 /** 网络优先：成功写入缓存；失败回落缓存；都没有时给 fallback */
 async function networkFirst(request, cacheName, fallback) {
   try {
     const response = await fetch(request)
-    put(cacheName, request, response)
+    void put(cacheName, request, response.clone())
     return response
   } catch {
     const cached = await caches.match(request)
@@ -64,7 +74,7 @@ async function staleWhileRevalidate(request, cacheName) {
   const cached = await caches.match(request)
   const network = fetch(request)
     .then((response) => {
-      put(cacheName, request, response)
+      void put(cacheName, request, response.clone())
       return response
     })
     .catch(() => null)
@@ -81,7 +91,7 @@ function offlineApiResponse() {
 async function handleNavigate(request) {
   try {
     const response = await fetch(request)
-    put(RUNTIME_CACHE, request, response)
+    void put(RUNTIME_CACHE, request, response.clone())
     return response
   } catch {
     const cached = await caches.match(request)
@@ -101,6 +111,19 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(networkFirst(request, API_CACHE, offlineApiResponse))
+    return
+  }
+
+  // 3D 房间是单文件 HTML + 大体积 three 资源：直连网络，避免旧缓存把坏版本长期留在本地。
+  // 文档本身绕开 HTTP 缓存（no-store），vendor 资源仍走浏览器缓存，兼顾「必定拿到新 HTML」与流量。
+  // 离线时回落已有缓存，保证断网可看，但不写新缓存。
+  if (url.pathname.startsWith('/room-3d/')) {
+    const isDoc = url.pathname.endsWith('/') || url.pathname.endsWith('.html')
+    event.respondWith(
+      fetch(request, isDoc ? { cache: 'no-store' } : undefined).catch(
+        async () => (await caches.match(request)) || Response.error(),
+      ),
+    )
     return
   }
 

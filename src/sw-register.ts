@@ -13,7 +13,9 @@ export function registerServiceWorker() {
   })
 
   navigator.serviceWorker
-    .register('/sw.js')
+    // updateViaCache: 'none' → 每次导航都绕过 HTTP 缓存检查 sw.js，
+    // 修好的新版本能尽快替换掉线上卡在旧缓存里的 SW，而不必等浏览器 24h 轮询。
+    .register('/sw.js', { updateViaCache: 'none' })
     .then((reg) => {
       if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg)
       reg.addEventListener('updatefound', () => {

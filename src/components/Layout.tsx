@@ -512,19 +512,28 @@ function Header() {
                     whileTap={{ scale: 0.86, rotate: roomNight ? -18 : 18 }}
                     aria-label={roomNight ? '切换到白天' : '切换到夜晚'}
                     title={roomNight ? '白天' : '夜晚'}
-                    className={cn(
-                      'group relative flex h-9 w-9 items-center justify-center rounded-full border-1.5 text-white shadow-[0_4px_12px_rgba(28,35,66,0.2)] transition-[box-shadow,transform] active:shadow-none',
-                      roomNight ? 'border-[#7C88D8]/70' : 'border-[#E5B45C]/70',
-                    )}
+                    className="group relative flex h-9 w-9 items-center justify-center rounded-full text-white shadow-[0_4px_12px_rgba(28,35,66,0.2)] transition-[box-shadow,transform] active:shadow-none"
                     style={{ background: roomNight ? 'linear-gradient(150deg, #6E7BE0, #2B3266)' : 'linear-gradient(150deg, #FFD37A, #F0A73C)' }}
                   >
-                    <span className="relative flex h-[22px] w-[22px] items-center justify-center rounded-full border border-white/40 bg-white/20 shadow-sm">
-                      {roomNight ? <Sun size={12.5} strokeWidth={2.4} className="text-white" /> : <Moon size={12.5} strokeWidth={2.4} className="text-white" />}
-                    </span>
+                    {roomNight ? (
+                      <Sun size={16} strokeWidth={2.3} className="text-[#FFE9A8]" />
+                    ) : (
+                      <Moon size={16} strokeWidth={2.3} className="text-[#3A2400]" />
+                    )}
                   </motion.button>
-                  {/* 场景工具行：放大 / 缩小 / 标签显隐，浮在这排按钮下方右对齐，不与顶栏争宽度；
-                      标签按钮只显示图标，只影响 3D 场景里的「关于 / 足迹 / 作品…」 */}
-                  <div className="absolute right-0 top-[calc(100%+14px)] flex items-center gap-1.5">
+                  {/* 场景工具行：标签显隐 / 放大 / 缩小，浮在这排按钮下方一行，
+                      整体再下移一行距离，不与顶栏争宽度；标签按钮只显示图标 */}
+                  <div className="absolute right-0 top-[calc(100%+50px)] flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={toggleRoomTags}
+                      aria-pressed={!roomTagsHidden}
+                      aria-label={roomTagsHidden ? '显示房子标签' : '隐藏房子标签'}
+                      title={roomTagsHidden ? '显示房子标签' : '隐藏房子标签'}
+                      className="flex h-[27px] w-[27px] items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
+                    >
+                      {roomTagsHidden ? <Eye size={13} strokeWidth={2.2} /> : <EyeOff size={13} strokeWidth={2.2} />}
+                    </button>
                     <button
                       type="button"
                       onClick={() => sendRoomCommand('room:zoom', { dir: 'in' })}
@@ -542,16 +551,6 @@ function Header() {
                       className="flex h-[27px] w-[27px] items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
                     >
                       <ZoomOut size={13} strokeWidth={2.2} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={toggleRoomTags}
-                      aria-pressed={!roomTagsHidden}
-                      aria-label={roomTagsHidden ? '显示房子标签' : '隐藏房子标签'}
-                      title={roomTagsHidden ? '显示房子标签' : '隐藏房子标签'}
-                      className="flex h-[27px] w-[27px] items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
-                    >
-                      {roomTagsHidden ? <Eye size={13} strokeWidth={2.2} /> : <EyeOff size={13} strokeWidth={2.2} />}
                     </button>
                   </div>
                 </div>
