@@ -74,7 +74,7 @@ export default function App() {
   const [, rerenderAfterHydration] = useReducer((n: number) => n + 1, 0)
 
   useEffect(() => {
-    const refresh = () => { void hydrateSiteData(location.pathname) }
+    const refresh = () => { void hydrateSiteData() }
     refresh()
     window.addEventListener('wyx:content-changed', refresh)
     return () => window.removeEventListener('wyx:content-changed', refresh)

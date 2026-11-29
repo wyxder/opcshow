@@ -84,16 +84,16 @@ const SCENE_PATCHES = [
         'function lockScroll(locked) { document.documentElement.style.overflow = locked ? "hidden" : ""; document.body.style.overflow = locked ? "hidden" : ""; try { parent.document.documentElement.style.overflow = locked ? "hidden" : ""; parent.document.body.style.overflow = locked ? "hidden" : ""; } catch (e) {} }',
         'function lockScroll() { /* 只保留语义：不再锁父页面，iframe 自身已 overflow:hidden */ }',
     ],
-    // 桌面滚轮：鼠标悬停在房间物体上时直接上下滚动缩放房子（不需要 Ctrl / ⌘），
-    // 缩到边界后不再拦截，滚动交还页面；鼠标不在房子上时保持正常页面滚动。
-    [
-        'canvas.addEventListener("wheel", e => {\n    if (focusId || openId) return; // 聚焦详情 / 面板打开时交给面板自己滚',
-        'canvas.addEventListener("wheel", e => {\n    if (focusId || openId) return; // 聚焦详情 / 面板打开时交给面板自己滚\n    if (!hoverId) return; // 鼠标不在房子 / 房间物体上时保持页面滚动',
-    ],
-    // 迁移旧副本：之前要求按住 Ctrl / ⌘ 才缩放，这里去掉限制并补上悬停判断
+    // 桌面滚轮：鼠标在 3D 房子上直接上下滚动缩放（不需要 Ctrl / ⌘），
+    // 缩到边界后不再拦截，滚动交还页面；面板打开时交给面板自己滚。
     [
         'canvas.addEventListener("wheel", e => {\n    if (!(e.ctrlKey || e.metaKey)) return;\n    if (focusId || openId) return; // 聚焦详情 / 面板打开时交给面板自己滚',
-        'canvas.addEventListener("wheel", e => {\n    if (focusId || openId) return; // 聚焦详情 / 面板打开时交给面板自己滚\n    if (!hoverId) return; // 鼠标不在房子 / 房间物体上时保持页面滚动',
+        'canvas.addEventListener("wheel", e => {\n    if (focusId || openId) return; // 聚焦详情 / 面板打开时交给面板自己滚',
+    ],
+    // 迁移旧副本：去掉「必须悬停在物体上才缩放」的限制，鼠标在房子任意位置都能上滑放大
+    [
+        '\n    if (!hoverId) return; // 鼠标不在房子 / 房间物体上时保持页面滚动',
+        '',
     ],
     // 缩放卡顿：降低渲染像素比与阴影贴图，交互更流畅
     [
@@ -258,11 +258,6 @@ const SCENE_PATCHES = [
 function customizeBuiltPage() {
     if (!existsSync(indexFile)) return
     let html = readFileSync(indexFile, 'utf8')
-    // Rehydrate our generated scripts before applying the existing idempotent patches.
-    html = html.replace(/<script([^>]*) src="\.\/room-inline-(\d+)\.js"><\/script>/g, (tag, attrs, n) => {
-        const file = join(dest, `room-inline-${n}.js`)
-        return existsSync(file) ? `<script${attrs}>${readFileSync(file, 'utf8')}</script>` : tag
-    })
 
     // 幂等还原：源目录缺失时会对 public/room-3d 现有副本反复 patch，
     // 若不清掉上一次注入，sceneVisible 会重复声明 → 整段 3D 脚本 SyntaxError，
@@ -281,21 +276,10 @@ function customizeBuiltPage() {
     const scriptTag = '<script src="./walk.js" defer></script>'
     if (!html.includes(linkTag)) html = html.replace('</head>', `${linkTag}\n${scriptTag}\n</head>`)
     else if (!html.includes(scriptTag)) html = html.replace('</head>', `${scriptTag}\n</head>`)
-    html = html.replaceAll(' parent.postMessage({type:"room:ready"}, location.origin);', '')
-    html = html.replaceAll('e => { if (e.data && e.data.type', 'e => { if (e.origin !== location.origin || e.source !== parent) return; if (e.data && e.data.type').replaceAll('e => { const d = e && e.data;', 'e => { if (e.origin !== location.origin || e.source !== parent) return; const d = e && e.data;')
-    html = html.replaceAll('LOADER.done();', 'LOADER.done(); parent.postMessage({type:"room:ready"}, location.origin);')
-    html = html.replaceAll('e => { const d = e && e.data;', 'e => { if (e.origin !== location.origin || e.source !== parent) return; const d = e && e.data;')
-    let scriptIndex = 0
-    html = html.replaceAll('add(["https://fonts.googleapis.cn", "https://fonts.googleapis.com"]);', '/* 使用系统字体，避免依赖外部字体服务。 */')
-    html = html.replace(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g, (_tag, attrs, code) => {
-        const name = `room-inline-${scriptIndex++}.js`
-        writeFileSync(join(dest, name), code)
-        return `<script${attrs} src="./${name}"></script>`
-    })
     writeFileSync(indexFile, html)
 }
 
-if (process.env.ROOM3D_USE_COPY === '1' || !existsSync(join(src, 'index.html'))) {
+if (!existsSync(join(src, 'index.html'))) {
     customizeBuiltPage()
     console.log('[sync-room3d] 源目录不存在，使用 public/room-3d 现有副本')
     process.exit(0)
