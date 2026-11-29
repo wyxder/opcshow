@@ -599,7 +599,7 @@ window.SITE = {
   "brand": "WYX·LAB",
   "brandTag": "ai studio",
   "scene": "studio",
-  "base": "island",
+  "base": "grass",
   "theme": {
     "accent": "#E2434F",
     "ink": "#1C2342",
@@ -1708,7 +1708,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#lightbox").
   const panel = $("#themepanel"), btn = $("#themes");
   if (!panel || !btn) return;
   const SCENE_OPTS = [["studio", "工作台", "🛠️"], ["kitchen", "厨房", "🍳"], ["bar", "酒吧", "🍸"], ["cabinet", "陈列柜", "🗄️"], ["cafe", "咖啡馆", "☕"]];
-  const BASE_OPTS = [["island", "圆形小岛", "🏝️"], ["grass", "草地", "🌱"], ["cloud", "云朵", "☁️"], ["water", "水上小岛", "🌊"], ["rock", "悬浮岩石", "🪨"], ["pedestal", "白色展台", "🎂"], ["none", "无底座", "⬜"]];
+  const BASE_OPTS = [["island", "圆形小岛", "🏝️"], ["grass", "草地", "🌱"], ["cloud", "云朵", "☁️"], ["water", "水上小岛", "🌊"]];
   const pref = themePref();
   const qs = s => (location.search.match(new RegExp("[?&]" + s + "=(\\w+)")) || [])[1];
   const paint = (wrap, opts, cur, key) => {
@@ -1720,7 +1720,9 @@ addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#lightbox").
     });
   };
   paint($("#tpscene"), SCENE_OPTS, qs("scene") || pref.scene || SITE.scene || "studio", "scene");
-  paint($("#tpbase"), BASE_OPTS, qs("base") || pref.base || SITE.base || "island", "base");
+  const okBase = ["island", "grass", "cloud", "water"];
+  const curBase = qs("base") || pref.base || SITE.base || "grass";
+  paint($("#tpbase"), BASE_OPTS, okBase.includes(curBase) ? curBase : "grass", "base");
   const nightWrap = $("#tpnight");
   const paintNight = () => {
     const on = document.body.classList.contains("night");
@@ -1740,11 +1742,20 @@ addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#lightbox").
   paintNight();
   try{parent.postMessage({type:"room:themePanel",open:false},"*")}catch(e){}
   try{parent.postMessage({type:"room:night",on:document.body.classList.contains("night")},"*")}catch(e){}
+  (function () {
+    var KEY = "site3d-auto-night-until", until = 0; try { until = +localStorage.getItem(KEY) || 0; } catch (e) {}
+    function nextBoundary(t) { var d = new Date(t), y = d.getFullYear(), m = d.getMonth(), day = d.getDate(); var six = new Date(y, m, day, 6, 0, 0, 0).getTime(), twenty = new Date(y, m, day, 20, 0, 0, 0).getTime(); if (t < six) return six; if (t < twenty) return twenty; return new Date(y, m, day + 1, 6, 0, 0, 0).getTime(); }
+    function wantNight(t) { var h = new Date(t).getHours(); return h >= 20 || h < 6; }
+    $("#daynight").addEventListener("click", function () { until = nextBoundary(Date.now()); try { localStorage.setItem(KEY, String(until)); } catch (e) {} });
+    function tick() { if (Date.now() < until) return; if (wantNight(Date.now()) !== document.body.classList.contains("night")) $("#daynight").click(); }
+    tick(); setInterval(tick, 30000);
+  })();
   addEventListener("message", e => { const d = e && e.data; if (!d) return;
     if (d.type === "room:toggleTheme") { panel.hidden ? open() : close(); }
     if (d.type === "room:openTheme" && panel.hidden) open();
     if (d.type === "room:toggleLight") $("#daynight").click();
     if (d.type === "room:tags") { const l = $("#labels"); if (l) l.classList.toggle("hidden-tags", !!d.hidden); }
+    if (d.type === "room:zoom") { const b = d.dir === "out" ? $("#zoomOut") : $("#zoomIn"); if (b) b.click(); }
   });
 })();
 
@@ -1948,9 +1959,9 @@ const roundTop = (K, o) => { o.traverse(c => { if (c.isMesh) { c.castShadow = tr
 
 /* ---------- 房间下面的底座：SITE.base（或地址加 ?base=grass 预览）----------
    island 圆形小岛（默认） · grass 草地方块 · cloud 云朵 · water 水上小岛 · rock 悬浮岩石 · pedestal 白色展台 · none 无底座 */
-const BASES = ["island", "grass", "cloud", "water", "rock", "pedestal", "none"];
+const BASES = ["island", "grass", "cloud", "water"];
 function buildBase(K, P, root, state) {
-  const { T, at, grp } = K; const kind = BASES.includes(P.base) ? P.base : "island"; const acc = COL().accent;
+  const { T, at, grp } = K; const kind = BASES.includes(P.base) ? P.base : "grass"; const acc = COL().accent;
   const bob = (o, amp, sp, ph) => { const y0 = o.position.y; state.anim.push(t => { o.position.y = y0 + Math.sin(t * sp + ph) * amp; }); };
   if (kind === "island") {
     root.add(at(K.cyl(10.8, 10.8, .9, P.island, 72), 0, -.85, 0), at(K.cyl(10.2, 9.6, 1.6, P.island2, 72), 0, -2.0, 0));
@@ -2253,7 +2264,7 @@ async function boot3D() {
   let preset = SCENES[SITE.scene];
   if (!preset) { preset = (SITE.scene === "custom" || room) ? CUSTOM : SCENES.studio; if (SITE.scene && SITE.scene !== "custom" && !room) { console.warn("没有这个场景：" + SITE.scene); setTimeout(() => toast("没有找到场景「" + SITE.scene + "」，先用工作台代替"), 2500); } }
   const P = Object.assign({}, preset.P, (room && room.colors) || {});
-  { const q = location.search.match(/[?&]base=(\w+)/); P.base = q ? q[1] : (PREF.base || SITE.base || (room && room.base) || preset.P.base || "island"); }
+  { const q = location.search.match(/[?&]base=(\w+)/); const ok = ["island", "grass", "cloud", "water"]; const pick = v => ok.includes(v) ? v : "grass"; P.base = q ? pick(q[1]) : pick(PREF.base || SITE.base || (room && room.base) || preset.P.base || "grass"); }
   LOADER.to(.45, (room && room.loading) || preset.loading);
   const canvas = $("#gl"), phone = isPhone();
   let renderer; try { renderer = new T.WebGLRenderer({ canvas, antialias: !phone, alpha: true, powerPreference: "high-performance" }); } catch (e) { return false; }

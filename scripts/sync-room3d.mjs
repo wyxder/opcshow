@@ -184,6 +184,48 @@ const SCENE_PATCHES = [
     ],
     // 首屏欢迎语（小人头顶气泡）
     ['"欢迎来到我的小工作室～"', '"欢迎来到我的工作室～"'],
+    // 底座精简：只保留 4 种底座，默认草地；旧的 rock / pedestal / none 偏好回退为草地
+    ['  "base": "island",', '  "base": "grass",'],
+    [
+        '  const BASE_OPTS = [["island", "圆形小岛", "🏝️"], ["grass", "草地", "🌱"], ["cloud", "云朵", "☁️"], ["water", "水上小岛", "🌊"], ["rock", "悬浮岩石", "🪨"], ["pedestal", "白色展台", "🎂"], ["none", "无底座", "⬜"]];',
+        '  const BASE_OPTS = [["island", "圆形小岛", "🏝️"], ["grass", "草地", "🌱"], ["cloud", "云朵", "☁️"], ["water", "水上小岛", "🌊"]];',
+    ],
+    [
+        '  paint($("#tpbase"), BASE_OPTS, qs("base") || pref.base || SITE.base || "island", "base");',
+        '  const okBase = ["island", "grass", "cloud", "water"];\n  const curBase = qs("base") || pref.base || SITE.base || "grass";\n  paint($("#tpbase"), BASE_OPTS, okBase.includes(curBase) ? curBase : "grass", "base");',
+    ],
+    [
+        'const BASES = ["island", "grass", "cloud", "water", "rock", "pedestal", "none"];',
+        'const BASES = ["island", "grass", "cloud", "water"];',
+    ],
+    [
+        '  const { T, at, grp } = K; const kind = BASES.includes(P.base) ? P.base : "island"; const acc = COL().accent;',
+        '  const { T, at, grp } = K; const kind = BASES.includes(P.base) ? P.base : "grass"; const acc = COL().accent;',
+    ],
+    [
+        '  { const q = location.search.match(/[?&]base=(\\w+)/); P.base = q ? q[1] : (PREF.base || SITE.base || (room && room.base) || preset.P.base || "island"); }',
+        '  { const q = location.search.match(/[?&]base=(\\w+)/); const ok = ["island", "grass", "cloud", "water"]; const pick = v => ok.includes(v) ? v : "grass"; P.base = q ? pick(q[1]) : pick(PREF.base || SITE.base || (room && room.base) || preset.P.base || "grass"); }',
+    ],
+    // 主站移动端新增放大 / 缩小按钮：复用成品内的 zoomIn / zoomOut 点击逻辑
+    [
+        '    if (d.type === "room:tags") { const l = $("#labels"); if (l) l.classList.toggle("hidden-tags", !!d.hidden); }\n  });',
+        '    if (d.type === "room:tags") { const l = $("#labels"); if (l) l.classList.toggle("hidden-tags", !!d.hidden); }\n    if (d.type === "room:zoom") { const b = d.dir === "out" ? $("#zoomOut") : $("#zoomIn"); if (b) b.click(); }\n  });',
+    ],
+    // 每天 20:00 自动切夜晚、06:00 自动切回白天；手动切换会覆盖到下一个时段边界，
+    // override 存 localStorage，iframe 换主题重载后仍然尊重手动选择。
+    [
+        '  try{parent.postMessage({type:"room:night",on:document.body.classList.contains("night")},"*")}catch(e){}\n  addEventListener("message", e => { const d = e && e.data; if (!d) return;',
+        '  try{parent.postMessage({type:"room:night",on:document.body.classList.contains("night")},"*")}catch(e){}\n' +
+        '  (function () {\n' +
+        '    var KEY = "site3d-auto-night-until", until = 0; try { until = +localStorage.getItem(KEY) || 0; } catch (e) {}\n' +
+        '    function nextBoundary(t) { var d = new Date(t), y = d.getFullYear(), m = d.getMonth(), day = d.getDate(); var six = new Date(y, m, day, 6, 0, 0, 0).getTime(), twenty = new Date(y, m, day, 20, 0, 0, 0).getTime(); if (t < six) return six; if (t < twenty) return twenty; return new Date(y, m, day + 1, 6, 0, 0, 0).getTime(); }\n' +
+        '    function wantNight(t) { var h = new Date(t).getHours(); return h >= 20 || h < 6; }\n' +
+        '    $("#daynight").addEventListener("click", function () { until = nextBoundary(Date.now()); try { localStorage.setItem(KEY, String(until)); } catch (e) {} });\n' +
+        '    function tick() { if (Date.now() < until) return; if (wantNight(Date.now()) !== document.body.classList.contains("night")) $("#daynight").click(); }\n' +
+        '    tick(); setInterval(tick, 30000);\n' +
+        '  })();\n' +
+        '  addEventListener("message", e => { const d = e && e.data; if (!d) return;',
+    ],
 ]
 
 function customizeBuiltPage() {
