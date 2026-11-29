@@ -30,6 +30,12 @@
     display: none;
 }
 
+/* 首屏必须能继续下滑：成品把画布 touch-action 设为 none，会吞掉竖屏滑动，
+   这里只放开纵向，横向拖拽仍交给 3D 旋转 */
+#gl {
+    touch-action: pan-y;
+}
+
 /* 桌面加载环与房子一起靠右：只挪内容区，径向渐变背景仍铺满，避免露出底色 */
 #loader {
     padding-left: 12vw;

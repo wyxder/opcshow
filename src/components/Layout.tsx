@@ -870,6 +870,11 @@ function FooterChildLink({ child, className }: { child: NavChild; className?: st
 }
 
 function Footer() {
+  const { pathname } = useLocation()
+  // 移动端首页不再重复展示「02 AI 分身」整组：首屏已是 3D 房间，页脚只留其余入口
+  const mobileFooterItems = navItems
+    .filter((item) => !item.hideInFooter)
+    .filter((item) => !(pathname === '/' && item.key === 'ai'))
   return (
     <footer className="relative z-10 mt-20">
       <div className="border-y-1.5 border-ink bg-ink py-3 text-paper">
@@ -917,7 +922,7 @@ function Footer() {
 
           {/* 移动端：两列胶囊芯片，排在二维码之前 */}
           <div className="order-2 grid w-full grid-cols-2 gap-x-4 gap-y-6 lg:hidden">
-            {navItems.filter((item) => !item.hideInFooter).map((item) => (
+            {mobileFooterItems.map((item) => (
               <FooterNavSection key={item.key} item={item} compact />
             ))}
           </div>

@@ -332,7 +332,7 @@ function SceneHero({ onContact, panelOpen }: { onContact: () => void; panelOpen:
   return (
     <>
       {/* 移动端：顶部两行，房子在下方居中；面板打开时整块淡出隐藏 */}
-      <div className={`${base} ${fade} pointer-events-none absolute inset-x-0 top-[120px] z-20 px-5 lg:hidden`}>
+      <div className={`${base} ${fade} pointer-events-none absolute inset-x-0 top-[120px] z-20 pl-10 pr-2 lg:hidden`}>
         <div className="flex items-baseline justify-center gap-2 text-center">
           <span className="font-mono text-[10.5px] tracking-[0.24em] text-ink/45">HELLO</span>
           <span className="h-px w-4 bg-ink/25" aria-hidden />

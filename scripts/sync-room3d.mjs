@@ -42,7 +42,7 @@ function copyDir(from, to) {
 const SCENE_PATCHES = [
     [
         'const HOME = { t: new T.Vector3(-3.4, 1.3, 3.4), r: phone ? 48 : 35, th: .78, ph: .6 };',
-        'const HOME = { t: new T.Vector3(phone ? 1.2 : -6.0, phone ? 2.6 : 1.2, phone ? 1.2 : 3.4), r: phone ? 52 : 44, th: .78, ph: .6 };',
+        'const HOME = { t: new T.Vector3(phone ? 1.2 : -7.4, phone ? 3.4 : 1.2, phone ? 1.2 : 3.4), r: phone ? 52 : 44, th: .78, ph: .6 };',
     ],
     // 距离归一化在 resize 里重算，需要同口径改掉，否则首帧就被打回原值
     [
@@ -68,6 +68,25 @@ const SCENE_PATCHES = [
     [
         'function closePanel() { document.body.classList.remove("popen");',
         'function closePanel() { try{parent.postMessage({type:"room:panel",open:false},"*")}catch(e){} document.body.classList.remove("popen");',
+    ],
+    // 首屏必须能继续下滑：锁定滚动不再碰父页面（原来会把父层 overflow 置 hidden，卡住整页）
+    [
+        'function lockScroll(locked) { document.documentElement.style.overflow = locked ? "hidden" : ""; document.body.style.overflow = locked ? "hidden" : ""; try { parent.document.documentElement.style.overflow = locked ? "hidden" : ""; parent.document.body.style.overflow = locked ? "hidden" : ""; } catch (e) {} }',
+        'function lockScroll() { /* 只保留语义：不再锁父页面，iframe 自身已 overflow:hidden */ }',
+    ],
+    // 滚轮默认交给页面滚动，按住 Ctrl / ⌘ 才缩放房子，避免「往下滑却一直在缩房子」
+    [
+        'canvas.addEventListener("wheel", e => {\n    if (focusId || openId) return;',
+        'canvas.addEventListener("wheel", e => {\n    if (!(e.ctrlKey || e.metaKey)) return;\n    if (focusId || openId) return;',
+    ],
+    // 缩放卡顿：降低渲染像素比与阴影贴图，交互更流畅
+    [
+        'renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 2));',
+        'renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.25 : 1.5));',
+    ],
+    [
+        'sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);',
+        'sun.shadow.mapSize.set(1024, 1024);',
     ],
 ]
 
