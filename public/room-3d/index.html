@@ -2417,7 +2417,7 @@ async function boot3D() {
   LOADER.to(.95); loop();
   setTimeout(() => { LOADER.done(); setTimeout(() => {
     say(((SITE.avatar && SITE.avatar.lines) || ["欢迎～"])[0], 3000);
-    setTimeout(() => say("可以点击房间物体有惊喜✨", 4600), 3200);
+    setTimeout(() => say("点击房间物体有惊喜", 4600), 3200);
   }, 1200); }, 300);
   return true;
 }

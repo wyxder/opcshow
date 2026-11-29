@@ -296,7 +296,9 @@ pages.push({
       description: siteMeta.description,
       author: { '@type': 'Person', name: profile.name },
     }),
-    body: homeBody(data),
+    // 首页是 3D 交互场景，静态正文只给爬虫与禁用 JS 的访客兜底。
+    // 放进 noscript：启用 JS 的浏览器不会渲染，避免刷新时先闪一屏文字版首页。
+    body: `<noscript>${homeBody(data)}</noscript>`,
   }),
 })
 

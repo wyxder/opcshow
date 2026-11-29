@@ -201,14 +201,16 @@ const SCENE_PATCHES = [
     ],
     // 首屏欢迎语（小人头顶气泡）
     ['"欢迎来到我的小工作室～"', '"欢迎来到我的工作室～"'],
-    // 人物先欢迎，再提示「可以点击房间物体有惊喜✨」
+    // 人物先欢迎，再提示「点击房间物体有惊喜」
     [
         '  setTimeout(() => { LOADER.done(); setTimeout(() => say(((SITE.avatar && SITE.avatar.lines) || ["欢迎～"])[0]), 1200); }, 300);',
         '  setTimeout(() => { LOADER.done(); setTimeout(() => {\n' +
         '    say(((SITE.avatar && SITE.avatar.lines) || ["欢迎～"])[0], 3000);\n' +
-        '    setTimeout(() => say("可以点击房间物体有惊喜✨", 4600), 3200);\n' +
+        '    setTimeout(() => say("点击房间物体有惊喜", 4600), 3200);\n' +
         '  }, 1200); }, 300);',
     ],
+    // 迁移旧副本：气泡文案去掉末尾「✨」
+    ['点击房间物体有惊喜✨', '点击房间物体有惊喜'],
     // 底座精简：只保留 4 种底座，默认草地；旧的 rock / pedestal / none 偏好回退为草地
     ['  "base": "island",', '  "base": "grass",'],
     [

@@ -33,6 +33,25 @@ body.night #daynight {
     color: #ffe9a8;
 }
 
+/* 桌面端白天的昼夜图标：字符 ☾ 受字体渲染影响偏灰，改用 CSS 画纯白月牙，
+   与左侧主题按钮的白色图标保持一致 */
+@media (min-width: 1024px) {
+    body:not(.night) #daynight {
+        font-size: 0;
+        color: #fff;
+    }
+
+    body:not(.night) #daynight::before {
+        content: "";
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #fff;
+        -webkit-mask: radial-gradient(circle at 68% 32%, transparent 0 52%, #000 53%);
+        mask: radial-gradient(circle at 68% 32%, transparent 0 52%, #000 53%);
+    }
+}
+
 /* 主题面板贴着按钮下方展开；移动端提到最上层，且每个选项选中色各不相同 */
 .themepanel {
     top: calc(124px + env(safe-area-inset-top, 0px));
@@ -62,22 +81,63 @@ body.night #daynight {
 }
 
 /* 房间 */
-.themepanel [data-v="studio"].on { --tp-color: #F2798F; }
-.themepanel [data-v="kitchen"].on { --tp-color: #F0A93B; }
-.themepanel [data-v="bar"].on { --tp-color: #A46BE0; }
-.themepanel [data-v="cabinet"].on { --tp-color: #5B8DEF; }
-.themepanel [data-v="cafe"].on { --tp-color: #B57B52; }
+.themepanel [data-v="studio"].on {
+    --tp-color: #F2798F;
+}
+
+.themepanel [data-v="kitchen"].on {
+    --tp-color: #F0A93B;
+}
+
+.themepanel [data-v="bar"].on {
+    --tp-color: #A46BE0;
+}
+
+.themepanel [data-v="cabinet"].on {
+    --tp-color: #5B8DEF;
+}
+
+.themepanel [data-v="cafe"].on {
+    --tp-color: #B57B52;
+}
+
 /* 底座 */
-.themepanel [data-v="island"].on { --tp-color: #2FA98A; }
-.themepanel [data-v="grass"].on { --tp-color: #63B658; }
-.themepanel [data-v="cloud"].on { --tp-color: #6BA8D8; }
-.themepanel [data-v="water"].on { --tp-color: #3C8CE7; }
-.themepanel [data-v="rock"].on { --tp-color: #7A7E8C; }
-.themepanel [data-v="pedestal"].on { --tp-color: #D08A5B; }
-.themepanel [data-v="none"].on { --tp-color: #8B90A0; }
+.themepanel [data-v="island"].on {
+    --tp-color: #2FA98A;
+}
+
+.themepanel [data-v="grass"].on {
+    --tp-color: #63B658;
+}
+
+.themepanel [data-v="cloud"].on {
+    --tp-color: #6BA8D8;
+}
+
+.themepanel [data-v="water"].on {
+    --tp-color: #3C8CE7;
+}
+
+.themepanel [data-v="rock"].on {
+    --tp-color: #7A7E8C;
+}
+
+.themepanel [data-v="pedestal"].on {
+    --tp-color: #D08A5B;
+}
+
+.themepanel [data-v="none"].on {
+    --tp-color: #8B90A0;
+}
+
 /* 光线 */
-.themepanel [data-v="0"].on { --tp-color: #F3B228; }
-.themepanel [data-v="1"].on { --tp-color: #4A55A8; }
+.themepanel [data-v="0"].on {
+    --tp-color: #F3B228;
+}
+
+.themepanel [data-v="1"].on {
+    --tp-color: #4A55A8;
+}
 
 body.night .themepanel .tp-opt.on {
     background: var(--tp-color, var(--lime));

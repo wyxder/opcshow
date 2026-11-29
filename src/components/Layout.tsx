@@ -157,6 +157,8 @@ function Header() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [connectOpen, setConnectOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  // 首屏离开视口（滑到第二屏及以后）时收起 3D 场景工具行：标签 / 放大 / 缩小只属于首屏
+  const [pastHero, setPastHero] = useState(false)
   const { pathname, search } = useLocation()
   const reduce = usePrefersReducedMotion()
   // 首页只走底部 6 个主菜单栏，顶部那排分栏菜单在首页不显示
@@ -180,7 +182,10 @@ function Header() {
   useEffect(() => () => { if (closeTimer.current) window.clearTimeout(closeTimer.current) }, [])
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16)
+    const onScroll = () => {
+      setScrolled(window.scrollY > 16)
+      setPastHero(window.scrollY > window.innerHeight * 0.6)
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -525,38 +530,40 @@ function Header() {
                       <Moon size={16} strokeWidth={2.3} className="text-white" />
                     )}
                   </motion.button>
-                  {/* 场景工具行：标签显隐 / 放大 / 缩小，浮在这排按钮下方一行，
-                      整体再下移一行距离，不与顶栏争宽度；标签按钮只显示图标 */}
-                  <div className="absolute right-0 top-[calc(100%+50px)] flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={toggleRoomTags}
-                      aria-pressed={!roomTagsHidden}
-                      aria-label={roomTagsHidden ? '显示房子标签' : '隐藏房子标签'}
-                      title={roomTagsHidden ? '显示房子标签' : '隐藏房子标签'}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
-                    >
-                      {roomTagsHidden ? <Eye size={15} strokeWidth={2.2} /> : <EyeOff size={15} strokeWidth={2.2} />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => sendRoomCommand('room:zoom', { dir: 'in' })}
-                      aria-label="放大房子"
-                      title="放大房子"
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
-                    >
-                      <ZoomIn size={15} strokeWidth={2.2} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => sendRoomCommand('room:zoom', { dir: 'out' })}
-                      aria-label="缩小房子"
-                      title="缩小房子"
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
-                    >
-                      <ZoomOut size={15} strokeWidth={2.2} />
-                    </button>
-                  </div>
+                  {/* 场景工具行：缩小 / 放大 / 标签，沿顶栏右侧纵向排列；
+                      滑到第二屏及以后整组收起，不再压在内容上 */}
+                  {!pastHero && (
+                    <div className="absolute right-0 top-[calc(100%+10px)] flex flex-col items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => sendRoomCommand('room:zoom', { dir: 'out' })}
+                        aria-label="缩小房子"
+                        title="缩小房子"
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
+                      >
+                        <ZoomOut size={15} strokeWidth={2.2} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => sendRoomCommand('room:zoom', { dir: 'in' })}
+                        aria-label="放大房子"
+                        title="放大房子"
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
+                      >
+                        <ZoomIn size={15} strokeWidth={2.2} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleRoomTags}
+                        aria-pressed={!roomTagsHidden}
+                        aria-label={roomTagsHidden ? '显示房子标签' : '隐藏房子标签'}
+                        title={roomTagsHidden ? '显示房子标签' : '隐藏房子标签'}
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-ink/10 bg-cream/90 text-ink/65 shadow-[0_4px_12px_rgba(28,35,66,0.14)] backdrop-blur-md transition active:translate-y-px"
+                      >
+                        {roomTagsHidden ? <Eye size={15} strokeWidth={2.2} /> : <EyeOff size={15} strokeWidth={2.2} />}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
