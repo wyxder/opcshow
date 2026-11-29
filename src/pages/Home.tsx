@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ConnectModal } from '@/components/ConnectModal'
 import { ProjectCover, ProjectModal } from '@/components/ProjectModal'
 import { Room3D } from '@/components/Room3D'
 import { Modal } from '@/components/ui/Modal'
@@ -1323,7 +1324,7 @@ function HomeCTA() {
 /* ---------------------------------- page ---------------------------------- */
 export default function Home() {
   const [activeProject, setActiveProject] = useState<Project | null>(null)
-  const [cardOpen, setCardOpen] = useState(false)
+  const [connectOpen, setConnectOpen] = useState(false)
   const [scenePanelOpen, setScenePanelOpen] = useState(false)
   const [roomThemeOpen, setRoomThemeOpen] = useState(false)
   const [roomNight, setRoomNight] = useState(false)
@@ -1367,7 +1368,7 @@ export default function Home() {
     <>
       {/* 3D 首屏必须整屏铺满，放在 shell 外面才能拿到完整视口宽度（文字版已下线，只保留 3D） */}
       <Room3D>
-        <SceneHero onContact={() => setCardOpen(true)} panelOpen={heroHidden} night={roomNight} />
+        <SceneHero onContact={() => setConnectOpen(true)} panelOpen={heroHidden} night={roomNight} />
       </Room3D>
       <div className="shell">
 
@@ -1398,61 +1399,8 @@ export default function Home() {
 
         <ProjectModal project={activeProject} onClose={() => setActiveProject(null)} />
 
-        {/* name card modal */}
-        <Modal open={cardOpen} onClose={() => setCardOpen(false)} bare className="max-w-md">
-          <div className="relative overflow-hidden rounded-[26px]">
-            <div className="absolute inset-0 halftone opacity-20" />
-            <div className="relative bg-lime px-6 pb-5 pt-7">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="font-mono text-[9px] tracking-[0.22em] text-ink/50">PERSONAL CARD / 2026</p>
-                  <h3 className="mt-2 text-[30px] font-extrabold leading-none">晓叶</h3>
-                  <p className="mt-1.5 font-mono text-[10px] tracking-[0.18em] text-ink/55">WEI YUNXIAO · AI FULLSTACK</p>
-                </div>
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-1.5 border-ink bg-cream font-display text-xl font-extrabold">
-                  魏
-                </div>
-              </div>
-              <p className="mt-4 text-[12.5px] leading-relaxed text-ink/75">
-                信息与通信工程硕士（多模态 AI），7 款 AI 付费产品作者，2.3w 粉 AI 内容创作者。正在找 AI 全栈 / 智能体开发实习。
-              </p>
-            </div>
-            <div className="relative bg-cream px-6 py-5">
-              <div className="grid grid-cols-2 gap-3">
-                {[
-                  ['年龄', '24 岁'],
-                  ['家乡', '重庆万州'],
-                  ['学历', '硕士在读 · 研二'],
-                  ['到岗', '随时 · 6 个月+'],
-                ].map(([k, v]) => (
-                  <div key={k}>
-                    <p className="font-mono text-[9.5px] tracking-[0.16em] text-ink/35">{k}</p>
-                    <p className="mt-0.5 text-[12px] font-semibold">{v}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4 space-y-1.5 border-t border-dashed border-ink/20 pt-3.5 text-[11.5px]">
-                <p className="flex items-center gap-2">
-                  <Mail size={12} className="text-ink/40" /> {profile.email}
-                </p>
-                <p className="flex items-center gap-2">
-                  <MessageCircle size={12} className="text-ink/40" /> 微信 {profile.wechat} · 电话 {profile.phone}
-                </p>
-                <p className="flex items-center gap-2">
-                  <MapPin size={12} className="text-ink/40" /> 西安 · 可接受远程 / 出差
-                </p>
-              </div>
-              <div className="mt-4 flex gap-2">
-                <a href={`mailto:${profile.email}`} className="btn-ink flex-1 !py-2 !text-[12px]">
-                  发邮件
-                </a>
-                <Link to="/me/media" onClick={() => setCardOpen(false)} className="btn flex-1 !py-2 !text-[12px]">
-                  了解更多
-                </Link>
-              </div>
-            </div>
-          </div>
-        </Modal>
+        {/* 交个朋友：首页「联系我」入口打开同一份连接卡片 */}
+        <ConnectModal open={connectOpen} onClose={() => setConnectOpen(false)} />
       </div>
     </>
   )

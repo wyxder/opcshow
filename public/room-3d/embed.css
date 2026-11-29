@@ -385,3 +385,9 @@ body.night .themepanel .tp-opt.on {
         padding: 24px 16px 32px;
     }
 }
+
+/* 人物头顶气泡（欢迎语 /「点击房间物体有惊喜」等）：只把气泡换成楷体，
+   其它组件继续沿用成品自带的 Google Fonts 字体 */
+.bubble {
+    font-family: "Kaiti SC", "KaiTi", "STKaiti", "楷体", "Kaiti TC", serif;
+}

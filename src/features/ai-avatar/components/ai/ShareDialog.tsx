@@ -385,7 +385,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
           />
 
           {/* Modal Content - Solid dark panel for clear readability */}
-          <motion.div {...dialog} aria-label="分享分身"
+          <motion.div {...dialog} data-avatar-dialog={undefined} aria-label="分享分身"
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
@@ -406,7 +406,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
               </div>
               <button
                 onClick={onClose}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white/70 transition-colors border border-white/15"
+                className="w-8 h-8 rounded-full bg-red-500 hover:bg-red-600 flex items-center justify-center text-white transition-colors border border-red-400/60 shadow-[0_4px_12px_rgba(239,68,68,0.35)]"
               >
                 <X size={16} />
               </button>
@@ -663,7 +663,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({
                     <motion.button
                       whileTap={{ scale: 0.97 }}
                       onClick={handleCopyLink}
-                      className="flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-full text-sm font-bold bg-white/15 hover:bg-white/20 border border-white/30 text-white transition-all"
+                      className="flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-full text-sm font-bold bg-emerald-500 hover:bg-emerald-600 border border-emerald-400 text-white shadow-lg shadow-emerald-500/25 transition-all"
                     >
                       {copied ? (
                         <>
