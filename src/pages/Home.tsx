@@ -334,13 +334,13 @@ function SceneHero({ onContact, panelOpen }: { onContact: () => void; panelOpen:
       {/* 移动端：顶部两行，房子在下方居中；面板打开时整块淡出隐藏 */}
       <div className={`${base} ${fade} pointer-events-none absolute inset-x-0 top-[120px] z-20 px-5 lg:hidden`}>
         <div className="flex items-baseline justify-center gap-2 text-center">
-          <span className="font-mono text-[9px] tracking-[0.24em] text-ink/45">HELLO</span>
+          <span className="font-mono text-[10.5px] tracking-[0.24em] text-ink/45">HELLO</span>
           <span className="h-px w-4 bg-ink/25" aria-hidden />
-          <span className="text-[12px] font-bold text-ink/60">你好，我是</span>
-          <span className="hero-name text-[28px] font-black leading-none tracking-[-0.05em]">晓叶</span>
-          <span aria-hidden className="animate-wiggle text-[17px] leading-none">👋</span>
+          <span className="text-[13.5px] font-bold text-ink/60">你好，我是</span>
+          <span className="hero-name text-[34px] font-black leading-none tracking-[-0.05em]">晓叶</span>
+          <span aria-hidden className="animate-wiggle text-[21px] leading-none">👋</span>
         </div>
-        <p className="mt-1.5 text-center text-[13px] font-bold text-ink/85">
+        <p className="mt-2 text-center text-[15.5px] font-bold text-ink/85">
           我是一名 <Typewriter words={heroRoles} />
         </p>
       </div>

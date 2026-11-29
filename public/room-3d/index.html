@@ -1678,7 +1678,7 @@ let SCENE_API = null; // 3D 部分准备好后挂上来
 function goTo(id) {
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.go === id));
   if (id === "home") { closePanel(); $("#hero").classList.remove("away"); $("#hint").classList.remove("away"); $("#labels").classList.remove("away"); SCENE_API && SCENE_API.home(); return; }
-  const m = MOD(id); if (!m) return;
+  const m = MOD(id); if (!m) return; try{parent.postMessage({type:"room:panel",open:true},"*")}catch(e){}
   $("#hero").classList.add("away"); $("#hint").classList.add("away"); $("#labels").classList.add("away");
   const delay = SCENE_API ? SCENE_API.focus(id) : 0;
   clearTimeout(goTo.t); goTo.t = setTimeout(() => openPanel(id), delay);
@@ -2282,7 +2282,7 @@ async function boot3D() {
   placeable.filter(m => typeof m.object === "string").forEach(m => { const s = slots.find(x => x.key === m.object && !used.has(x.key)); if (s) { used.add(s.key); items[m.id] = { m, s }; } });
   placeable.filter(m => !items[m.id]).forEach(m => { const s = slots.find(x => !used.has(x.key) && x.suggest.includes(m.type)); if (s) { used.add(s.key); items[m.id] = { m, s }; } });
   placeable.filter(m => !items[m.id]).forEach(m => { const s = slots.find(x => !used.has(x.key)); if (s) { used.add(s.key); items[m.id] = { m, s }; } });
-  const HOME = { t: new T.Vector3(phone ? 1.2 : -4.6, phone ? 1.9 : 1.2, phone ? 1.2 : 3.4), r: phone ? 52 : 44, th: .78, ph: .6 };
+  const HOME = { t: new T.Vector3(phone ? 1.2 : -6.0, phone ? 2.6 : 1.2, phone ? 1.2 : 3.4), r: phone ? 52 : 44, th: .78, ph: .6 };
   const hits = [], hitMat = new T.MeshBasicMaterial({ visible: false });
   Object.values(items).forEach(it => { const bb = new T.Box3().setFromObject(it.s.obj), c = bb.getCenter(new T.Vector3()), sz = bb.getSize(new T.Vector3());
     it.anchor = new T.Vector3(c.x, bb.max.y + .35, c.z); it.base = it.s.obj.position.clone(); it.h = 0;

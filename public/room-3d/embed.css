@@ -30,17 +30,28 @@
     display: none;
 }
 
+/* 桌面加载环与房子一起靠右：只挪内容区，径向渐变背景仍铺满，避免露出底色 */
+#loader {
+    padding-left: 12vw;
+}
+
 @media (max-width: 760px) {
+
+    /* 竖屏房子居中，加载环保持屏幕中央 */
+    #loader {
+        padding-left: 0;
+    }
+
     .themepanel {
         top: calc(124px + env(safe-area-inset-top, 0px));
         right: 12px;
     }
 
-    /* 竖屏也保留放大 / 缩小按钮，放在右侧中部，避开顶部文案、AI 入口与底栏 */
+    /* 竖屏也保留放大 / 缩小按钮，放在右侧偏上，避开顶部文案、AI 入口与底栏 */
     .zoomctl {
         display: flex;
         right: 12px;
-        top: 36%;
+        top: 30%;
         bottom: auto;
         transform: translateY(-50%);
         gap: 6px;
