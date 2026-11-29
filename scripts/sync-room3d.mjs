@@ -42,7 +42,7 @@ function copyDir(from, to) {
 const SCENE_PATCHES = [
     [
         'const HOME = { t: new T.Vector3(-3.4, 1.3, 3.4), r: phone ? 48 : 35, th: .78, ph: .6 };',
-        'const HOME = { t: new T.Vector3(phone ? 1.2 : -7.4, phone ? 3.4 : 1.2, phone ? 1.2 : 3.4), r: phone ? 52 : 44, th: .78, ph: .6 };',
+        'const HOME = { t: new T.Vector3(phone ? 1.2 : -8.8, phone ? 5.4 : 0.0, phone ? 1.2 : 3.4), r: phone ? 52 : 44, th: .78, ph: .6 };',
     ],
     // 距离归一化在 resize 里重算，需要同口径改掉，否则首帧就被打回原值
     [
@@ -59,6 +59,15 @@ const SCENE_PATCHES = [
     [
         'const m = MOD(id); if (!m) return;\n  $("#hero").classList.add("away");',
         'const m = MOD(id); if (!m) return; try{parent.postMessage({type:"room:panel",open:true},"*")}catch(e){}\n  $("#hero").classList.add("away");',
+    ],
+    // iframe 离开父页面视口时暂停 WebGL 渲染（下滑后上滑卡顿的根因：离屏仍满帧渲染）
+    [
+        'const clock = new T.Clock(); let frame = 0, blinkAt = 2;',
+        'const clock = new T.Clock(); let frame = 0, blinkAt = 2;\n  let sceneVisible = true; try { addEventListener("message", e => { if (e.data && e.data.type === "room:visibility") sceneVisible = e.data.visible !== false; }); } catch (err) {}',
+    ],
+    [
+        'function loop() { requestAnimationFrame(loop); if (document.hidden) return;',
+        'function loop() { requestAnimationFrame(loop); if (document.hidden || !sceneVisible) return;',
     ],
     // 内容面板真正打开 / 关闭时也通知父层（兜底：直接 openPanel 的路径同样能隐藏 / 恢复）
     [

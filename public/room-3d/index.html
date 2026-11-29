@@ -2282,7 +2282,7 @@ async function boot3D() {
   placeable.filter(m => typeof m.object === "string").forEach(m => { const s = slots.find(x => x.key === m.object && !used.has(x.key)); if (s) { used.add(s.key); items[m.id] = { m, s }; } });
   placeable.filter(m => !items[m.id]).forEach(m => { const s = slots.find(x => !used.has(x.key) && x.suggest.includes(m.type)); if (s) { used.add(s.key); items[m.id] = { m, s }; } });
   placeable.filter(m => !items[m.id]).forEach(m => { const s = slots.find(x => !used.has(x.key)); if (s) { used.add(s.key); items[m.id] = { m, s }; } });
-  const HOME = { t: new T.Vector3(phone ? 1.2 : -7.4, phone ? 3.4 : 1.2, phone ? 1.2 : 3.4), r: phone ? 52 : 44, th: .78, ph: .6 };
+  const HOME = { t: new T.Vector3(phone ? 1.2 : -8.8, phone ? 5.4 : 0.0, phone ? 1.2 : 3.4), r: phone ? 52 : 44, th: .78, ph: .6 };
   const hits = [], hitMat = new T.MeshBasicMaterial({ visible: false });
   Object.values(items).forEach(it => { const bb = new T.Box3().setFromObject(it.s.obj), c = bb.getCenter(new T.Vector3()), sz = bb.getSize(new T.Vector3());
     it.anchor = new T.Vector3(c.x, bb.max.y + .35, c.z); it.base = it.s.obj.position.clone(); it.h = 0;
@@ -2356,8 +2356,9 @@ async function boot3D() {
 
   // loop
   const clock = new T.Clock(); let frame = 0, blinkAt = 2;
+  let sceneVisible = true; try { addEventListener("message", e => { if (e.data && e.data.type === "room:visibility") sceneVisible = e.data.visible !== false; }); } catch (err) {}
   const tagPos = [];
-  function loop() { requestAnimationFrame(loop); if (document.hidden) return; const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime; frame++;
+  function loop() { requestAnimationFrame(loop); if (document.hidden || !sceneVisible) return; const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime; frame++;
     if (openId && frame % 3) return;  // 面板打开时降帧省电
     const k = 1 - Math.exp(-dt * ((down && down.drag) || pinch ? 9 : 3.2)), par = (hoverTag || down || focusId) ? 0 : .4; // 手指拖动 / 捏合时镜头跟得更紧
     cam.t.lerp(goal.t, k); cam.r += (goal.r + (focusId ? 0 : userR) - cam.r) * k;

@@ -36,9 +36,9 @@
     touch-action: pan-y;
 }
 
-/* 桌面加载环与房子一起靠右：只挪内容区，径向渐变背景仍铺满，避免露出底色 */
+/* 桌面加载环对齐房子中心：只挪内容区，径向渐变背景仍铺满，避免露出底色 */
 #loader {
-    padding-left: 12vw;
+    padding-left: 39vw;
 }
 
 @media (max-width: 760px) {
@@ -48,9 +48,52 @@
         padding-left: 0;
     }
 
+    /* 下移到顶部两行文案之下，避免标题压住自我介绍 */
     .themepanel {
-        top: calc(124px + env(safe-area-inset-top, 0px));
+        top: calc(206px + env(safe-area-inset-top, 0px)) !important;
         right: 12px;
+        width: min(300px, calc(100vw - 48px));
+        max-height: calc(100svh - 300px);
+        overflow-y: auto;
+        padding: 12px 12px 10px;
+        border-radius: 16px;
+    }
+
+    .themepanel .tp-head b {
+        font-size: 15px;
+    }
+
+    .themepanel .tp-head button {
+        width: 24px;
+        height: 24px;
+        font-size: 13px;
+    }
+
+    .themepanel .tp-sub {
+        font-size: 11px;
+        line-height: 1.45;
+        margin-bottom: 8px;
+    }
+
+    .themepanel .tp-sec {
+        font-size: 9.5px;
+        margin: 8px 0 4px;
+    }
+
+    .themepanel .tp-grid,
+    .themepanel .tp-row {
+        gap: 4px;
+    }
+
+    .themepanel .tp-opt {
+        padding: 6px 8px;
+        font-size: 11.5px;
+        gap: 4px;
+        border-radius: 10px;
+    }
+
+    .themepanel .tp-opt em {
+        font-size: 12px;
     }
 
     /* 竖屏也保留放大 / 缩小按钮，放在右侧偏上，避开顶部文案、AI 入口与底栏 */
@@ -71,5 +114,27 @@
 
     #hint {
         display: none;
+    }
+
+    /* 内容弹窗：成品默认 top64/bottom66 + 100vw-16 几乎铺满整屏，
+       缩窄高度与宽度，露出周边场景与底栏，减少压迫感（桌面端不受影响） */
+    #panel {
+        top: calc(96px + env(safe-area-inset-top, 0px));
+        bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+        width: calc(100vw - 44px);
+        max-width: 520px;
+        border-radius: 20px;
+    }
+
+    /* 缩窄后关闭钮微缩，避免抢占内容区 */
+    #panel .close {
+        top: 10px;
+        right: 10px;
+        width: 32px;
+        height: 32px;
+    }
+
+    .pbody {
+        padding: 24px 16px 32px;
     }
 }
