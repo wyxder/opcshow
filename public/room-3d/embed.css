@@ -20,6 +20,19 @@
     display: none;
 }
 
+/* 桌面端白天 / 夜晚按钮：去掉内层圆框，用不同底色区分两种状态 */
+#daynight {
+    border: 0;
+    background: linear-gradient(150deg, #ffd37a, #f0a73c);
+    color: #3a2400;
+    box-shadow: 0 4px 12px rgba(28, 35, 66, 0.18);
+}
+
+body.night #daynight {
+    background: linear-gradient(150deg, #6e7be0, #2b3266);
+    color: #ffe9a8;
+}
+
 /* 主题面板贴着按钮下方展开；移动端提到最上层，且每个选项选中色各不相同 */
 .themepanel {
     top: calc(124px + env(safe-area-inset-top, 0px));

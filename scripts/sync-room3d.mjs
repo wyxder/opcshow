@@ -87,13 +87,13 @@ const SCENE_PATCHES = [
     // 桌面滚轮：鼠标悬停在房间物体上时直接上下滚动缩放房子（不需要 Ctrl / ⌘），
     // 缩到边界后不再拦截，滚动交还页面；鼠标不在房子上时保持正常页面滚动。
     [
-        'canvas.addEventListener("wheel", e => {\n    if (focusId || openId) return;',
-        'canvas.addEventListener("wheel", e => {\n    if (focusId || openId) return;\n    if (!hoverId) return;',
+        'canvas.addEventListener("wheel", e => {\n    if (focusId || openId) return; // 聚焦详情 / 面板打开时交给面板自己滚',
+        'canvas.addEventListener("wheel", e => {\n    if (focusId || openId) return; // 聚焦详情 / 面板打开时交给面板自己滚\n    if (!hoverId) return; // 鼠标不在房子 / 房间物体上时保持页面滚动',
     ],
     // 迁移旧副本：之前要求按住 Ctrl / ⌘ 才缩放，这里去掉限制并补上悬停判断
     [
-        'canvas.addEventListener("wheel", e => {\n    if (!(e.ctrlKey || e.metaKey)) return;\n    if (focusId || openId) return;',
-        'canvas.addEventListener("wheel", e => {\n    if (focusId || openId) return;\n    if (!hoverId) return;',
+        'canvas.addEventListener("wheel", e => {\n    if (!(e.ctrlKey || e.metaKey)) return;\n    if (focusId || openId) return; // 聚焦详情 / 面板打开时交给面板自己滚',
+        'canvas.addEventListener("wheel", e => {\n    if (focusId || openId) return; // 聚焦详情 / 面板打开时交给面板自己滚\n    if (!hoverId) return; // 鼠标不在房子 / 房间物体上时保持页面滚动',
     ],
     // 缩放卡顿：降低渲染像素比与阴影贴图，交互更流畅
     [

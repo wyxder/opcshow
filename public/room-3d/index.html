@@ -2344,8 +2344,8 @@ async function boot3D() {
   userR = R_MAX;
   function lockScroll() { /* 只保留语义：不再锁父页面，iframe 自身已 overflow:hidden */ }
   canvas.addEventListener("wheel", e => {
-    if (!(e.ctrlKey || e.metaKey)) return;
     if (focusId || openId) return; // 聚焦详情 / 面板打开时交给面板自己滚
+    if (!hoverId) return; // 鼠标不在房子 / 房间物体上时保持页面滚动
     const down = e.deltaY > 0, atLimit = down ? userR >= R_MAX : userR <= R_MIN;
     if (!atLimit) { e.preventDefault(); userR = Math.max(R_MIN, Math.min(R_MAX, userR + e.deltaY * .012)); lockScroll(true); }
     else lockScroll(false);
@@ -2415,7 +2415,10 @@ async function boot3D() {
     if (bub.classList.contains("show")) { const v = new T.Vector3(av.position.x, 3.0, av.position.z).project(camera); bub.style.left = (v.x * .5 + .5) * W + "px"; bub.style.top = (-v.y * .5 + .5) * H + "px"; if (performance.now() > bubT || openId) bub.classList.remove("show"); }
   }
   LOADER.to(.95); loop();
-  setTimeout(() => { LOADER.done(); setTimeout(() => say(((SITE.avatar && SITE.avatar.lines) || ["欢迎～"])[0]), 1200); }, 300);
+  setTimeout(() => { LOADER.done(); setTimeout(() => {
+    say(((SITE.avatar && SITE.avatar.lines) || ["欢迎～"])[0], 3000);
+    setTimeout(() => say("可以点击房间物体有惊喜✨", 4600), 3200);
+  }, 1200); }, 300);
   return true;
 }
 
