@@ -1,10 +1,7 @@
 # 🚀 WYX.SPACE · 晓叶个人站
-
+[![React][react-badge]][react-url] [![TypeScript][ts-badge]][ts-url] [![Vite][vite-badge]][vite-url] [![Tailwind CSS][tw-badge]][tw-url] [![Framer Motion][fm-badge]][fm-url] [![React Router][rr-badge]][rr-url] [![Three.js][three-badge]][three-url] [![CodeMirror][cm-badge]][cm-url] [![Lucide][lu-badge]][lu-url] [![Node][node-badge]][node-url] [![Docker][docker-badge]][docker-url]
 把「简历 + 作品集 + 博客 + 生活记录 + AI 数字人 + 全屏 3D 首页 + 管理后台 + 自建 API」装进同一个仓库。
 前台是 React SPA（4 套可切换主题 + CSS 第 5 套色板、6 篇长文、⌘K 检索、PWA 离线壳、3D 房间首屏、Live2D 数字人），服务端是零 npm 依赖的 Node API（内容状态机、留言审核、文件签名直传、埋点聚合、AI 网关 + 站内 RAG、数字人 ASR/TTS/形象生成）。
-
-**技术栈：**
-[![React][react-badge]][react-url] [![TypeScript][ts-badge]][ts-url] [![Vite][vite-badge]][vite-url] [![Tailwind CSS][tw-badge]][tw-url] [![Framer Motion][fm-badge]][fm-url] [![React Router][rr-badge]][rr-url] [![Three.js][three-badge]][three-url] [![CodeMirror][cm-badge]][cm-url] [![Lucide][lu-badge]][lu-url] [![Node][node-badge]][node-url] [![Docker][docker-badge]][docker-url]
 
 ---
 
@@ -34,72 +31,54 @@
 
 ## 🛠️ 技术栈
 
-### 前端核心
-
-| 分类 | 选型 | 版本 | 在本项目中的职责 |
-|---|---|---|---|
-| 框架 | React | 18.3 | UI 渲染，StrictMode，函数组件 + Hooks |
-| 语言 | TypeScript | 5.6 | `strict: true`，全站类型化，`tsc -b` 纳入构建门禁 |
-| 构建 | Vite | 5.4 | 开发服务（5273，`host: true`，dev 自动拉起后端）+ 生产构建，按能力拆 vendor |
-| 样式 | Tailwind CSS | 3.4 | 原子类 + `@layer components`；色值/圆角/描边/阴影/字族全部指向 CSS 变量 |
-| 动画 | Framer Motion | 11.11 | 页面转场、滚动进度、拖拽轮播、数字滚动、弹窗弹簧 |
-| 路由 | React Router DOM | 6.28 | 嵌套路由 + 路由级 `lazyWithRetry` + `Navigate` 重定向 + 哈希锚点 |
-| 图标 | Lucide React | 0.462 | 全站图标，独立 chunk |
-| 状态 | Context + Hooks + zustand | 5.0 | 主题用 `ThemeProvider`；数字人会话用 `zustand`（persist）；页面态 `useState` |
-| 离线 | Service Worker（手写） | `wyx-v1` | 壳预缓存 + 导航 network-first + 静态资源 SWR + `/api` 不伪造成功 |
-
-### 3D / 数字人 / 编辑器 / 可视化
+### 前端
 
 | 分类 | 选型 | 版本 | 职责 |
 |---|---|---|---|
-| 3D 渲染 | three + @react-three/fiber + @react-three/drei | 0.183 / 8.18 / 9.122 | 首页 3D 房间（成品 iframe 加载）；数字人「技能树」用 R3F 交互 |
-| 数字人骨架 | Live2D Cubism SDK（内置） | — | `features/ai-avatar/lib/live2d` 全量内置，`Live2DCanvas` 按需注入 core，TTS 口型同步 |
-| Markdown 编辑器 | CodeMirror 6（state/view/commands/language/lang-markdown） | 6.x | 后台文章源码编辑，三模式（分屏/源码/预览） |
+| 框架 / 语言 | React + TypeScript | 18.3 / 5.6 | 函数组件 + Hooks；`strict: true`，`tsc -b` 纳入构建门禁 |
+| 构建 | Vite | 5.4 | 开发服务（5273）+ 生产构建，按能力拆 vendor chunk |
+| 样式 | Tailwind CSS | 3.4 | 原子类 + `@layer components`；颜色/圆角/阴影/字族全部走 CSS 变量 |
+| 路由 | React Router DOM | 6.28 | 嵌套路由 + 路由级 `lazyWithRetry` + 重定向 + 哈希锚点 |
+| 状态 | zustand + Context | 5.0 | 主题走 `ThemeProvider`；数字人会话用 zustand（persist）；页面态 useState |
+| 动画 | Framer Motion | 11.11 | 页面转场、拖拽轮播、数字滚动、弹窗弹簧 |
+| 图标 / 工具 | Lucide React + clsx + tailwind-merge | 0.462 / — | 全站图标；条件类名与类覆盖合并 |
+| 3D | three + @react-three/fiber + @react-three/drei | 0.183 / 8.18 / 9.122 | 首页 3D 房间（成品 iframe）；数字人「技能树」R3F 交互 |
+| 数字人 | Live2D Cubism SDK（内置） | — | `Live2DCanvas` 按需注入 core，TTS 口型同步 |
+| Markdown 编辑器 | CodeMirror 6（state/view/commands/language/lang-markdown） | 6.x | 后台文章源码编辑，分屏 / 源码 / 预览三模式 |
 | 内容解析 | markdown-it + KaTeX + 自研高亮 | 15.0 / 0.19 / — | `parse` token 流 → Section[]；公式渲染；零依赖代码高亮 |
-| 分享海报 | qrcode + html2canvas | 1.5 / 1.4 | 数字人分身 5 种海报模板 + 二维码 + 导出 |
-| 工具 | clsx + tailwind-merge | — | 条件类名与覆盖合并 |
-| 说明 | echarts / @supabase/supabase-js | 6.1 / 2.118 | **已安装但当前代码未引用**（后台图表为自绘 SVG，Supabase 客户端为孤立模块），见「已知边界」 |
+| 分享海报 | qrcode + html2canvas | 1.5 / 1.4 | 数字人分身海报模板 + 二维码导出 |
+| 离线 | Service Worker（手写） | `wyx-v1` | 壳预缓存 + 导航 network-first + 静态资源 SWR，`/api` 不伪造成功 |
+| 备注 | echarts / @supabase/supabase-js | 6.1 / 2.118 | 已安装但当前代码未引用（后台图表自绘 SVG） |
 
-### 服务端（零 npm 依赖）
+### 后端
 
-| 分类 | 实现 | 说明 |
+> 纯 `node:http` 实现，零第三方 npm 依赖，`npm run api` 起在 `127.0.0.1:8787`。
+
+| 分类 | 实现 | 职责 |
 |---|---|---|
-| 运行时 | `node:http` | 单进程 HTTP 服务，`npm run api` 起在 `127.0.0.1:8787` |
-| 路由 | `server/lib/router.mjs` | 极简模式路由，自动兼容 `/api/...` 与 `/api/v1/...` |
-| 校验 | `server/lib/validate.mjs` | `text/object/email/oneOf/integer/arrayOf/containsBlocked/safeHtml`，错误统一 422 |
-| HTTP 基础 | `server/lib/http.mjs` | 统一错误体、CSP 等安全头、CORS 白名单、令牌桶限流、`Idempotency-Key`、ETag、IP 哈希 |
-| 鉴权 | `server/lib/auth.mjs` | scrypt 加盐密码、HttpOnly `wyx_session` Cookie、RBAC（admin/editor）、Bearer API 令牌、审计日志 |
-| 持久化 | `server/lib/store.mjs` | JSON 文件 + 原子写（临时文件 rename）+ 串行写队列 + 快照备份/恢复 |
-| 内容校验 | `server/lib/content-schema.mjs` | 按内容域校验字段与链接、发布前校验、`If-Match` 版本约束 |
-| 审核规则 | `server/lib/review.mjs` | 留言/弹幕投稿的唯一生效点（敏感词 + 黑名单 + 长度 + 需登录 + 自动通过） |
-| IP 防护 | `server/lib/ipguard.mjs` | IPv4/IPv6 转 BigInt 做 CIDR 匹配，回环始终放行（已接入请求链） |
-| AI 网关 | `server/ai/gateway.mjs` | OpenAI 兼容 `chat/completions`，SSE 逐 token 透传，首 token 8s 超时、429/5xx 重试 |
-| 检索 | `server/ai/rag.mjs` | Section→Sub 切块 → 中文 uni/bigram 分词 → BM25 → 阅读位置 + 标题词面加权 → 引用校验 |
-| 安全 | `server/ai/safety.mjs` | 注入样例拦截、PII 打码、输出敏感词过滤 |
-| 用量 | `server/ai/usage.mjs` | IP + 天配额、6 小时缓存、token/成本记账、月度预算、原子预留 `reservePaid/settlePaid` |
+| 运行时 / 路由 | `node:http` + `lib/router.mjs` | 单进程 HTTP；极简模式路由，自动兼容 `/api` 与 `/api/v1` |
+| 校验 | `lib/validate.mjs` | `text/object/email/oneOf/integer/arrayOf/containsBlocked/safeHtml`，错误统一 422 |
+| HTTP 基础 | `lib/http.mjs` | 统一错误体、CSP 等安全头、CORS 白名单、令牌桶限流、`Idempotency-Key`、ETag、IP 哈希 |
+| 鉴权 / 权限 | `lib/auth.mjs` + `lib/rbac.mjs` | scrypt 加盐密码、HttpOnly `wyx_session` Cookie、RBAC（owner/admin/editor）、Bearer 令牌、审计日志 |
+| 持久化 | `lib/store.mjs` + `snapshot.mjs` + `backup.mjs` | JSON 文件 + 原子写 + 串行写队列 + 快照 / 加密备份恢复 |
+| 内容治理 | `lib/content-schema.mjs` + `content-guard.mjs` + `review.mjs` | 字段 / 链接校验、发布前校验与版本约束、留言 / 弹幕审核规则唯一生效点 |
+| 任务 / 调度 | `lib/jobs.mjs` + `scheduler.mjs` + `instance-lock.mjs` | 后台任务队列与恢复、定时调度、单实例锁 |
+| 安全 | `lib/ipguard.mjs` + `lib/secrets.mjs` | IPv4/IPv6 CIDR 匹配（回环放行）、密钥托管 |
+| 投稿 / 简历 | `lib/submission.mjs` + `resume.mjs` + `resume-parser` | 统一投稿、简历模块与版本、解析队列 |
 | 部署 | `server/Dockerfile` | `node:22-alpine`，非 root 运行，`/data` 卷，`/healthz` 健康检查 |
 
-### 工程脚本（`scripts/`）
+### AI 服务
 
-| 脚本 | npm 命令 | 作用 |
+> 位于 `server/ai/`，纯 Node 实现，经统一网关对接 OpenAI 兼容模型。
+
+| 能力 | 实现 | 职责 |
 |---|---|---|
-| `sync-room3d.mjs` | `sync:room3d`（`dev`/`build` 前置自动跑） | 把 `3D home/` 成品同步到 `public/room-3d`，注入嵌入样式与行走脚本并打相机/缩放补丁（幂等） |
-| `gen-seo.mjs` | `gen:seo` | 从运行时快照生成 `sitemap.xml`（17 条）与 `rss.xml`（6 篇） |
-| `prerender.mjs` | `prerender` | 生成 8 个静态正文页（首页 / AI知识库 / 6 篇文章）+ 6 张文章 OG，并裁剪 KaTeX 兼容字体 |
-| `gen-content-snapshot.mjs` | `gen:content` | 把 `src/data/*.ts` 打成 `server/seed/content.json`，统一补 `status` / `version` |
-| `eval-ai.mjs` | `eval:ai` | 6 篇 / 53 块语料 + 40 条问答 + 12 条注入 + 5 条上下文；产出 HitRate@5 / MRR / 引用正确率 / 拦截率 |
-| `check-api.mjs` | `check:api` | 起临时实例跑 60 项接口冒烟 + 契约断言（独立数据目录，跑完即销毁） |
-| `check-data.mjs` | `check:data` | 索引与正文一致、派生计数、种子同源、`href="#"` 死链、localStorage 字面量、`Date.now()` id |
-| `contrast-check.mjs` | `check:contrast` | 5 套主题 × 5 条 WCAG 规则 |
-| `check-budget.mjs` | `check:budget` | 入口 JS ≤ 45 KB(gz)、首屏 CSS ≤ 26 KB(gz)、单页 chunk ≤ 50 KB(gz)；编辑器壳/KaTeX 另设预算 |
-| `check-markdown.mjs` | `check:markdown` | Markdown ↔ Section[] 转换器契约（C01–C14 + N01 往返与边界） |
-| `check-regressions.mjs` | `check:regressions`（链首） | 分页、禁用账号、降级会话、会话缓存、回收站、Range/416、幂等、简历发布、分享撤销等回归契约 |
-| `check-gateway.mjs` | 同属 `check:regressions` | 假上游验证 401/429/500/partial/empty 无隐藏重试计费、取消关闭上游、证据拒答、检索 hitRate≥0.8 |
-| `check-ai-edges.mjs` | 同属 `check:regressions` | 预算耗尽后数字人 chat/TTS/STT/image 上游调用前被 429；SW 不缓存 `no-store` 私有响应 |
-| `check-ai-pipeline.mjs` | 同属 `check:regressions` | JSON/SSE 降级一致、失败不污染缓存、证据拒答、注入拦截、图像任务所有权、用量记账 |
-| `check-core.mjs` | 同属 `check:regressions` | 实例锁、损坏 store 不改写、备份脱敏、并发预算预留、加密备份恢复、job 恢复、发布 schema |
-| `check-browser.mjs` | `check:browser` | Playwright（chromium）跑 dist 产物：主题令牌、路由、/ai 权限与 noindex、移动端、3D CSP、离线私有 API |
-| `gen-og` / `gen-files` / `copy-assets` / `find-chunk` / `generate-media.py` | 手动 | 站点 OG PNG / 资源 ZIP / 简历原件复制 / chunk 排查 / 图片派生 webp 清单 |
+| 网关 | `ai/gateway.mjs` | OpenAI 兼容 `chat/completions`，SSE 逐 token 透传，首 token 8s 超时、429/5xx 重试 |
+| 检索 RAG | `ai/rag.mjs` | Section→Sub 切块 → 中文 uni/bigram 分词 → BM25 → 阅读位置 + 标题词面加权 → 引用校验 |
+| 索引 / 提示词 | `ai/indexer.mjs` + `ai/prompts.mjs` | 内容索引构建；3 个 Prompt 场景（全站问答 / 简历 / 审核） |
+| 安全 | `ai/safety.mjs` | 注入样例拦截、PII 打码、输出敏感词过滤 |
+| 用量与计费 | `ai/usage.mjs` | IP + 天配额、6 小时缓存、token / 成本记账、月度预算、原子预留 `reservePaid/settlePaid` |
+| 数字人 | `routes/avatar.mjs` + Live2D | 数字人聊天 / TTS / STT / 形象生成，受配额与月预算约束 |
 
 ---
 
