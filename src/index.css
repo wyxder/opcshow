@@ -740,10 +740,10 @@
   }
 
   .scene-hero.is-night {
-    --scene-ink: #f6f3ea;
-    --scene-dim: rgb(246 243 234 / 0.82);
-    --scene-body: rgb(246 243 234 / 0.97);
-    --scene-soft: rgb(246 243 234 / 0.9);
+    --scene-ink: #ffffff;
+    --scene-dim: rgb(255 255 255 / 0.82);
+    --scene-body: rgb(255 255 255 / 0.96);
+    --scene-soft: rgb(255 255 255 / 0.9);
     --scene-accent: #ffb08a;
     --scene-mark: rgb(231 245 109 / 0.3);
   }

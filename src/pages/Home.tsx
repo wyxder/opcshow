@@ -1354,6 +1354,23 @@ export default function Home() {
       window.removeEventListener('room:themePanelChange', onTheme)
     }
   }, [])
+
+  // 兜底：直接读取 3D iframe 的真实昼夜状态。自动切换 / iframe 重载时 postMessage 可能丢失，
+  // 仅靠 room:night 会让首屏文案停在白天深色、压在夜空上看不清。这里定时对齐，确保夜间文字为白。
+  useEffect(() => {
+    const syncNight = () => {
+      const frame = document.querySelector<HTMLIFrameElement>('iframe[title^="3D 房间"]')
+      try {
+        const body = frame?.contentDocument?.body
+        if (body) setRoomNight(body.classList.contains('night'))
+      } catch {
+        /* 跨域兜底：同源正常不会走到这里 */
+      }
+    }
+    syncNight()
+    const timer = window.setInterval(syncNight, 800)
+    return () => window.clearInterval(timer)
+  }, [])
   // 内容面板打开时文案整体淡出；主题弹窗只在移动端避让，桌面端「Hi，我是…」保持显示
   const heroHidden = scenePanelOpen || (roomThemeOpen && !isDesktop)
 
