@@ -81,7 +81,18 @@ export default function OverviewPage({
     void load()
   }, [load])
 
-  const view = data ?? demoOverview(win)
+  // 以演示结构作为默认值深合并一层：后端字段缺失（如旧版接口未返回 files.downloads）时也不会崩溃
+  const base = demoOverview(win)
+  const raw = data ?? base
+  const view: Overview = {
+    ...base,
+    ...raw,
+    content: { ...base.content, ...raw.content },
+    guestbook: { ...base.guestbook, ...raw.guestbook },
+    files: { ...base.files, ...raw.files },
+    ai: { ...base.ai, ...raw.ai },
+    analytics: { ...base.analytics, ...raw.analytics },
+  }
   const live = serverConfig.enabled && Boolean(data)
   const days = view.analytics.days
   const lastDay = days[days.length - 1]
