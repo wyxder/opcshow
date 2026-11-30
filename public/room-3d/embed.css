@@ -29,8 +29,15 @@
 }
 
 body.night #daynight {
-    background: linear-gradient(150deg, #6e7be0, #2b3266);
-    color: #ffe9a8;
+    background: linear-gradient(150deg, #8f9bf5, #4a56a8);
+    color: #fff3c4;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 0 0 1.5px rgba(255, 255, 255, 0.28);
+}
+
+/* 夜间主题下，主题按钮与昼夜按钮一样需要更高对比度，否则深色玻璃融进夜空看不清 */
+body.night #themes {
+    background: rgba(63, 74, 122, 0.88);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32), inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
 }
 
 /* 桌面端白天：底色与左侧主题按钮一致的白色玻璃，图标换成同风格的月亮 emoji */

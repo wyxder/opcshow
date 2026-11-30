@@ -741,11 +741,17 @@
 
   .scene-hero.is-night {
     --scene-ink: #f6f3ea;
-    --scene-dim: rgb(246 243 234 / 0.66);
-    --scene-body: rgb(246 243 234 / 0.92);
-    --scene-soft: rgb(246 243 234 / 0.78);
+    --scene-dim: rgb(246 243 234 / 0.82);
+    --scene-body: rgb(246 243 234 / 0.97);
+    --scene-soft: rgb(246 243 234 / 0.9);
     --scene-accent: #ffb08a;
-    --scene-mark: rgb(231 245 109 / 0.34);
+    --scene-mark: rgb(231 245 109 / 0.3);
+  }
+
+  /* 夜间深蓝夜空上，正文/淡文案加一层极轻的暗描边，避免细字在复杂背景里发糊 */
+  .scene-hero.is-night .scene-soft,
+  .scene-hero.is-night .scene-body {
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
   }
 
   .scene-hero .scene-dim {
