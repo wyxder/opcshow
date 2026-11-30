@@ -174,13 +174,17 @@ export async function cleanupTmpFiles() {
 }
 
 /** 恢复快照前先做结构校验，避免把账号清空导致永久锁死 */
-export async function restoreSnapshot(snapshot) {
+export function validateSnapshot(snapshot) {
   if (!snapshot || typeof snapshot !== 'object') throw Object.assign(new Error('快照格式不正确'), { status: 422, code: 'INVALID_SNAPSHOT' })
   const users = snapshot.users?.users
   const content = snapshot.content
   if (!Array.isArray(users) || !users.length || !content || typeof content !== 'object' || !Array.isArray(content.articles)) {
     throw Object.assign(new Error('快照缺少有效的 users / content 数据，已拒绝恢复'), { status: 422, code: 'INVALID_SNAPSHOT' })
   }
+}
+
+export async function restoreSnapshot(snapshot) {
+  validateSnapshot(snapshot)
   const s = await getStores()
   const targets = []
   // 先在内存里校验所有条目可序列化，再保存当前快照作为回滚点。
