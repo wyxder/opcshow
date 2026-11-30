@@ -11,7 +11,7 @@
  * GET  /api/openapi.json            OpenAPI 3.1
  */
 import { mkdir, readdir, readFile, writeFile, rm, stat } from 'node:fs/promises'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { route } from '../lib/router.mjs'
@@ -105,7 +105,8 @@ route('POST', '/api/resume/parse', async ({ req, res }) => {
     fileBase64: typeof body.fileBase64 === 'string' ? body.fileBase64 : undefined,
   })
   const raw = text(extracted.text, { field: '简历文本', min: 10, max: 60000 })
-  const job = await pushJob('resume.parse', { fileName, text: raw, chars: raw.length, actor: session.user, engine: extracted.engine })
+  const fingerprint = createHash('sha256').update(session.user + '|' + raw).digest('hex')
+  const job = await pushJob('resume.parse', { fileName, text: raw, chars: raw.length, actor: session.user, engine: extracted.engine }, { fingerprint, delayMs: 300 })
   await audit(session.user, 'resume.parse', job.id, null, { status: job.status, engine: extracted.engine })
   sendJson(res, 202, job)
 })

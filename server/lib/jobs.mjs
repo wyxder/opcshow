@@ -14,8 +14,8 @@ export function registerWorker(type, fn) {
     workers.set(type, fn)
 }
 
-function schedule(id) {
-    setImmediate(async () => {
+function schedule(id, delayMs = 0) {
+    setTimeout(async () => {
         const { jobs } = await getStores()
         const data = await jobs.read()
         const snapshot = data.jobs.find((x) => x.id === id)
@@ -61,15 +61,21 @@ function schedule(id) {
                 if (dead) return
             }
         }
-    })
+    }, delayMs)
 }
 
-export async function pushJob(type, input) {
+export async function pushJob(type, input, opts = {}) {
     const { jobs } = await getStores()
+    let created = false
     const job = await jobs.update((data) => {
+        if (opts.fingerprint) {
+            const prev = data.jobs.find((j) => j.fingerprint === opts.fingerprint && ['queued', 'running', 'completed'].includes(j.status))
+            if (prev) return prev
+        }
         const item = {
             id: `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
             type,
+            fingerprint: opts.fingerprint ?? null,
             status: 'queued',
             attempts: 0,
             input,
@@ -81,10 +87,11 @@ export async function pushJob(type, input) {
         }
         data.jobs.unshift(item)
         data.jobs = data.jobs.slice(0, 500)
+        created = true
         return item
     })
-    schedule(job.id)
-    return { id: job.id, status: 'queued' }
+    if (created) schedule(job.id, opts.delayMs ?? 0)
+    return { id: job.id, status: job.status }
 }
 
 export async function getJob(id) {

@@ -10,6 +10,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { env } from './env.mjs'
 import { getStores } from './store.mjs'
 import { clientIp, parseCookies, rateLimit, sha256 } from './http.mjs'
+import { permissionsOf, isRole } from './rbac.mjs'
 
 export const SESSION_COOKIE = 'wyx_session'
 
@@ -105,11 +106,13 @@ async function tokenSession(req) {
       if (hit) hit.lastUsedAt = new Date(now).toISOString()
     })
   }
+  const role = isRole(owner.role) ? owner.role : isRole(token.role) ? token.role : 'admin'
   return {
     mode: 'token',
     user: token.name || `api:${token.id}`,
     userId: owner.id,
-    role: owner.role === 'editor' || token.role === 'editor' ? 'editor' : 'admin',
+    role,
+    permissions: permissionsOf(role),
     expiresAt: null,
     tokenId: token.id,
   }
@@ -136,7 +139,16 @@ export async function login({ user, password }, req) {
     d.sessions.push({ id: sessionKey(sid), userId: account.id, authVersion: account.authVersion ?? 0, user: account.user, role: account.role, createdAt: Date.now(), expiresAt })
   })
   await audit(account.user, 'auth.login', 'session', null, { ip: sha256(ip).slice(0, 16) })
-  return { sid, session: { mode: 'real', user: account.user, role: account.role, expiresAt: new Date(expiresAt).toISOString() } }
+  return {
+    sid,
+    session: {
+      mode: 'real',
+      user: account.user,
+      role: account.role,
+      permissions: permissionsOf(account.role),
+      expiresAt: new Date(expiresAt).toISOString(),
+    },
+  }
 }
 
 export function sessionCookie(sid) {
@@ -152,7 +164,15 @@ export async function getSession(req) {
     if (found && found.expiresAt >= Date.now()) {
       const account = (await users.read()).users.find((u) => found.userId ? u.id === found.userId : u.user === found.user)
       if (!account || account.active === false || (account.authVersion ?? 0) !== (found.authVersion ?? 0)) return null
-      return { mode: 'real', userId: account.id, user: account.user, role: account.role, expiresAt: new Date(found.expiresAt).toISOString(), sid }
+      return {
+        mode: 'real',
+        userId: account.id,
+        user: account.user,
+        role: account.role,
+        permissions: permissionsOf(account.role),
+        expiresAt: new Date(found.expiresAt).toISOString(),
+        sid,
+      }
     }
   }
   return tokenSession(req)
@@ -171,11 +191,36 @@ export async function logout(req) {
   return clearCookie()
 }
 
-export const ROLE_WRITE = ['admin', 'editor']
-export const ROLE_ADMIN = ['admin']
+export const ROLE_WRITE = ['owner', 'admin', 'editor']
+export const ROLE_ADMIN = ['owner', 'admin']
 
+/**
+ * owner 是 admin 的超集：任何允许 admin 的角色集都自动放行 owner，
+ * 避免逐个路由改写历史 `['admin']` 字面量导致 owner 迁移后反而丢权。
+ */
 export function requireRole(session, roles = ROLE_WRITE) {
   if (!session) throw Object.assign(new Error('未登录'), { status: 401, code: 'UNAUTHORIZED' })
-  if (!roles.includes(session.role)) throw Object.assign(new Error('当前角色无权执行该操作'), { status: 403, code: 'FORBIDDEN' })
+  const allowed = new Set(roles)
+  if (allowed.has('admin')) allowed.add('owner')
+  if (!allowed.has(session.role)) throw Object.assign(new Error('当前角色无权执行该操作'), { status: 403, code: 'FORBIDDEN' })
   return session
+}
+
+/**
+ * owner 角色幂等迁移（需求 5.7.3 / design.md 1.1.3）：当不存在 owner 时，
+ * 把首个 admin 账号升级为 owner，迁移只执行一次并写审计。返回迁移的用户名或 null。
+ */
+export async function migrateOwner() {
+  const store = (await getStores()).users
+  let migrated = null
+  await store.update((data) => {
+    if (data.users.some((u) => u.role === 'owner')) return
+    const firstAdmin = data.users.find((u) => u.role === 'admin')
+    if (firstAdmin) {
+      firstAdmin.role = 'owner'
+      migrated = firstAdmin.user
+    }
+  })
+  if (migrated) await audit('system', 'auth.owner.migrate', 'user', { role: 'admin' }, { user: migrated, role: 'owner' })
+  return migrated
 }

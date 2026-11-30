@@ -7,7 +7,7 @@
  */
 import { createServer } from 'node:http'
 import { env, assertSecureConfig, warnOptionalConfig } from './lib/env.mjs'
-import { applyCors, setCommonHeaders, sendError, checkOrigin, errorOf, logEvent, requestId } from './lib/http.mjs'
+import { applyCors, setCommonHeaders, sendError, checkOrigin, errorOf, logEvent, requestId, serializeIdempotent } from './lib/http.mjs'
 import { match } from './lib/router.mjs'
 import { ensureUsers, getSession, audit, migrateOwner } from './lib/auth.mjs'
 import { recoverJobs } from './lib/jobs.mjs'
@@ -23,6 +23,7 @@ import './routes/guestbook.mjs'
 import './routes/files.mjs'
 import './routes/analytics.mjs'
 import './routes/ai.mjs'
+import './routes/shares.mjs'
 import './routes/avatar.mjs'
 import './routes/system.mjs'
 import './routes/settings.mjs'
@@ -65,14 +66,19 @@ const server = createServer(async (req, res) => {
     }
   }
 
-  const hit = match(req.method ?? 'GET', url.pathname)
+  let hit
+  try {
+    hit = match(req.method ?? 'GET', url.pathname)
+  } catch {
+    return sendError(res, 400, 'BAD_REQUEST', '请求路径编码不合法', reqId)
+  }
   if (!hit) {
     return sendError(res, 404, 'NOT_FOUND', `没有这个接口：${req.method} ${url.pathname}`, reqId)
   }
 
   try {
     const session = await getSession(req).catch(() => null)
-    await hit.handler({ req, res, url, reqId, params: hit.params, session })
+    await serializeIdempotent(req, () => hit.handler({ req, res, url, reqId, params: hit.params, session }))
     logEvent('info', 'http.request', { reqId, method: req.method, path: url.pathname, status: res.statusCode, ms: Date.now() - started })
   } catch (err) {
     const mapped = errorOf(err)

@@ -31,8 +31,8 @@ export class JsonStore {
     if (existsSync(this.path)) {
       try {
         data = JSON.parse(await readFile(this.path, 'utf8'))
-      } catch {
-        data = structuredClone(this.initial)
+      } catch (cause) {
+        throw Object.assign(new Error('存储文件损坏或不可读，已停止写入，请从已校验备份恢复', { cause }), { code: 'STORE_CORRUPT', status: 503 })
       }
     } else {
       data = structuredClone(this.initial)
@@ -138,12 +138,21 @@ export async function backupSnapshot({ includeSensitive = false } = {}) {
     snapshot[name] = structuredClone(await store.read())
   }
   if (!includeSensitive) {
-    if (snapshot.ai) {
-      snapshot.ai.sessions = []
-      snapshot.ai.cache = {}
-      snapshot.ai.feedback = (snapshot.ai.feedback ?? []).map(({ message, question, ...row }) => row)
-      snapshot.ai.usage = (snapshot.ai.usage ?? []).map(({ ip, ...row }) => row)
+    delete snapshot.users
+    if (snapshot.settings) {
+      snapshot.settings = { profile: snapshot.settings.profile, site: snapshot.settings.site, updatedAt: snapshot.settings.updatedAt }
     }
+    if (snapshot.ai) {
+      const pick = (row, fields) => Object.fromEntries(fields.filter((field) => row?.[field] !== undefined).map((field) => [field, row[field]]))
+      snapshot.ai = {
+        prompts: (snapshot.ai.prompts ?? []).map((row) => pick(row, ['id', 'name', 'scene', 'version', 'body', 'active', 'updatedAt'])),
+        models: (snapshot.ai.models ?? []).map((row) => pick(row, ['id', 'name', 'provider', 'model', 'enabled', 'isDefault'])),
+        ledger: snapshot.ai.ledger,
+        settings: pick(snapshot.ai.settings, ['dailyQuota', 'monthlyTokenBudget', 'perVisitorDailyLimit', 'fallbackModelId']),
+      }
+    }
+    if (snapshot.files) snapshot.files = { files: (snapshot.files.files ?? []).map(({ storageKey, ...row }) => row), shares: [] }
+    delete snapshot.jobs
     if (snapshot.guestbook) {
       snapshot.guestbook.messages = (snapshot.guestbook.messages ?? []).map(({ email, ipHash, ...row }) => ({ ...row, email: null }))
     }

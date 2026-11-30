@@ -72,7 +72,7 @@ route('GET', '/api/content/:domain', async ({ req, res, reqId, params, url }) =>
     res.writeHead(304, { ETag: etag, 'Cache-Control': 'private, max-age=30' })
     return res.end()
   }
-  sendJson(res, 200, scope === 'admin' ? page : page.items, {
+  sendJson(res, 200, scope === 'admin' || url.searchParams.get('page') === '1' || url.pathname.startsWith('/api/v1/') ? page : page.items, {
     ETag: etag,
     'Cache-Control': 'private, max-age=30',
     'X-Content-Version': String(content.version),

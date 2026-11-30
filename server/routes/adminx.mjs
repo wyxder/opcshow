@@ -85,8 +85,11 @@ route('PATCH', '/api/admin/users/:id', async ({ req, res, reqId, params, session
     const u = asArray(d.users).find((x) => x.id === params.id)
     if (!u) return
     if (body.user) u.user = nextUser
+    const roleChanged = Boolean(body.role) && body.role !== u.role
+    const activeChanged = body.active !== undefined && Boolean(body.active) !== (u.active !== false)
     if (body.role) u.role = body.role
     if (body.active !== undefined) u.active = Boolean(body.active)
+    if (roleChanged || activeChanged) u.authVersion = (u.authVersion ?? 0) + 1
     u.updatedAt = iso()
     saved = publicUser(u)
   })
@@ -149,6 +152,8 @@ route('POST', '/api/admin/tokens', async ({ req, res, session }) => {
   const role = body.role === 'editor' ? 'editor' : 'admin'
   const token = `wyx_${randomBytes(24).toString('hex')}`
   const record = { id: `tok_${rid()}`, name, role, prefix: token.slice(0, 12), hash: sha256(token), createdAt: iso(), lastUsedAt: null, revoked: false }
+  const owner = (await (await getStores()).users.read()).users.find((u) => u.id === session.userId || u.user === session.user)
+  Object.assign(record, { ownerId: owner.id, authVersion: owner.authVersion ?? 0, scope: role === 'editor' ? 'content:write' : 'admin', expiresAt: new Date(Date.now() + 90 * 86400000).toISOString() })
   await (await settingsStore()).update((d) => {
     d.tokens = [...asArray(d.tokens), record].slice(-50)
     d.updatedAt = iso()

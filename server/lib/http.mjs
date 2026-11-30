@@ -199,3 +199,13 @@ export function rememberIdempotency(req, payload, result) {
   sweepIdem(Date.now())
   idem.set(sha256(key + '|' + JSON.stringify(payload)), { result, expires: Date.now() + 5 * 60 * 1000 })
 }
+const mutations = new Map()
+export async function serializeIdempotent(req, run) {
+  const key = req.headers['idempotency-key']
+  if (!key) return run()
+  const digest = sha256([req.method, req.url, req.headers.cookie, req.headers.authorization, key].join('|'))
+  const previous = mutations.get(digest) ?? Promise.resolve()
+  const next = previous.catch(() => { }).then(run)
+  mutations.set(digest, next)
+  try { return await next } finally { if (mutations.get(digest) === next) mutations.delete(digest) }
+}

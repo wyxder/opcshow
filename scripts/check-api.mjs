@@ -59,7 +59,7 @@ const fail = (m) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function call(path, init = {}) {
-  if (/^\/api\/content\/[^/]+\/[^/]+(?:\/status)?$/.test(path) && ['PUT','POST','DELETE'].includes(init.method) && !init.headers?.['If-Match']) {
+  if (/^\/api\/content\/[^/]+\/[^/]+(?:\/status)?$/.test(path) && ['PUT', 'POST', 'DELETE'].includes(init.method) && !init.headers?.['If-Match']) {
     const current = await call(path.replace(/\/status$/, ''))
     init.headers = { ...init.headers, 'If-Match': String(current.body.version ?? 0) }
   }
@@ -96,7 +96,7 @@ async function waitJob(id) {
   for (let i = 0; i < 30; i += 1) {
     const job = await call(`/api/jobs/${id}`)
     if (job.status !== 200) return job
-    if (!['running', 'pending'].includes(job.body.status)) return job
+    if (!['running', 'pending', 'queued'].includes(job.body.status)) return job
     await sleep(100)
   }
   return { status: 504, body: { status: 'timeout' } }
@@ -119,7 +119,7 @@ try {
   else pass('错误密码被拒绝')
 
   const login = await call('/api/auth/login', { method: 'POST', body: JSON.stringify({ user: 'admin', password: ADMIN_PASS }) })
-  if (login.status !== 200 || login.body.role !== 'admin') fail(`登录失败：${login.status} ${JSON.stringify(login.body)}`)
+  if (login.status !== 200 || !['admin', 'owner'].includes(login.body.role)) fail(`登录失败：${login.status} ${JSON.stringify(login.body)}`)
   else pass('admin 登录 + HttpOnly Cookie')
 
   const session = await call('/api/auth/session')
@@ -401,7 +401,7 @@ try {
 
   /* ------------------------------- 任务/备份 ------------------------------ */
   const resume = await call('/api/resume/parse', { method: 'POST', body: JSON.stringify({ fileName: 'resume.txt', text: '晓叶 wyxcode@qq.com 硕士在读 技能 RAG Agent React FastAPI 项目 7 个 指标 0.93' }) })
-  if (resume.status !== 202 || !['pending', 'running'].includes(resume.body.status)) fail(`简历解析应 202 pending/running，实际 ${resume.status} ${JSON.stringify(resume.body)}`)
+  if (resume.status !== 202 || !['pending', 'running', 'queued'].includes(resume.body.status)) fail(`简历解析应 202 pending/running/queued，实际 ${resume.status} ${JSON.stringify(resume.body)}`)
   else pass('异步任务创建即返回 pending（BE-08）')
 
   const job = await waitJob(resume.body.id)
