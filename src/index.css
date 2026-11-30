@@ -731,10 +731,10 @@
      否则 terminal 之类深色主题的浅色 ink 会糊在浅蓝天空上，夜间深色字又会糊在夜空里。 */
   .scene-hero {
     --scene-ink: #1c2342;
-    --scene-dim: rgb(28 35 66 / 0.62);
-    --scene-body: rgb(28 35 66 / 0.88);
-    --scene-soft: rgb(28 35 66 / 0.74);
-    --scene-accent: #d2503a;
+    --scene-dim: rgb(22 28 54 / 0.76);
+    --scene-body: rgb(22 28 54 / 0.94);
+    --scene-soft: rgb(22 28 54 / 0.88);
+    --scene-accent: #c23f27;
     --scene-mark: #e7f56d;
     color: var(--scene-ink);
   }
