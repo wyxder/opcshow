@@ -50,6 +50,34 @@ route('POST', '/api/guestbook', async ({ req, res, reqId }) => {
 
   const hash = ipHash(req)
   const digest = sha256(`${hash}|${payload.text}`)
+  const channel = body.channel === 'danmaku' ? 'danmaku' : 'guestbook'
+
+  // 需求 5.5.1：弹幕走 channel=danmaku 投稿通道，与留言共用同一审核判定；落 content.danmaku 供审核页展示
+  if (channel === 'danmaku') {
+    const { content } = await getStores()
+    const result = await content.update((data) => {
+      const list = data.danmaku ?? (data.danmaku = [])
+      const item = {
+        id: `dm_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        text: payload.text,
+        color: payload.color,
+        source: payload.source,
+        status: verdict.status,
+        flagged: verdict.flagged,
+        reviewReasons: verdict.reasons,
+        version: 1,
+        createdAt: new Date().toISOString(),
+        reviewedBy: null,
+        reviewedAt: null,
+      }
+      list.unshift(item)
+      return item
+    })
+    const out = { id: result.id, status: result.status, flagged: result.flagged, autoApproved: verdict.autoApproved, reasons: verdict.reasons }
+    rememberIdempotency(req, body, out)
+    return sendJson(res, 201, out)
+  }
+
   const { guestbook } = await getStores()
   const result = await guestbook.update((data) => {
     const dup = data.messages.find((m) => m.digest === digest && Date.now() - new Date(m.createdAt).getTime() < 30 * 1000)
@@ -58,6 +86,7 @@ route('POST', '/api/guestbook', async ({ req, res, reqId }) => {
       id: `gb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       ...payload,
       text: payload.text,
+      channel,
       status: verdict.status,
       flagged: verdict.flagged,
       autoApproved: verdict.autoApproved,

@@ -29,7 +29,7 @@ const demoOverview = (win: '7d' | '30d'): Overview => {
       danmaku: { total: 10, published: 10, draft: 0, pending: 0, hidden: 0 },
     },
     guestbook: { total: 0, pending: 0, published: 0 },
-    files: { total: 9, public: 5, private: 0, trashed: 0, shares: 0 },
+    files: { total: 9, public: 5, private: 0, trashed: 0, shares: 0, downloads: 0 },
     ai: { todayCalls: 0, todayTokens: 0, successRate: null, quota: 60 },
     analytics: {
       days,
@@ -83,7 +83,7 @@ export default function OverviewPage({
 
   const view = data ?? demoOverview(win)
   const live = serverConfig.enabled && Boolean(data)
-  const days = win === '30d' && live ? view.analytics.days.slice(-7) : view.analytics.days
+  const days = view.analytics.days
   const lastDay = days[days.length - 1]
   /** 真实模式优先用 getRealtime() 实时快照，失败回落 overview.analytics 的最后一天；演示模式保留预置兜底 */
   const todayRows = [
@@ -93,12 +93,12 @@ export default function OverviewPage({
     { label: 'AI 成功率', value: view.ai.successRate === null ? '—' : `${view.ai.successRate}%`, icon: Sparkles },
   ]
   const kpis = [
-    { label: '近 7 天 PV', value: view.analytics.pv.toLocaleString(), note: live ? '服务端埋点' : '预置演示值' },
-    { label: '近 7 天 UV', value: view.analytics.uv.toLocaleString(), note: live ? '会话去重' : '预置演示值' },
-    { label: 'AI 轮次', value: view.analytics.ai.toLocaleString(), note: live ? 'kind=ai' : '预置演示值' },
+    { label: '访问量', value: view.analytics.pv.toLocaleString(), note: live ? '服务端埋点 PV' : '预置演示值' },
+    { label: '访客数', value: view.analytics.uv.toLocaleString(), note: live ? '会话去重 UV' : '预置演示值' },
+    { label: 'AI 会话', value: view.analytics.ai.toLocaleString(), note: live ? 'kind=ai' : '预置演示值' },
     { label: '待审留言', value: String(view.guestbook.pending), note: live ? '互动审核' : '预置演示值' },
-    { label: '非公开内容', value: String(view.content.articles.draft + view.content.projects.draft + view.content.moments.draft), note: '文章/项目/动态' },
-    { label: '文件 / 分享', value: `${view.files.total} / ${view.files.shares}`, note: `回收站 ${view.files.trashed}` },
+    { label: '文章数', value: String(view.content.articles.total), note: '已收录文章' },
+    { label: '下载量', value: view.files.downloads.toLocaleString(), note: `回收站 ${view.files.trashed}` },
   ]
 
   const makeReport = async () => {
@@ -140,7 +140,7 @@ export default function OverviewPage({
       <PageTitle
         kicker="Dashboard"
         title="首页总览"
-        desc={live ? '数据来自服务端埋点、内容库与任务队列（7 天窗口）。' : '未接服务端：以下为只读预置演示值，仅用于预览版式。'}
+        desc={live ? `数据来自服务端埋点、内容库与任务队列（${win === '30d' ? '30 天' : '7 天'}窗口）。` : '未接服务端：以下为只读预置演示值，仅用于预览版式。'}
         right={
           <>
             <Segmented value={win} onChange={setWin} options={[{ key: '7d', label: '近 7 天' }, { key: '30d', label: '近 30 天' }]} />

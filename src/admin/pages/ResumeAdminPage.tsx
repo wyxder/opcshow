@@ -49,6 +49,7 @@ import {
 } from '@/services/adminx'
 import { serverConfig } from '@/services/config'
 import { apiJson } from '@/services/http'
+import { ConfirmDialog } from '@/admin/components/ConfirmDialog'
 
 type Tab = 'parse' | 'modules' | 'versions'
 type Job = {
@@ -75,8 +76,8 @@ const asCount = (v: unknown) => (typeof v === 'number' ? v : 0)
 const asFields = (v: unknown): ParseField[] =>
   Array.isArray(v)
     ? v
-        .filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null)
-        .map((r) => ({ key: asText(r.key), value: asText(r.value), confidence: asCount(r.confidence), evidence: asText(r.evidence), rule: asText(r.rule) }))
+      .filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null)
+      .map((r) => ({ key: asText(r.key), value: asText(r.value), confidence: asCount(r.confidence), evidence: asText(r.evidence), rule: asText(r.rule) }))
     : []
 
 /** 服务端返回的是开放对象，这里收敛成页面需要的视图，避免把 unknown 当真实数据渲染 */
@@ -129,6 +130,9 @@ export default function ResumeAdminPage({
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<ResumeVersion | null>(null)
+  const [summaryState, setSummaryState] = useState<{ name: string; summary: string; basis: string[] } | null>(null)
+  const [summaryBusy, setSummaryBusy] = useState<string | null>(null)
 
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null)
   const [latestParse, setLatestParse] = useState<LatestParse | null>(null)
@@ -213,7 +217,7 @@ export default function ResumeAdminPage({
     const next = [...modules]
     const target = index + dir
     if (target < 0 || target >= next.length) return
-    ;[next[index], next[target]] = [next[target], next[index]]
+      ;[next[index], next[target]] = [next[target], next[index]]
     setModules(next)
     setDirty(true)
   }
@@ -348,7 +352,10 @@ export default function ResumeAdminPage({
 
   const removeVersion = async (v: ResumeVersion) => {
     if (!real) return show('未配置服务端，不能删除版本')
-    if (!window.confirm(`删除版本「${v.name}」？不可恢复。`)) return
+    setConfirmDelete(v)
+  }
+
+  const doRemoveVersion = async (v: ResumeVersion) => {
     if (busy) return
     setBusy(`version-delete-${v.id}`)
     try {
@@ -359,6 +366,24 @@ export default function ResumeAdminPage({
       show(`删除失败：${(err as Error).message}`)
     } finally {
       setBusy(null)
+    }
+  }
+
+  /** 按版本生成摘要（规则模板，来源字段写在 basis 中，不编造原文外内容） */
+  const genSummary = async (v: ResumeVersion) => {
+    if (!real) return show('未配置服务端，不能生成摘要')
+    if (summaryBusy) return
+    setSummaryBusy(v.id)
+    try {
+      const res = await apiJson<{ summary: string; basis: string[] }>('/api/admin/resume/summary', {
+        method: 'POST',
+        body: JSON.stringify({ versionId: v.id }),
+      })
+      setSummaryState({ name: v.name, summary: res.summary, basis: res.basis ?? [] })
+    } catch (err) {
+      show(`摘要生成失败：${(err as Error).message}`)
+    } finally {
+      setSummaryBusy(null)
     }
   }
 
@@ -749,14 +774,14 @@ export default function ResumeAdminPage({
             <LoadState loading={loading} error={error} onRetry={() => void load()} label="正在加载版本…">
               <div className="overflow-x-auto no-scrollbar">
                 <div className="admin-zebra min-w-[840px]">
-                  <TableHead cols={['版本', '说明', '来源', '模块', '日期', '操作']} template="130px minmax(0,1fr) 76px 56px 150px 132px" />
+                  <TableHead cols={['版本', '说明', '来源', '模块', '日期', '操作']} template="130px minmax(0,1fr) 76px 56px 150px 190px" />
                   {versions.map((v) => {
                     const removeKey = `version-delete-${v.id}`
                     const sourceLabel = v.source === 'parse' ? '解析' : v.source === 'manual' ? '手动' : '预置'
                     return (
                       <div
                         key={v.id}
-                        className="grid grid-cols-[130px_minmax(0,1fr)_76px_56px_150px_132px] items-center gap-3 border-b border-ink/10 px-4 py-2.5 text-[11.5px] last:border-0 hover:bg-lime/20"
+                        className="grid grid-cols-[130px_minmax(0,1fr)_76px_56px_150px_190px] items-center gap-3 border-b border-ink/10 px-4 py-2.5 text-[11.5px] last:border-0 hover:bg-lime/20"
                       >
                         <span className="truncate font-mono text-[11px] font-medium">{v.name}</span>
                         <div className="min-w-0">
@@ -769,6 +794,9 @@ export default function ResumeAdminPage({
                         <span className="font-mono text-[10px] text-admin-muted">{v.modules.length}</span>
                         <span className="font-mono text-[9.5px] text-admin-muted">{fmtDate(v.createdAt)}</span>
                         <div className="flex items-center justify-end gap-1">
+                          <AButton size="sm" variant="ghost" disabled={!real || summaryBusy === v.id} title="按模块摘要生成" onClick={() => void genSummary(v)}>
+                            {summaryBusy === v.id ? '生成中…' : '摘要'}
+                          </AButton>
                           <AButton size="sm" variant="ghost" disabled={!real} onClick={async () => {
                             try { await apiJson(`/api/admin/resume/versions/${v.id}/publish`, { method: 'POST' }); show('已确认公开版本，可从 /api/resume/public.md 下载') }
                             catch (e) { show((e as Error).message) }
@@ -946,6 +974,34 @@ export default function ResumeAdminPage({
           </Field>
           {formError && <p className="text-[11px] text-admin-danger">{formError}</p>}
         </div>
+      </AdminModal>
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        title="确认删除版本"
+        description="删除后不可恢复。"
+        impact={confirmDelete ? `将删除版本「${confirmDelete.name}」。` : undefined}
+        confirmText="删除"
+        danger
+        onConfirm={() => {
+          const v = confirmDelete
+          setConfirmDelete(null)
+          if (v) void doRemoveVersion(v)
+        }}
+        onClose={() => setConfirmDelete(null)}
+      />
+      <AdminModal
+        open={Boolean(summaryState)}
+        onClose={() => setSummaryState(null)}
+        title="简历摘要"
+        desc={summaryState?.name}
+        footer={<AButton variant="primary" onClick={() => setSummaryState(null)}>关闭</AButton>}
+      >
+        {summaryState && (
+          <div className="space-y-3 text-[12px] leading-relaxed text-ink/85">
+            <p className="whitespace-pre-line">{summaryState.summary}</p>
+            {summaryState.basis.length > 0 && <p className="font-mono text-[10px] text-admin-muted">依据字段：{summaryState.basis.join('、')}</p>}
+          </div>
+        )}
       </AdminModal>
     </div>
   )

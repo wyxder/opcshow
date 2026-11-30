@@ -37,6 +37,7 @@ export const sections = [
     label: '内容管理',
     sub: '文章 / 项目 / 动态',
     icon: FileText,
+    permission: 'content.read',
     tabs: [
       { key: 'articles', label: '文章' },
       { key: 'projects', label: '项目' },
@@ -48,6 +49,7 @@ export const sections = [
     label: '简历管理',
     sub: '解析 / 模块 / 版本',
     icon: FileText,
+    permission: 'resume.read',
     tabs: [
       { key: 'parse', label: '解析' },
       { key: 'modules', label: '模块' },
@@ -59,6 +61,7 @@ export const sections = [
     label: '文件资源',
     sub: '上传 / 分享 / 清理',
     icon: FolderOpen,
+    permission: 'files.read',
     tabs: [
       { key: 'upload', label: '上传' },
       { key: 'share', label: '分享' },
@@ -70,6 +73,7 @@ export const sections = [
     label: '互动审核',
     sub: '弹幕 / 留言 / 友链',
     icon: MessagesSquare,
+    permission: 'review.read',
     tabs: [
       { key: 'danmaku', label: '弹幕' },
       { key: 'guestbook', label: '留言' },
@@ -81,6 +85,7 @@ export const sections = [
     label: 'AI 配置',
     sub: '模型 / 提示词 / 用量',
     icon: Sparkles,
+    permission: 'ai.prompt.write',
     tabs: [
       { key: 'models', label: '模型' },
       { key: 'prompts', label: '提示词' },
@@ -103,6 +108,7 @@ export const sections = [
     label: '系统设置',
     sub: '主题 / SEO / 备份',
     icon: Settings,
+    permission: 'settings.write',
     tabs: [
       { key: 'theme', label: '主题' },
       { key: 'seo', label: 'SEO' },

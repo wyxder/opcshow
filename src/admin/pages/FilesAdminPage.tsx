@@ -22,6 +22,7 @@ import {
   Tabs,
 } from '@/admin/ui'
 import { cn, newId } from '@/lib/utils'
+import { ConfirmDialog } from '@/admin/components/ConfirmDialog'
 import { purgeFile } from '@/services/admin'
 import {
   cleanupFiles,
@@ -53,7 +54,9 @@ type FileRow = (typeof adminFiles)[number]
 type Row = FileRow & { url?: string; status?: string }
 type ShareRow = { id: string; file: string; token: string; password: string; expires: string; visits: number; created: string }
 type TrashRow = { id: string; name: string; size: string; deleted: string }
-type QueueRow = { id: string; name: string; size: string; progress: number; state: string }
+type QueueRow = { id: string; name: string; size: string; progress: number; state: string; error?: string }
+/** 上传中的文件对象（用于失败重试，不放进 React state 避免大对象比较） */
+const pendingUploads = new Map<string, File>()
 
 const real = serverConfig.enabled
 const DEMO_NOTE = '当前未配置服务端（VITE_API_BASE），上传、新建、编辑、分享、可见性、删除与回收站操作均已禁用。'
@@ -115,6 +118,7 @@ export default function FilesAdminPage({ tab, setTab, show }: { tab: Tab; setTab
   const [loading, setLoading] = useState(real)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
+  const [dangerConfirm, setDangerConfirm] = useState<{ title: string; impact: string; requireText?: string; run: () => void | Promise<void> } | null>(null)
   const [creating, setCreating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -197,19 +201,19 @@ export default function FilesAdminPage({ tab, setTab, show }: { tab: Tab; setTab
   const buckets =
     rep && real
       ? Object.entries(rep.byCategory).map(([label, value], i) => ({
-          label,
-          value,
-          color: CATEGORY_COLORS[i % CATEGORY_COLORS.length],
-          pct: (value / catTotal) * 100,
-          size: human(value),
-        }))
+        label,
+        value,
+        color: CATEGORY_COLORS[i % CATEGORY_COLORS.length],
+        pct: (value / catTotal) * 100,
+        size: human(value),
+      }))
       : storage.buckets.map((b) => ({
-          label: b.label,
-          value: b.value,
-          color: b.color,
-          pct: (b.value / storage.total) * 100,
-          size: `${b.value} GB`,
-        }))
+        label: b.label,
+        value: b.value,
+        color: b.color,
+        pct: (b.value / storage.total) * 100,
+        size: `${b.value} GB`,
+      }))
 
   const run = async (key: string, task: () => Promise<unknown>, ok: string, fail: string) => {
     if (!real) return show('未配置服务端，写操作不可用')
@@ -227,30 +231,59 @@ export default function FilesAdminPage({ tab, setTab, show }: { tab: Tab; setTab
     }
   }
 
+  const uploadOne = async (qid: string, file: File) => {
+    setQueue((q) => q.map((x) => (x.id === qid ? { ...x, progress: 0, state: '上传中', error: undefined } : x)))
+    try {
+      const ticket = await requestUploadTicket({ name: file.name, size: file.size, type: file.type })
+      const uploaded = await uploadToTicket(ticket, file, { category: '未分类' }, (loaded, total) => {
+        const percent = total ? Math.round((loaded / total) * 100) : 0
+        setQueue((q) => q.map((x) => (x.id === qid ? { ...x, progress: percent, state: '上传中' } : x)))
+      })
+      setQueue((q) => q.map((x) => (x.id === qid ? { ...x, progress: 100, state: '完成', size: uploaded.size, error: undefined } : x)))
+      show(`已上传 ${file.name}`)
+    } catch (err) {
+      setQueue((q) => q.map((x) => (x.id === qid ? { ...x, state: '失败', error: (err as Error).message } : x)))
+      show(`上传失败：${(err as Error).message}`)
+    }
+  }
+
   const onPick = async (list: FileList | null) => {
     if (!real) return show('未配置服务端，上传不可用')
     if (!list?.length) return
-    const picked = Array.from(list)
-    if (picked.length > 10) return show('单次最多上传 10 个文件')
-    for (const file of picked) {
+    const picked = Array.from(list).filter((file) => {
       if (file.size > 50 * 1024 * 1024) {
         show(`「${file.name}」超过 50 MB，已跳过`)
-        continue
+        return false
       }
+      return true
+    })
+    if (picked.length > 10) return show('单次最多上传 10 个文件')
+    const tasks = picked.map((file) => {
       const qid = newId('up')
-      setQueue((q) => [{ id: qid, name: file.name, size: human(file.size), progress: 5, state: '上传中' }, ...q])
-      try {
-        const ticket = await requestUploadTicket({ name: file.name, size: file.size, type: file.type })
-        setQueue((q) => q.map((x) => (x.id === qid ? { ...x, progress: 55 } : x)))
-        const uploaded = await uploadToTicket(ticket, file, { category: '未分类' })
-        setQueue((q) => q.map((x) => (x.id === qid ? { ...x, progress: 100, state: '完成', size: uploaded.size } : x)))
-        show(`已上传 ${file.name}`)
-      } catch (err) {
-        setQueue((q) => q.map((x) => (x.id === qid ? { ...x, state: '失败' } : x)))
-        show(`上传失败：${(err as Error).message}`)
+      pendingUploads.set(qid, file)
+      return { qid, file }
+    })
+    setQueue((q) => [
+      ...tasks.map((t) => ({ id: t.qid, name: t.file.name, size: human(t.file.size), progress: 0, state: '等待中' } as QueueRow)),
+      ...q,
+    ])
+    // 队列并发固定为 2，避免多文件同时上传打满连接与内存（design.md 2.2.2-E）
+    const concurrency = 2
+    let cursor = 0
+    const worker = async () => {
+      while (cursor < tasks.length) {
+        const t = tasks[cursor]
+        cursor += 1
+        await uploadOne(t.qid, t.file)
       }
     }
+    await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker()))
     await load(false)
+  }
+
+  const retryUpload = (qid: string) => {
+    const file = pendingUploads.get(qid)
+    if (file) void uploadOne(qid, file)
   }
 
   const toggleVisibility = (f: Row) => {
@@ -340,10 +373,7 @@ export default function FilesAdminPage({ tab, setTab, show }: { tab: Tab; setTab
   }
 
   /** 清空回收站：真删服务端记录与磁盘文件，用服务端返回的 removed/freedBytes 如实回显 */
-  const emptyTrashNow = async () => {
-    if (!real) return show('未配置服务端，清理操作不可用')
-    if (!window.confirm('清空回收站？服务端将永久删除回收站记录与磁盘文件，不可恢复。')) return
-    if (busy) return
+  const doEmptyTrash = async () => {
     setBusy('trash-empty')
     try {
       const res = await emptyTrash()
@@ -356,6 +386,18 @@ export default function FilesAdminPage({ tab, setTab, show }: { tab: Tab; setTab
       setBusy(null)
     }
   }
+
+  const emptyTrashNow = () => {
+    if (!real) return show('未配置服务端，清理操作不可用')
+    if (busy) return
+    setDangerConfirm({
+      title: '清空回收站',
+      impact: '服务端将永久删除回收站记录与磁盘文件，不可恢复。',
+      requireText: '清空回收站',
+      run: doEmptyTrash,
+    })
+  }
+
 
   /** 一键清理：孤立文件 / 临时文件 / 过期分享，数量以服务端返回为准 */
   const cleanupNow = async () => {
@@ -507,6 +549,11 @@ export default function FilesAdminPage({ tab, setTab, show }: { tab: Tab; setTab
                         <Meter value={q.progress} color={q.state === '完成' ? 'rgb(var(--c-teal))' : q.state === '失败' ? 'rgb(var(--c-danger))' : 'rgb(var(--c-amber))'} />
                       </div>
                       <Status>{q.state}</Status>
+                      {q.state === '失败' && (
+                        <IconButton label="重试" onClick={() => retryUpload(q.id)}>
+                          ↻
+                        </IconButton>
+                      )}
                       <IconButton label="移除" onClick={() => setQueue((l) => l.filter((x) => x.id !== q.id))}>
                         <Trash2 size={11} />
                       </IconButton>
@@ -1268,6 +1315,21 @@ export default function FilesAdminPage({ tab, setTab, show }: { tab: Tab; setTab
           )}
         </div>
       </AdminModal>
+      <ConfirmDialog
+        open={Boolean(dangerConfirm)}
+        title={dangerConfirm?.title ?? '确认操作'}
+        description="该操作不可恢复，请谨慎确认。"
+        impact={dangerConfirm?.impact}
+        confirmText="确认"
+        danger
+        requireText={dangerConfirm?.requireText}
+        onConfirm={() => {
+          const c = dangerConfirm
+          setDangerConfirm(null)
+          if (c) void c.run()
+        }}
+        onClose={() => setDangerConfirm(null)}
+      />
     </div>
   )
 }

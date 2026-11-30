@@ -198,6 +198,10 @@ export async function getUsageSummary() {
   const byModelMap = new Map()
   for (const u of monthRows) byModelMap.set(u.model, (byModelMap.get(u.model) ?? 0) + (u.tokens ?? 0))
   const total = [...byModelMap.values()].reduce((s, v) => s + v, 0) || 1
+  const budget = limits.monthlyTokenBudget
+  const monthTokensUsed = monthLedger(structuredClone(data), month).tokens
+  const usageRatio = budget ? Number(((monthTokensUsed / budget) * 100).toFixed(1)) : 0
+  const quotaWarning = usageRatio >= 100 ? 'blocked' : usageRatio >= 80 ? 'warning' : 'ok'
 
   return {
     day,
@@ -209,6 +213,8 @@ export async function getUsageSummary() {
     avgLatency: latency,
     successRate: monthRows.length ? Number(((ok / monthRows.length) * 100).toFixed(1)) : 100,
     budget: limits.monthlyTokenBudget,
+    usageRatio,
+    quotaWarning,
     dailyQuota: limits.dailyQuota,
     perVisitorDailyLimit: limits.perVisitorDailyLimit,
     limitsSource: limits.source,

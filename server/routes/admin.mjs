@@ -19,7 +19,8 @@ import { sendJson, sendError, readJson, sha256 } from '../lib/http.mjs'
 import { getStores } from '../lib/store.mjs'
 import { getSession, requireRole, audit, hashPassword, verifyPassword, ROLE_ADMIN } from '../lib/auth.mjs'
 import { text, arrayOf } from '../lib/validate.mjs'
-import { getResumeState, saveModules, createVersion, restoreVersion, deleteVersion } from '../lib/resume.mjs'
+import { getResumeState, saveModules, createVersion, restoreVersion, deleteVersion, generateSummary } from '../lib/resume.mjs'
+import { retryJob, cancelJob, getJob } from '../lib/jobs.mjs'
 import { env } from '../lib/env.mjs'
 
 const byStatus = (list = []) => {
@@ -87,6 +88,7 @@ route('GET', '/api/admin/overview', async ({ req, res, url }) => {
       private: fileList.filter((f) => f.status === 'published' && f.visibility !== 'public').length,
       trashed: fileList.filter((f) => f.status === 'trashed').length,
       shares: (files.shares ?? []).length,
+      downloads: fileList.reduce((s, f) => s + (Number(f.downloads) || 0), 0),
     },
     ai: {
       todayCalls: aiToday.length,
@@ -213,10 +215,12 @@ route('GET', '/api/admin/resume', async ({ req, res }) => {
   sendJson(res, 200, await getResumeState())
 })
 
-route('PUT', '/api/admin/resume/modules', async ({ req, res }) => {
+route('PUT', '/api/admin/resume/modules', async ({ req, res, reqId }) => {
   const session = requireRole(await getSession(req))
   const body = await readJson(req, 256 * 1024)
   const modules = arrayOf(body.modules ?? [], { field: 'modules', max: 40 })
+  // 需求 5.3.3：至少启用一个模块
+  if (!modules.some((m) => m.enabled !== false)) return sendError(res, 422, 'NO_ENABLED_MODULE', '至少需要启用一个简历模块', reqId)
   const saved = await saveModules(modules, session.user)
   await audit(session.user, 'resume.modules.save', 'resume', null, { count: saved.length })
   sendJson(res, 200, { modules: saved })
@@ -240,13 +244,27 @@ route('POST', '/api/admin/resume/versions/:id/restore', async ({ req, res, param
   sendJson(res, 200, result)
 })
 
-route('POST', '/api/admin/resume/versions/:id/publish', async ({ req, res, params }) => {
+route('POST', '/api/admin/resume/versions/:id/publish', async ({ req, res, params, reqId }) => {
   const session = requireRole(await getSession(req), ROLE_ADMIN)
   const { resume } = await getStores()
+  const data = await resume.read()
+  const version = data.versions.find((v) => v.id === params.id)
+  if (!version) return sendError(res, 404, 'NOT_FOUND', '版本不存在', reqId)
+  // 需求 5.3.8：解析来源版本必须解析完成且成功后才能发布
+  if (version.source === 'parse' && version.jobId) {
+    const job = await getJob(version.jobId)
+    if (!job || job.status !== 'completed' || !job.result) {
+      return sendError(res, 409, 'PARSE_INCOMPLETE', '解析尚未完成或失败，暂不能发布', reqId)
+    }
+  }
+  // 需求 5.3.3：至少一个启用模块
+  if (!(version.modules ?? []).some((m) => m.enabled !== false)) {
+    return sendError(res, 422, 'NO_ENABLED_MODULE', '至少需要启用一个简历模块后再发布', reqId)
+  }
   const result = await resume.update((d) => {
-    const version = d.versions.find((v) => v.id === params.id)
-    if (!version) throw Object.assign(new Error('版本不存在'), { status: 404, code: 'NOT_FOUND' })
-    d.publicVersion = structuredClone(version)
+    const v = d.versions.find((x) => x.id === params.id)
+    if (!v) throw Object.assign(new Error('版本不存在'), { status: 404, code: 'NOT_FOUND' })
+    d.publicVersion = structuredClone(v)
     d.publicVersion.confirmedBy = session.user
     d.publicVersion.publishedAt = new Date().toISOString()
     return d.publicVersion
@@ -268,6 +286,29 @@ route('DELETE', '/api/admin/resume/versions/:id', async ({ req, res, params }) =
   await deleteVersion(params.id)
   await audit(session.user, 'resume.version.delete', params.id, null, null)
   sendJson(res, 200, { ok: true })
+})
+
+route('POST', '/api/admin/resume/summary', async ({ req, res, reqId }) => {
+  const session = requireRole(await getSession(req))
+  const body = await readJson(req, 64 * 1024)
+  const versionId = text(body.versionId, { field: 'versionId', min: 1, max: 80 })
+  const result = await generateSummary(versionId)
+  await audit(session.user, 'resume.summary', versionId, null, { basis: result.basis })
+  sendJson(res, 200, result)
+})
+
+route('POST', '/api/jobs/:id/retry', async ({ req, res, params }) => {
+  const session = requireRole(await getSession(req))
+  const result = await retryJob(params.id)
+  await audit(session.user, 'job.retry', params.id, null, { status: result.status })
+  sendJson(res, 200, result)
+})
+
+route('POST', '/api/jobs/:id/cancel', async ({ req, res, params }) => {
+  const session = requireRole(await getSession(req))
+  const result = await cancelJob(params.id)
+  await audit(session.user, 'job.cancel', params.id, null, { status: result.status })
+  sendJson(res, 200, result)
 })
 
 route('DELETE', '/api/admin/backup/:id', async ({ req, res, reqId, params }) => {

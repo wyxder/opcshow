@@ -21,6 +21,7 @@ import {
   Tabs,
   Textarea,
 } from '@/admin/ui'
+import { ConfirmDialog } from '@/admin/components/ConfirmDialog'
 import { cn, newId } from '@/lib/utils'
 import { STORAGE_KEYS, readStored } from '@/lib/storage'
 import { STATUS_LABELS, contents, toServerStatus, type PublishStatus } from '@/services/content'
@@ -168,6 +169,7 @@ export default function ContentPage({
   const [loading, setLoading] = useState(real)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
+  const [confirmState, setConfirmState] = useState<{ title: string; onConfirm: () => void | Promise<void> } | null>(null)
 
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<ArticleRow | null>(null)
@@ -354,13 +356,16 @@ export default function ContentPage({
 
   const removeRow = (domain: 'articles' | 'projects' | 'moments', row: { id: string; title: string }) => {
     if (!real) return show('未配置服务端，删除不可用')
-    if (!window.confirm(`删除「${row.title}」？服务端会标记为「已下线」，可通过状态筛选重新发布。`)) return
-    void runAction(
-      `${domain}-${row.id}-remove`,
-      () => contents.remove(domain, row.id),
-      `已删除「${row.title}」（软删除，可在「已下线」中恢复）`,
-      '删除失败',
-    )
+    setConfirmState({
+      title: row.title,
+      onConfirm: () =>
+        runAction(
+          `${domain}-${row.id}-remove`,
+          () => contents.remove(domain, row.id),
+          `已删除「${row.title}」（软删除，可在「已下线」中恢复）`,
+          '删除失败',
+        ),
+    })
   }
 
   const createArticleDraft = async () => {
@@ -433,21 +438,30 @@ export default function ContentPage({
     if (!sections) return
     setSaving(true)
     setFormError('')
+    const payload = { title: draft.title.trim(), category: draft.category, abstract: draft.abstract, sections }
+    const targetStatus = toServerStatus(draft.status)
     try {
+      const targetId = editing?.id ?? newId('article')
+      // 需求 5.2.3：发布前先预检，字段错误定位到具体项并中止
+      if (targetStatus === 'published') {
+        const pre = await contents.validate('articles', targetId, payload)
+        if (!pre.ok) {
+          const issue = pre.issues[0]
+          setFormError(`发布校验未通过：${issue ? `${issue.field} — ${issue.message}` : '请检查必填项（标题 / 分类 / 章节 / 标签）'}`)
+          return
+        }
+      }
       if (editing) {
         // 元数据与结构化正文一起走乐观锁 upsert，状态单独走状态机（BE-04）
-        await contents.upsert('articles', editing.id, { title: draft.title.trim(), category: draft.category, abstract: draft.abstract, sections }, editing.version)
+        await contents.upsert('articles', editing.id, payload, editing.version)
         if (draft.status !== editing.status) {
-          await contents.setStatus('articles', editing.id, toServerStatus(draft.status))
+          await contents.setStatus('articles', editing.id, targetStatus)
         }
         show(`文章「${draft.title.trim()}」已保存`)
       } else {
-        await contents.create('articles', newId('article'), {
-          title: draft.title.trim(),
-          category: draft.category,
-          abstract: draft.abstract,
-          sections,
-          status: toServerStatus(draft.status),
+        await contents.create('articles', targetId, {
+          ...payload,
+          status: targetStatus,
           date: today(),
           views: 0,
           comments: 0,
@@ -457,7 +471,6 @@ export default function ContentPage({
       }
       setCreating(false)
       setEditing(null)
-      setSaving(false)
       await load(false)
     } catch (err) {
       setFormError(`保存失败：${(err as Error).message}`)
@@ -1350,6 +1363,20 @@ export default function ContentPage({
           )}
         </div>
       </AdminModal>
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title="确认删除"
+        description="服务端会标记为「已下线」，可通过状态筛选重新发布。"
+        impact={confirmState ? `将删除「${confirmState.title}」。` : undefined}
+        confirmText="删除"
+        danger
+        onConfirm={() => {
+          const fn = confirmState?.onConfirm
+          setConfirmState(null)
+          void fn?.()
+        }}
+        onClose={() => setConfirmState(null)}
+      />
     </div>
   )
 }

@@ -4,7 +4,8 @@ import AdminShell, { getSection, sections, type SectionKey } from '@/admin/Admin
 import LoginPage from '@/admin/LoginPage'
 import { useAdminToast } from '@/admin/ui'
 import { useSeo } from '@/lib/seo'
-import { getSession, logout, type AdminSession } from '@/services/auth'
+import { getSession, logout, type AdminSession, type Permission } from '@/services/auth'
+import { PermissionsProvider } from '@/admin/permissions'
 import { serverConfig } from '@/services/config'
 import { apiJsonSafe } from '@/services/http'
 import { listPending } from '@/services/guestbook'
@@ -18,6 +19,7 @@ const ProfilePage = lazy(() => import('@/admin/pages/ProfilePage'))
 const SettingsPage = lazy(() => import('@/admin/pages/SettingsPage'))
 const AiConfigPage = lazy(() => import('@/admin/pages/AiConfigPage'))
 const ResumeAdminPage = lazy(() => import('@/admin/pages/ResumeAdminPage'))
+const DiagnosticsPage = lazy(() => import('@/admin/pages/DiagnosticsPage'))
 
 export default function AdminApp() {
   const location = useLocation()
@@ -26,6 +28,17 @@ export default function AdminApp() {
   const [session, setSession] = useState<AdminSession | null>(null)
   const [ready, setReady] = useState(!serverConfig.enabled)
   const [pending, setPending] = useState<number | null>(null)
+
+  // 真实会话按权限点过滤侧栏；demo 会话 permissions 为 null，视为全部可见（写操作仍受演示模式禁用）
+  const permissions = (session?.permissions ?? null) as readonly Permission[] | null
+  const allowed = permissions
+    ? (sections
+      .filter((s) => {
+        const p = (s as { permission?: string }).permission
+        return !p || permissions.includes(p as Permission)
+      })
+      .map((s) => s.key) as SectionKey[])
+    : undefined
 
   // fx.md S3：后台不参与索引
   useSeo({ title: '后台管理 · WYX.SPACE', description: '站点后台。', path: '/admin', robots: 'noindex, nofollow' })
@@ -50,7 +63,7 @@ export default function AdminApp() {
         setPending(null)
         return
       }
-      apiJsonSafe<{ count: number }>('/api/guestbook/pending/count').then((r) => setPending(r?.count ?? null))
+      apiJsonSafe<{ total: number }>('/api/admin/submissions/pending/count').then((r) => setPending(r?.total ?? null))
       return
     }
     // 演示模式：数本机留言队列（不含预置种子），没有服务端也能对上
@@ -76,7 +89,9 @@ export default function AdminApp() {
 
   const parts = location.pathname.replace(/^\/admin\/?/, '').split('/').filter(Boolean)
   const known = sections.some((s) => s.key === parts[0])
-  const section = getSection(known ? parts[0] : 'overview')
+  let section = getSection(known ? parts[0] : 'overview')
+  // 无权限访问的分区回退到首个可见分区，避免直接输 URL 越权进入
+  if (allowed && !allowed.includes(section.key)) section = getSection(allowed[0] ?? 'overview')
   const key = section.key as SectionKey
   const tab = section.tabs.some((t) => t.key === parts[1]) ? parts[1] : section.tabs[0].key
 
@@ -108,7 +123,7 @@ export default function AdminApp() {
   const page = (() => {
     switch (key) {
       case 'overview':
-        return tab === 'analytics' ? <AnalyticsPage show={show} /> : <OverviewPage show={show} go={go} />
+        return tab === 'analytics' ? <AnalyticsPage show={show} /> : tab === 'diagnostics' ? <DiagnosticsPage show={show} /> : <OverviewPage show={show} go={go} />
       case 'profile':
         return <ProfilePage tab={tab as 'profile' | 'account' | 'security'} setTab={setTab} show={show} />
       case 'content':
@@ -136,24 +151,26 @@ export default function AdminApp() {
   })()
 
   return (
-    <AdminShell section={key} onNavigate={(k) => go(k)} onLogout={handleLogout} pending={pending}>
-      {session?.mode === 'demo' && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border-1.5 border-dashed border-warning/60 bg-warning/10 px-3 py-2 text-[11.5px] text-ink">
-          <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-admin-warning">DEMO · 未鉴权</span>
-          <span>演示模式：未配置 VITE_API_BASE。列表只读本地快照，写操作（新建 / 编辑 / 发布 / 删除 / 审核 / 上传 / 分享）已全部禁用，不会伪装成功。</span>
-          <span className="font-mono text-[9.5px] text-ink/45">接入方式：VITE_API_BASE=/api（同源代理到 {serverConfig.authLoginPath}）</span>
-        </div>
-      )}
-      <Suspense
-        fallback={
-          <div className="flex min-h-[40vh] items-center justify-center font-mono text-[11px] text-admin-muted">
-            正在加载管理模块…
+    <AdminShell section={key} onNavigate={(k) => go(k)} onLogout={handleLogout} pending={pending} allowed={allowed}>
+      <PermissionsProvider permissions={permissions}>
+        {session?.mode === 'demo' && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border-1.5 border-dashed border-warning/60 bg-warning/10 px-3 py-2 text-[11.5px] text-ink">
+            <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-admin-warning">DEMO · 未鉴权</span>
+            <span>演示模式：未配置 VITE_API_BASE。列表只读本地快照，写操作（新建 / 编辑 / 发布 / 删除 / 审核 / 上传 / 分享）已全部禁用，不会伪装成功。</span>
+            <span className="font-mono text-[9.5px] text-ink/45">接入方式：VITE_API_BASE=/api（同源代理到 {serverConfig.authLoginPath}）</span>
           </div>
-        }
-      >
-        {page}
-      </Suspense>
-      {node}
+        )}
+        <Suspense
+          fallback={
+            <div className="flex min-h-[40vh] items-center justify-center font-mono text-[11px] text-admin-muted">
+              正在加载管理模块…
+            </div>
+          }
+        >
+          {page}
+        </Suspense>
+        {node}
+      </PermissionsProvider>
     </AdminShell>
   )
 }

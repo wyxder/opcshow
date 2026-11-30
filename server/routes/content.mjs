@@ -15,6 +15,7 @@ import { getSession, requireRole } from '../lib/auth.mjs'
 import { audit } from '../lib/auth.mjs'
 import { text, object, oneOf, safeData } from '../lib/validate.mjs'
 import { invalidate } from '../ai/indexer.mjs'
+import { guardContent, guardVersion, collectIssues } from '../lib/content-guard.mjs'
 
 const DOMAINS = ['articles', 'projects', 'moments', 'trips', 'tracks', 'friends', 'awards', 'skills', 'resources', 'danmaku']
 const STATUSES = ['draft', 'pending', 'published', 'hidden']
@@ -93,10 +94,8 @@ route('PUT', '/api/content/:domain/:id', async ({ req, res, reqId, params }) => 
     const index = list.findIndex((x) => x.id === params.id)
     const before = index === -1 ? null : list[index]
     const currentVersion = before?.version ?? 0
-    const ifMatch = req.headers['if-match']?.replace(/"/g, '')
-    if (ifMatch && Number(ifMatch) !== currentVersion) {
-      throw Object.assign(new Error(`版本冲突：当前 version=${currentVersion}`), { status: 409, code: 'VERSION_CONFLICT', details: { currentVersion } })
-    }
+    // 需求 5.2.3：更新已存在内容必须携带并匹配版本号（缺失 428 / 冲突 409）
+    if (before) guardVersion(req, before)
     const payload = safeData(object(body.payload ?? body, 'payload'))
     // BE-04：状态只能走 /status 状态机；直接 PUT 里的 status 一律忽略
     const { status: _ignoredStatus, ...editable } = payload
@@ -108,6 +107,8 @@ route('PUT', '/api/content/:domain/:id', async ({ req, res, reqId, params }) => 
       updatedAt: new Date().toISOString(),
     }
     if (!STATUSES.includes(next.status)) next.status = before?.status ?? 'draft'
+    // 发布态（含更新已发布内容）必须通过结构与链接校验
+    guardContent(params.domain, next, next.status === 'published')
     if (index === -1) list.unshift(next)
     else list[index] = next
     return { before, after: next }
@@ -134,6 +135,8 @@ route('POST', '/api/content/:domain/:id/status', async ({ req, res, reqId, param
     if (from !== next && !TRANSITIONS[from]?.includes(next)) {
       throw Object.assign(new Error(`非法状态迁移 ${from} → ${next}`), { status: 422, code: 'INVALID_TRANSITION' })
     }
+    // 发布分支：状态机合法后再做结构与链接校验
+    if (next === 'published') guardContent(params.domain, item, true)
     item.status = next
     item.version = (item.version ?? 0) + 1
     item.updatedAt = new Date().toISOString()
@@ -143,6 +146,62 @@ route('POST', '/api/content/:domain/:id/status', async ({ req, res, reqId, param
   await audit(session.user, 'content.status', `${params.domain}/${params.id}`, null, { status: next })
   invalidate()
   sendJson(res, 200, { id: result.id, status: result.status, version: result.version })
+})
+
+route('POST', '/api/content/batch-status', async ({ req, res, reqId }) => {
+  const session = requireRole(await getSession(req))
+  const body = object(await readJson(req, 512 * 1024))
+  const domain = oneOf(body.domain, DOMAINS, 'domain')
+  const status = oneOf(body.status, STATUSES, 'status')
+  const ids = Array.isArray(body.ids) ? body.ids.filter((x) => typeof x === 'string').slice(0, 50) : []
+  if (!ids.length) return sendError(res, 422, 'EMPTY_IDS', '请选择要操作的内容', reqId)
+  const { content } = await getStores()
+  let changed = 0
+  const failed = []
+  await content.update((data) => {
+    const list = data[domain] ?? []
+    for (const id of ids) {
+      const item = list.find((x) => x.id === id)
+      if (!item) {
+        failed.push({ id, reason: '内容不存在' })
+        continue
+      }
+      const from = item.status ?? 'draft'
+      if (from !== status && !TRANSITIONS[from]?.includes(status)) {
+        failed.push({ id, reason: `非法状态迁移 ${from} → ${status}` })
+        continue
+      }
+      if (status === 'published') {
+        try {
+          guardContent(domain, item, true)
+        } catch (err) {
+          failed.push({ id, reason: err?.message ?? '校验失败' })
+          continue
+        }
+      }
+      item.status = status
+      item.version = (item.version ?? 0) + 1
+      item.updatedAt = new Date().toISOString()
+      if (status === 'published') item.publishedAt = item.publishedAt ?? new Date().toISOString()
+      changed += 1
+    }
+  })
+  await audit(session.user, 'content.batch-status', domain, null, { status, changed, failed: failed.length })
+  invalidate()
+  sendJson(res, 200, { changed, failed })
+})
+
+route('POST', '/api/content/:domain/:id/validate', async ({ req, res, reqId, params }) => {
+  assertDomain(params.domain)
+  requireRole(await getSession(req))
+  const body = object(await readJson(req, 2 * 1024 * 1024))
+  const { content } = await getStores()
+  const data = await content.read()
+  const existing = (data[params.domain] ?? []).find((x) => x.id === params.id) ?? { id: params.id, status: 'draft' }
+  const payload = safeData(object(body.payload ?? body, 'payload'))
+  const merged = { ...existing, ...payload, id: params.id }
+  const issues = collectIssues(params.domain, merged, true)
+  sendJson(res, 200, { ok: issues.length === 0, issues })
 })
 
 route('DELETE', '/api/content/:domain/:id', async ({ req, res, reqId, params }) => {
@@ -174,6 +233,8 @@ route('POST', '/api/content', async ({ req, res, reqId }) => {
     const list = data[domain] ?? (data[domain] = [])
     if (list.some((x) => x.id === id)) throw Object.assign(new Error('id 已存在'), { status: 409, code: 'DUPLICATE_ID' })
     const item = { ...payload, id, status, version: 1, createdAt: new Date().toISOString() }
+    // 新建即发布（如动态直发）同样必须通过结构与链接校验
+    if (status === 'published') guardContent(domain, item, true)
     list.unshift(item)
     return item
   })

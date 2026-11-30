@@ -15,6 +15,7 @@ import { route } from '../lib/router.mjs'
 import { sendJson, sendError, readJson, sha256 } from '../lib/http.mjs'
 import { getStores, backupSnapshot } from '../lib/store.mjs'
 import { requireRole, ROLE_ADMIN, audit, hashPassword } from '../lib/auth.mjs'
+import { pendingCounts, batchReview } from '../lib/submission.mjs'
 import { text, object, arrayOf } from '../lib/validate.mjs'
 import { env } from '../lib/env.mjs'
 import { clearAnalyticsCache } from '../lib/hits.mjs'
@@ -67,11 +68,16 @@ route('PATCH', '/api/admin/users/:id', async ({ req, res, reqId, params, session
   const target = asArray(data.users).find((u) => u.id === params.id)
   if (!target) return sendError(res, 404, 'NOT_FOUND', '账号不存在', reqId)
   const isSelf = target.user === session.user
-  if (isSelf && (body.active === false || (body.role && body.role !== 'admin'))) {
+  if (body.role && !['owner', 'admin', 'editor'].includes(body.role)) return sendError(res, 422, 'INVALID_ROLE', '角色只能是 owner / admin / editor', reqId)
+  if (body.role === 'owner' && session.role !== 'owner') return sendError(res, 403, 'FORBIDDEN', '只有 owner 可以转移所有权', reqId)
+  if (isSelf && (body.active === false || body.role === 'editor')) {
     return sendError(res, 422, 'SELF_LOCKOUT', '不能停用或降级当前登录的账号', reqId)
   }
-  if (isSelf && body.role === 'editor') return sendError(res, 422, 'SELF_LOCKOUT', '不能降级当前登录的账号', reqId)
-  if (body.role && !['admin', 'editor'].includes(body.role)) return sendError(res, 422, 'INVALID_ROLE', '角色只能是 admin 或 editor', reqId)
+  const adminLike = (u) => (u.role === 'admin' || u.role === 'owner') && u.active !== false
+  const wouldDemote = body.active === false || body.role === 'editor'
+  if (wouldDemote && adminLike(target) && asArray(data.users).filter((u) => u.id !== target.id && adminLike(u)).length === 0) {
+    return sendError(res, 422, 'LAST_ADMIN', '至少保留一个启用的管理员', reqId)
+  }
   const nextUser = body.user ? text(body.user, { field: '账号', min: 1, max: 64 }) : target.user
   if (nextUser !== target.user && asArray(data.users).some((u) => u.user === nextUser)) return sendError(res, 409, 'DUPLICATE', '账号名已被占用', reqId)
   let saved
@@ -95,7 +101,8 @@ route('DELETE', '/api/admin/users/:id', async ({ res, reqId, params, session }) 
   const target = asArray(data.users).find((u) => u.id === params.id)
   if (!target) return sendError(res, 404, 'NOT_FOUND', '账号不存在', reqId)
   if (target.user === session.user) return sendError(res, 422, 'SELF_LOCKOUT', '不能删除当前登录的账号', reqId)
-  if (target.role === 'admin' && asArray(data.users).filter((u) => u.role === 'admin' && u.active !== false).length <= 1) {
+  const adminLikeDel = (u) => (u.role === 'admin' || u.role === 'owner') && u.active !== false
+  if (adminLikeDel(target) && asArray(data.users).filter((u) => u.id !== target.id && adminLikeDel(u)).length === 0) {
     return sendError(res, 422, 'LAST_ADMIN', '至少保留一个启用的管理员', reqId)
   }
   await store.update((d) => { d.users = asArray(d.users).filter((u) => u.id !== params.id) })
@@ -589,6 +596,20 @@ route('POST', '/api/admin/danmaku/batch-review', async ({ req, res, reqId, sessi
   invalidate()
   await audit(session.user, 'danmaku.batch-review', 'danmaku', null, { action, changed })
   ok(res, { changed })
+})
+
+route('GET', '/api/admin/submissions/pending/count', async ({ res, session }) => {
+  requireRole(session)
+  sendJson(res, 200, await pendingCounts())
+})
+
+route('POST', '/api/admin/submissions/batch-review', async ({ req, res, session }) => {
+  requireRole(session)
+  const body = await readJson(req, 128 * 1024)
+  const result = await batchReview({ kind: body.kind, ids: body.ids, action: body.action, actor: session.user })
+  invalidate()
+  await audit(session.user, 'submissions.batch-review', body.kind, null, { action: body.action, changed: result.changed, failed: result.failed.length })
+  ok(res, result)
 })
 
 route('GET', '/api/admin/review-rules', async ({ res, session }) => {

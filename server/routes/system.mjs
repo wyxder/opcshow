@@ -22,54 +22,15 @@ import { getSession, requireRole, audit, ROLE_ADMIN } from '../lib/auth.mjs'
 import { text, object } from '../lib/validate.mjs'
 import { invalidate } from '../ai/indexer.mjs'
 import { createVersion } from '../lib/resume.mjs'
+import { pushJob, getJob, registerWorker } from '../lib/jobs.mjs'
+import { extractText, parseCapabilities } from '../lib/resume-parser/index.mjs'
 
 const BACKUP_DIR = resolve(env.dataDir, 'backups')
 const startedAt = Date.now()
 
 /* ---------------------------------- jobs ---------------------------------- */
 
-const MAX_ATTEMPTS = 2
-
-async function pushJob(type, input, work) {
-  const { jobs } = await getStores()
-  const job = await jobs.update((data) => {
-    const item = { id: `job_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, type, status: 'running', attempts: 0, input, createdAt: new Date().toISOString(), result: null, error: null }
-    data.jobs.unshift(item)
-    data.jobs = data.jobs.slice(0, 500)
-    return item
-  })
-
-  // BE-08：请求内只负责建任务，真正执行放到下一个事件循环，接口可以立即 202
-  setImmediate(async () => {
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-      try {
-        const result = await work(input)
-        await jobs.update((data) => {
-          const j = data.jobs.find((x) => x.id === job.id)
-          if (!j) return
-          j.status = 'completed'
-          j.attempts = attempt
-          j.result = result
-          j.finishedAt = new Date().toISOString()
-        })
-        return
-      } catch (err) {
-        if (attempt === MAX_ATTEMPTS) {
-          await jobs.update((data) => {
-            const j = data.jobs.find((x) => x.id === job.id)
-            if (!j) return
-            j.status = 'dead'
-            j.attempts = attempt
-            j.error = err.message
-            j.finishedAt = new Date().toISOString()
-          })
-        }
-      }
-    }
-  })
-
-  return { id: job.id, status: 'running' }
-}
+// 任务队列统一在 server/lib/jobs.mjs（pushJob / retryJob / cancelJob / recoverJobs）。
 
 route('GET', '/api/jobs/:id', async ({ req, res, reqId, params }) => {
   requireRole(await getSession(req))
@@ -85,6 +46,11 @@ route('GET', '/api/jobs', async ({ req, res }) => {
   const { jobs } = await getStores()
   const data = await jobs.read()
   sendJson(res, 200, data.jobs.slice(0, 100))
+})
+
+route('GET', '/api/admin/resume/parse-capabilities', async ({ req, res }) => {
+  requireRole(await getSession(req))
+  sendJson(res, 200, await parseCapabilities())
 })
 
 function parseResumeText(raw) {
@@ -106,31 +72,41 @@ function parseResumeText(raw) {
   ]
 }
 
+// 注册简历解析 worker：只做字段识别 + 写版本；重试复用 input.text 重放
+registerWorker('resume.parse', async (input, job) => {
+  const fields = parseResumeText(input.text)
+  const modules = fields.map((f) => ({ id: `m_${f.key}`, title: f.key, summary: f.value, items: [], enabled: true }))
+  const version = await createVersion({
+    name: `解析 ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+    note: '简历解析生成',
+    modules,
+    source: 'parse',
+    actor: input.actor,
+    jobId: job.id,
+  })
+  return {
+    fileName: input.fileName ?? 'resume.txt',
+    fields,
+    modules,
+    versionId: version.id,
+    extractedAt: new Date().toISOString(),
+    engine: input.engine ?? 'local-rules',
+  }
+})
+
 route('POST', '/api/resume/parse', async ({ req, res }) => {
   const session = requireRole(await getSession(req))
-  const body = object(await readJson(req, 2 * 1024 * 1024))
-  const raw = text(body.text ?? body.content ?? '', { field: '简历文本', min: 10, max: 60000 })
-  const job = await pushJob('resume.parse', { chars: raw.length }, async () => {
-    const fields = parseResumeText(raw)
-    // 解析结果同时写成一个简历版本，后台「模块 / 版本」两个 Tab 直接可用
-    const modules = fields.map((f) => ({ id: `m_${f.key}`, title: f.key, summary: f.value, items: [], enabled: true }))
-    const version = await createVersion({
-      name: `解析 ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
-      note: '简历解析生成',
-      modules,
-      source: 'parse',
-      actor: session.user,
-    })
-    return {
-      fileName: body.fileName ? String(body.fileName).slice(0, 120) : 'resume.txt',
-      fields,
-      modules,
-      versionId: version.id,
-      extractedAt: new Date().toISOString(),
-      engine: 'local-rules',
-    }
+  const body = object(await readJson(req, 6 * 1024 * 1024))
+  const fileName = body.fileName ? String(body.fileName).slice(0, 120) : 'resume.txt'
+  // 先按扩展名抽取文本：PDF/DOCX 依赖解析库；扫描件无文本层如实报错，不编造字段
+  const extracted = await extractText({
+    fileName,
+    text: typeof body.text === 'string' ? body.text : undefined,
+    fileBase64: typeof body.fileBase64 === 'string' ? body.fileBase64 : undefined,
   })
-  await audit(session.user, 'resume.parse', job.id, null, { status: job.status })
+  const raw = text(extracted.text, { field: '简历文本', min: 10, max: 60000 })
+  const job = await pushJob('resume.parse', { fileName, text: raw, chars: raw.length, actor: session.user, engine: extracted.engine })
+  await audit(session.user, 'resume.parse', job.id, null, { status: job.status, engine: extracted.engine })
   sendJson(res, 202, job)
 })
 

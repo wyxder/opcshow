@@ -1,25 +1,65 @@
 /**
- * 后台鉴权（fx.md B2）。
+ * 后台鉴权（fx.md B2 / design.md 2.2.1）。
  *
- * 现状：站点没有任何服务端，所以「未登录也能进 /admin」是事实，不能假装已经守卫住了。
+ * 现状：站点在没有服务端时「未登录也能进 /admin」是事实，不能假装已经守卫住了。
  * 这里的做法是：
  *   · 未配置服务端 → getSession() 返回 demo 会话，RequireAuth 放行，但后台顶部会挂一条
  *     显眼的「演示模式 · 未鉴权」提示，避免误当成生产可用；
- *   · 配置了服务端 → 走 /api/auth/session（HttpOnly Refresh Cookie + Access Token），
- *     拿不到会话就跳登录，路由守卫和审计日志的接入点已经留好。
+ *   · 配置了服务端 → 走 /api/auth/session（HttpOnly Cookie），拿不到会话就跳登录；
+ *     会话返回 permissions[]，前端据此过滤菜单与按钮闸门（can()）。
  *
- * 需要服务端补齐：POST /api/auth/login、POST /api/auth/logout、GET /api/auth/session、
- * RBAC（admin / editor 两角色）、操作审计日志。
+ * 角色：owner > admin > editor，权限点由服务端 permissionsOf(role) 下发。
  */
 import { serverConfig } from './config'
 import { apiJson, apiJsonSafe, NotSupportedError } from './http'
 
-export type AdminRole = 'admin' | 'editor' | 'demo'
+export type AdminRole = 'owner' | 'admin' | 'editor' | 'demo'
+
+/** 与服务端 server/lib/rbac.mjs 的 PERMISSIONS 保持同构。 */
+export type Permission =
+  | 'content.read'
+  | 'content.write'
+  | 'content.publish'
+  | 'content.delete'
+  | 'review.read'
+  | 'review.write'
+  | 'resume.read'
+  | 'resume.parse'
+  | 'resume.modules'
+  | 'resume.version.delete'
+  | 'resume.publish'
+  | 'files.read'
+  | 'files.upload'
+  | 'files.share'
+  | 'files.purge'
+  | 'files.trash.empty'
+  | 'ai.prompt.write'
+  | 'ai.model.write'
+  | 'ai.key.write'
+  | 'ai.usage.reset'
+  | 'ai.cache.clear'
+  | 'profile.write'
+  | 'account.read'
+  | 'account.write'
+  | 'token.write'
+  | 'session.revoke'
+  | 'security.ipguard.write'
+  | 'security.loginlog.read'
+  | 'settings.write'
+  | 'backup.create'
+  | 'backup.delete'
+  | 'backup.restore'
+  | 'config.import'
+  | 'diagnostics.read'
+  | 'audit.read'
+  | 'owner.transfer'
 
 export type AdminSession = {
   mode: 'demo' | 'real'
   user: string
   role: AdminRole
+  /** 真实会话由服务端下发的权限点；demo 会话没有，视为全部放行（但写操作仍被演示模式禁用）。 */
+  permissions?: Permission[]
   /** 真实会话的过期时间，demo 会话没有 */
   expiresAt?: string
 }
@@ -43,8 +83,14 @@ export async function logout() {
   navigator.serviceWorker?.controller?.postMessage('CLEAR_PRIVATE_CACHE')
 }
 
-/** 写操作前的统一检查：真实模式下 role 必须是 admin/editor */
+/** 写操作前的统一检查：真实模式下 role 必须是 owner/admin/editor */
 export function canWrite(session: AdminSession | null) {
   if (session?.mode === 'demo') return true // 演示模式不拦，但界面会标注未鉴权
-  return session?.role === 'admin' || session?.role === 'editor'
+  return session?.role === 'owner' || session?.role === 'admin' || session?.role === 'editor'
+}
+
+/** 权限点闸门：演示模式放行（写操作仍由演示模式禁用），真实模式以服务端下发的 permissions 为准。 */
+export function can(session: AdminSession | null, permission: Permission) {
+  if (session?.mode === 'demo') return true
+  return session?.permissions?.includes(permission) ?? false
 }

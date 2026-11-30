@@ -44,18 +44,46 @@ export async function requestUploadTicket(input: { name: string; size: number; t
   return apiJson<UploadTicket>(serverConfig.uploadSignPath, { method: 'POST', body: JSON.stringify(input) })
 }
 
-/** 按签名把二进制推到 uploadUrl；name/category 作为查询参数供服务端登记元数据 */
-export async function uploadToTicket(ticket: UploadTicket, file: File, meta: { category: string }): Promise<UploadedFile> {
+/** 按签名把二进制推到 uploadUrl；name/category 作为查询参数供服务端登记元数据。
+ *  用 XMLHttpRequest.upload.onprogress 上报真实字节进度（fetch 无上传进度）。 */
+export async function uploadToTicket(
+  ticket: UploadTicket,
+  file: File,
+  meta: { category: string },
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<UploadedFile> {
   if (!serverConfig.enabled) throw new NotSupportedError('文件上传')
   const query = new URLSearchParams({ name: file.name, category: meta.category })
-  const res = await fetch(`${apiUrl(ticket.uploadUrl)}?${query}`, {
-    method: ticket.method,
-    headers: ticket.headers,
-    body: file,
-    credentials: 'include',
+  const url = `${apiUrl(ticket.uploadUrl)}?${query}`
+  return new Promise<UploadedFile>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open(ticket.method || 'PUT', url, true)
+    xhr.withCredentials = true
+    for (const [k, v] of Object.entries(ticket.headers ?? {})) {
+      try {
+        xhr.setRequestHeader(k, v)
+      } catch {
+        /* 部分头浏览器禁止设置，忽略 */
+      }
+    }
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && onProgress) onProgress(e.loaded, e.total)
+    }
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(JSON.parse(xhr.responseText) as UploadedFile)
+        } catch {
+          reject(new Error('上传响应解析失败'))
+        }
+      } else {
+        reject(new Error(`上传失败：HTTP ${xhr.status}`))
+      }
+    }
+    xhr.onerror = () => reject(new Error('上传失败：网络错误'))
+    xhr.ontimeout = () => reject(new Error('上传超时'))
+    xhr.send(file)
   })
-  if (!res.ok) throw new Error(`上传失败：HTTP ${res.status}`)
-  return (await res.json()) as UploadedFile
 }
 
 /* --------------------------------- 分享短链 -------------------------------- */

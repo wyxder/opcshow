@@ -48,6 +48,21 @@ route('PUT', '/api/admin/profile', async ({ req, res, reqId }) => {
   const patch = pick(body, PROFILE_FIELDS)
   if (!Object.keys(patch).length) return sendError(res, 422, 'EMPTY_PATCH', '没有可更新的字段', reqId)
   if (patch.bio && (!Array.isArray(patch.bio) || patch.bio.some((x) => typeof x !== 'string'))) return sendError(res, 422, 'INVALID_BIO', 'bio 必须是字符串数组', reqId)
+  // 需求 5.7.2：资料里的链接只允许 http(s) / 站内 / #，字段级返回 INVALID_LINK
+  const safeLink = (v) => typeof v !== 'string' || !v || /^(https?:\/\/|\/(?!\/)|#)/i.test(v)
+  if (patch.avatar !== undefined && !safeLink(patch.avatar)) {
+    return sendError(res, 422, 'INVALID_LINK', 'avatar 只允许 http(s) 或站内地址', reqId, { details: { field: 'avatar' } })
+  }
+  const checkLinks = (value, path) => {
+    if (!value || typeof value !== 'object') return
+    for (const [k, v] of Object.entries(value)) {
+      if (typeof v === 'string' && /^(url|href|src|avatar|link)$/i.test(k) && v && !/^(https?:\/\/|\/(?!\/)|#)/i.test(v)) {
+        throw Object.assign(new Error(`${path}.${k} 只允许 http(s) 或站内地址`), { status: 422, code: 'INVALID_LINK', details: { field: `${path}.${k}` } })
+      }
+      if (v && typeof v === 'object') checkLinks(v, `${path}.${k}`)
+    }
+  }
+  for (const f of ['links', 'socialLinks', 'socials']) if (patch[f]) checkLinks(patch[f], f)
   const { settings } = await getStores()
   const before = (await settings.read()).profile
   const after = { ...(before ?? {}), ...patch, updatedAt: new Date().toISOString() }

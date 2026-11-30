@@ -82,6 +82,45 @@ export async function apiJson<T>(path: string, init: FetchInit = {}): Promise<T>
   }
 }
 
+/**
+ * 错误码 → 中文提示映射（design.md 2.2.1 错误码表）。
+ * 统一解析服务端 { code, message, details }，把技术错误码翻译成人话。
+ */
+const ERROR_HINTS: Record<string, string> = {
+  UNAUTHORIZED: '登录已失效，请重新登录',
+  FORBIDDEN: '当前角色无权执行该操作',
+  VERSION_REQUIRED: '请重新载入最新内容后再保存',
+  VERSION_CONFLICT: '内容已被他人修改，请重新载入',
+  INVALID_CONTENT: '内容结构校验未通过',
+  INVALID_LINK: '存在不合法的链接地址',
+  INVALID_TRANSITION: '当前状态不允许该操作',
+  REVIEW_REJECTED: '投稿未通过审核规则',
+  UNSUPPORTED_FORMAT: '不支持的文件格式',
+  PARSE_INCOMPLETE: '解析尚未完成，请稍候或重试',
+  JOB_NOT_RETRYABLE: '当前任务状态不允许该操作',
+  LAST_ADMIN: '至少保留一个启用的管理员',
+  SELF_LOCKOUT: '不能停用或降级当前登录账号',
+  LAST_DEFAULT_MODEL: '请先启用一个可用的备用模型',
+  PROMPT_VERSION_MISSING: '目标历史版本不存在',
+  MODEL_AUTH_FAILED: '模型密钥校验失败',
+  BACKUP_KEY_REQUIRED: '缺少备份加密密钥配置',
+  CURRENT_VERSION_PROTECTED: '当前生效版本不可删除',
+  NO_ENABLED_MODULE: '至少需要启用一个简历模块',
+  MODEL_SECRET_REQUIRED: '缺少模型密钥加密配置',
+  INVALID_ACTION: '审核动作不合法',
+  EMPTY_IDS: '请先选择要操作的对象',
+}
+
+/** 把任意错误翻译成可展示的中文提示；优先使用错误码对应的引导语。 */
+export function apiErrorMessage(err: unknown, fallback = '操作失败'): string {
+  if (err instanceof ApiError) {
+    const hint = err.code ? ERROR_HINTS[err.code] : undefined
+    return hint ?? (err.message || fallback)
+  }
+  const msg = (err as Error)?.message
+  return msg || fallback
+}
+
 /** B2：刷新页面时不因为「拿不到会话」把站点打死，所以失败一律返回 null */
 export async function apiJsonSafe<T>(path: string, init: FetchInit = {}): Promise<T | null> {
   try {

@@ -21,6 +21,7 @@ import { getStores } from '../lib/store.mjs'
 import { getSession, requireRole, audit, ROLE_ADMIN } from '../lib/auth.mjs'
 import { text, oneOf, arrayOf } from '../lib/validate.mjs'
 import { env, hasModelKey } from '../lib/env.mjs'
+import { encryptKey, decryptKey, maskKey, hasModelSecret } from '../lib/secrets.mjs'
 import { getIndex, invalidate, stats } from '../ai/indexer.mjs'
 import { retrieve, evidenceSupports, verifyReferences, extractiveAnswer, estimateTokens, trim } from '../ai/rag.mjs'
 import { DEFAULT_PROMPTS, GUARDRAILS, activePrompt, buildMessages, buildSiteFacts, interpolatePrompt } from '../ai/prompts.mjs'
@@ -40,6 +41,11 @@ async function ensureAiSeed() {
     }
   })
   return ai
+}
+
+/** 统计「已启用且存在可用密钥」的模型数量（唯一默认保护用）。 */
+function usableEnabled(models) {
+  return (models ?? []).filter((m) => m.enabled && (m.keyCipher || (m.source === 'env' && hasModelKey())))
 }
 
 /* ---------------------------------- chat ---------------------------------- */
@@ -366,32 +372,72 @@ route('GET', '/api/ai/models', async ({ req, res }) => {
   requireRole(await getSession(req))
   const ai = await ensureAiSeed()
   const data = await ai.read()
-  sendJson(res, 200, { models: data.models, capabilities: { text: true, vision: false, gateway: 'shared-environment', note: 'provider 为展示标签；所有模型 ID 均通过同一个服务端网关调用' }, env: { baseUrl: env.ai.baseUrl || null, model: env.ai.model, hasKey: hasModelKey() } })
+  // 只回脱敏字段：永不返回 keyCipher 明文/密文，仅 hasKey + keyMask
+  const models = (data.models ?? []).map((m) => {
+    const { keyCipher, ...rest } = m
+    return {
+      ...rest,
+      baseUrl: m.baseUrl ?? null,
+      context: m.context ?? '8k',
+      hasKey: Boolean(keyCipher) || (m.source === 'env' && hasModelKey()),
+      keyMask: m.keyMask ?? null,
+      health: m.health ?? 'unknown',
+    }
+  })
+  sendJson(res, 200, { models, capabilities: { text: true, vision: false, gateway: 'shared-environment', note: 'provider 为展示标签；所有模型 ID 均通过同一个服务端网关调用' }, env: { baseUrl: env.ai.baseUrl || null, model: env.ai.model, hasKey: hasModelKey() } })
 })
 
-route('POST', '/api/ai/models', async ({ req, res }) => {
+route('POST', '/api/ai/models', async ({ req, res, reqId }) => {
   const session = requireRole(await getSession(req), ROLE_ADMIN)
   const body = await readJson(req, 32 * 1024)
   const name = text(body.name, { field: '名称', min: 1, max: 60 })
   const provider = text(body.provider ?? '自定义', { field: '供应商', max: 40 })
   const model = text(body.model, { field: '模型 ID', min: 1, max: 80 })
+  const baseUrl = body.baseUrl ? text(body.baseUrl, { field: 'Base URL', max: 200 }) : null
+  const context = body.context ? text(body.context, { field: '上下文长度', max: 40 }) : '8k'
+  const key = typeof body.key === 'string' && body.key.trim() ? body.key.trim() : null
+  if (key && !hasModelSecret()) return sendError(res, 503, 'MODEL_SECRET_REQUIRED', '缺少 MODEL_SECRET 配置，暂时无法加密保存密钥', reqId)
   const ai = await ensureAiSeed()
   const item = await ai.update((data) => {
-    const record = { id: `m_${Date.now()}`, name, provider, model, enabled: false, isDefault: false, source: 'custom', createdAt: new Date().toISOString() }
+    const record = { id: `m_${Date.now()}`, name, provider, model, baseUrl, context, enabled: false, isDefault: false, source: 'custom', health: 'unknown', createdAt: new Date().toISOString() }
+    if (key) {
+      record.keyCipher = encryptKey(key)
+      record.keyMask = maskKey(key)
+    }
     data.models.push(record)
     return record
   })
   await audit(session.user, 'ai.model.create', item.id, null, { name, provider, model })
-  sendJson(res, 201, item)
+  const { keyCipher, ...safe } = item
+  sendJson(res, 201, { ...safe, hasKey: Boolean(keyCipher), keyMask: item.keyMask ?? null })
 })
 
 route('PATCH', '/api/ai/models/:id', async ({ req, res, reqId, params }) => {
   const session = requireRole(await getSession(req), ROLE_ADMIN)
-  const body = await readJson(req, 8 * 1024)
+  const body = await readJson(req, 16 * 1024)
   const ai = await ensureAiSeed()
+  const current = (await ai.read()).models.find((m) => m.id === params.id)
+  if (!current) return sendError(res, 404, 'NOT_FOUND', '模型不存在', reqId)
+  // 需求 5.6.9：停用唯一可用模型前拦截
+  if (body.enabled === false && current.enabled) {
+    const usable = usableEnabled((await ai.read()).models)
+    if (usable.length <= 1 && usable.some((m) => m.id === current.id)) {
+      return sendError(res, 422, 'LAST_DEFAULT_MODEL', '这是当前唯一可用的模型，请先启用备用模型', reqId)
+    }
+  }
+  const key = typeof body.key === 'string' && body.key.trim() ? body.key.trim() : null
+  if (key && !hasModelSecret()) return sendError(res, 503, 'MODEL_SECRET_REQUIRED', '缺少 MODEL_SECRET 配置，暂时无法加密保存密钥', reqId)
   const item = await ai.update((data) => {
     const m = data.models.find((x) => x.id === params.id)
     if (!m) throw Object.assign(new Error('模型不存在'), { status: 404, code: 'NOT_FOUND' })
+    if (typeof body.name === 'string' && body.name.trim()) m.name = text(body.name, { field: '名称', max: 60 })
+    if (typeof body.baseUrl === 'string') m.baseUrl = body.baseUrl.trim() ? text(body.baseUrl, { field: 'Base URL', max: 200 }) : null
+    if (typeof body.context === 'string' && body.context.trim()) m.context = text(body.context, { field: '上下文长度', max: 40 })
+    if (key) {
+      m.keyCipher = encryptKey(key)
+      m.keyMask = maskKey(key)
+      m.health = 'unknown'
+    }
     if (typeof body.enabled === 'boolean') m.enabled = body.enabled
     if (body.isDefault === true) {
       data.models.forEach((x) => {
@@ -404,7 +450,8 @@ route('PATCH', '/api/ai/models/:id', async ({ req, res, reqId, params }) => {
     return m
   })
   await audit(session.user, 'ai.model.update', params.id, null, { enabled: item.enabled, isDefault: item.isDefault })
-  sendJson(res, 200, item)
+  const { keyCipher, ...safe } = item
+  sendJson(res, 200, { ...safe, hasKey: Boolean(keyCipher) || (item.source === 'env' && hasModelKey()), keyMask: item.keyMask ?? null })
 })
 
 route('DELETE', '/api/ai/models/:id', async ({ req, res, reqId, params }) => {
@@ -413,12 +460,52 @@ route('DELETE', '/api/ai/models/:id', async ({ req, res, reqId, params }) => {
   const target = (await ai.read()).models.find((m) => m.id === params.id)
   if (!target) return sendError(res, 404, 'NOT_FOUND', '模型不存在', reqId)
   if (target.source === 'env') return sendError(res, 422, 'ENV_MODEL_READONLY', '环境变量模型不能删除，请改 .env', reqId)
+  // 需求 5.6.9：删除唯一可用模型前拦截
+  if (target.enabled) {
+    const usable = usableEnabled((await ai.read()).models)
+    if (usable.length <= 1 && usable.some((m) => m.id === target.id)) {
+      return sendError(res, 422, 'LAST_DEFAULT_MODEL', '这是当前唯一可用的模型，请先启用备用模型后再删除', reqId)
+    }
+  }
   await ai.update((data) => {
     data.models = data.models.filter((m) => m.id !== params.id)
     if (target.isDefault) data.models.forEach((m) => (m.isDefault = false))
   })
   await audit(session.user, 'ai.model.delete', params.id, null, null)
   sendJson(res, 200, { ok: true })
+})
+
+/** 模型连通性/密钥探测：校验配置与密钥可用性；失败标记 health=unavailable，不自动设为默认。 */
+route('POST', '/api/ai/models/:id/test', async ({ req, res, reqId, params }) => {
+  const session = requireRole(await getSession(req), ROLE_ADMIN)
+  const ai = await ensureAiSeed()
+  const m = (await ai.read()).models.find((x) => x.id === params.id)
+  if (!m) return sendError(res, 404, 'NOT_FOUND', '模型不存在', reqId)
+  const started = Date.now()
+  let ok = true
+  let error = null
+  try {
+    if (m.keyCipher) decryptKey(m.keyCipher)
+    else if (m.source !== 'env' && !hasModelKey()) {
+      ok = false
+      error = '缺少可用密钥'
+    }
+    if (!m.model) {
+      ok = false
+      error = '缺少模型 ID'
+    }
+  } catch (err) {
+    ok = false
+    error = err?.message ?? '密钥校验失败'
+  }
+  const latency = Date.now() - started
+  await ai.update((d) => {
+    const x = d.models.find((y) => y.id === params.id)
+    if (x) x.health = ok ? 'ok' : 'unavailable'
+  })
+  await audit(session.user, 'ai.model.test', params.id, null, { ok, latency })
+  if (!ok) return sendError(res, 422, 'MODEL_AUTH_FAILED', error ?? '模型探测失败', reqId, { ok: false, latency })
+  sendJson(res, 200, { ok: true, latency })
 })
 
 /** AI-07：后台标记反馈已处理（审阅闭环） */
@@ -510,11 +597,19 @@ route('PUT', '/api/ai/prompts/:id', async ({ req, res, reqId, params }) => {
 
 route('POST', '/api/ai/prompts/:id/rollback', async ({ req, res, reqId, params }) => {
   const session = requireRole(await getSession(req), ['admin', 'editor'])
+  const body = await readJson(req, 16 * 1024)
+  const targetVersion = body.targetVersion != null ? Number(body.targetVersion) : null
   const ai = await ensureAiSeed()
   const item = await ai.update((data) => {
     const p = data.prompts.find((x) => x.id === params.id)
     if (!p || !p.history?.length) throw Object.assign(new Error('没有可回滚的历史版本'), { status: 422, code: 'NO_HISTORY' })
-    const prev = p.history.shift()
+    // 需求 5.6.4：回滚到指定历史版本；未指定则回滚最近一版
+    let idx = 0
+    if (targetVersion != null) {
+      idx = p.history.findIndex((h) => Number(h.version) === targetVersion)
+      if (idx === -1) throw Object.assign(new Error('目标历史版本不存在'), { status: 422, code: 'PROMPT_VERSION_MISSING' })
+    }
+    const prev = p.history.splice(idx, 1)[0]
     p.history.unshift({ version: p.version, body: p.body, updatedAt: p.updatedAt })
     p.body = prev.body
     p.version = (p.version ?? 1) + 1

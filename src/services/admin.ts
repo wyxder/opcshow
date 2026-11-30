@@ -11,7 +11,7 @@ export type Overview = {
   generatedAt: string
   content: Record<'articles' | 'projects' | 'moments' | 'danmaku', { total: number; published: number; draft: number; pending: number; hidden: number }>
   guestbook: { total: number; pending: number; published: number }
-  files: { total: number; public: number; private: number; trashed: number; shares: number }
+  files: { total: number; public: number; private: number; trashed: number; shares: number; downloads: number }
   ai: { todayCalls: number; todayTokens: number; successRate: number | null; quota: number }
   analytics: { days: { date: string; pv: number; uv: number; ai: number }[]; pv: number; uv: number; ai: number; topPages: { path: string; pv: number }[] }
   jobs: { total: number; dead: number; running: number }

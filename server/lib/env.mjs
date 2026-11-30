@@ -106,3 +106,15 @@ export function assertSecureConfig() {
   console.error('[env] 修复：cp .env.example .env，然后修改 ADMIN_PASS / EDITOR_PASS（不要提交 .env）')
   process.exit(1)
 }
+/**
+ * 可选加密配置告警（任务 12.1）：MODEL_SECRET / BACKUP_KEY 缺失时只降级相关写能力，
+ * 不阻塞启动与只读；给出明确原因便于运维排查。
+ */
+export function warnOptionalConfig() {
+  if (!process.env.MODEL_SECRET) {
+    console.warn('[env] MODEL_SECRET 未配置：AI 模型密钥将无法加密保存（新增/更新模型返回 503）；只读使用 env 模型不受影响')
+  }
+  if (!process.env.BACKUP_KEY || process.env.BACKUP_KEY.length < 32) {
+    console.warn('[env] BACKUP_KEY 未配置或少于 32 字符：加密备份不可用')
+  }
+}

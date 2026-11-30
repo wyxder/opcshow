@@ -47,6 +47,10 @@ export interface ContentRepository {
   setStatus: (domain: ContentDomain, id: string, status: PublishStatus) => Promise<unknown>
   /** 删除（服务端为软删除：状态置为 hidden，仍可重新发布） */
   remove: (domain: ContentDomain, id: string) => Promise<unknown>
+  /** 发布前预检（不落库）：返回字段级问题，供保存前定位 */
+  validate: (domain: ContentDomain, id: string, payload: Record<string, unknown>) => Promise<{ ok: boolean; issues: { field: string; message: string }[] }>
+  /** 批量发布/下线（单次 ≤ 50），逐条走守卫，返回成功/失败汇总 */
+  batchStatus: (domain: ContentDomain, ids: string[], status: PublishStatus) => Promise<{ changed: number; failed: { id: string; reason: string }[] }>
 }
 
 export type DomainData = {
@@ -95,6 +99,12 @@ export const localContent: ContentRepository = {
   async remove() {
     throw new NotSupportedError('内容删除')
   },
+  async validate() {
+    throw new NotSupportedError('内容预检')
+  },
+  async batchStatus() {
+    throw new NotSupportedError('批量状态变更')
+  },
 }
 
 export const remoteContent: ContentRepository = {
@@ -120,6 +130,8 @@ export const remoteContent: ContentRepository = {
   setStatus: (domain, id, status) =>
     apiJson(`/api/content/${domain}/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) }),
   remove: (domain, id) => apiJson(`/api/content/${domain}/${id}`, { method: 'DELETE' }),
+  validate: (domain, id, payload) => apiJson(`/api/content/${domain}/${id}/validate`, { method: 'POST', body: JSON.stringify({ payload }) }),
+  batchStatus: (domain, ids, status) => apiJson('/api/content/batch-status', { method: 'POST', body: JSON.stringify({ domain, ids, status }) }),
 }
 
 /** 服务端未配置时直接用本地快照，页面永远拿得到数据 */

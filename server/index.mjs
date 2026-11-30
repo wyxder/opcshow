@@ -6,10 +6,13 @@
  * 生产建议反向代理到 /api，并开启 HTTPS（Cookie 自动 Secure）。
  */
 import { createServer } from 'node:http'
-import { env, assertSecureConfig } from './lib/env.mjs'
+import { env, assertSecureConfig, warnOptionalConfig } from './lib/env.mjs'
 import { applyCors, setCommonHeaders, sendError, checkOrigin, errorOf, logEvent, requestId } from './lib/http.mjs'
 import { match } from './lib/router.mjs'
-import { ensureUsers, getSession, audit } from './lib/auth.mjs'
+import { ensureUsers, getSession, audit, migrateOwner } from './lib/auth.mjs'
+import { recoverJobs } from './lib/jobs.mjs'
+import { acquireInstanceLock } from './lib/instance-lock.mjs'
+import { startScheduler } from './lib/scheduler.mjs'
 import { cleanupTmpFiles } from './lib/store.mjs'
 import { evaluateIpGuard } from './lib/ipguard.mjs'
 import { getIndex } from './ai/indexer.mjs'
@@ -25,6 +28,8 @@ import './routes/system.mjs'
 import './routes/settings.mjs'
 import './routes/admin.mjs'
 import './routes/adminx.mjs'
+import './routes/seo.mjs'
+import './routes/diagnostics.mjs'
 
 const bootAt = Date.now()
 
@@ -80,9 +85,16 @@ const server = createServer(async (req, res) => {
 async function boot() {
   // BE-01：缺口令 / 仍用示例口令时直接拒绝启动
   assertSecureConfig()
+  warnOptionalConfig()
+  // 需求 4.2.4：单实例串行写，多实例启动直接拒绝
+  await acquireInstanceLock()
   const cleaned = await cleanupTmpFiles()
   if (cleaned) logEvent('info', 'store.tmp.cleaned', { count: cleaned })
   await ensureUsers()
+  const migrated = await migrateOwner()
+  if (migrated) logEvent('info', 'auth.owner.migrated', { user: migrated })
+  const recovered = await recoverJobs()
+  if (recovered) logEvent('info', 'jobs.recovered', { count: recovered })
   await getIndex()
   server.listen(env.port, env.host, () => {
     logEvent('info', 'server.start', {
@@ -92,6 +104,7 @@ async function boot() {
       model: env.ai.apiKey ? 'configured' : 'retrieval-only',
       bootMs: Date.now() - bootAt,
     })
+    startScheduler()
   })
 }
 
