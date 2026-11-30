@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -17,6 +17,7 @@ type ModalProps = {
 
 export function Modal({ open, onClose, children, title, kicker, className, bare }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null)
+  const reduceMotion = useReducedMotion()
 
   useEffect(() => {
     if (!open) return
@@ -35,7 +36,7 @@ export function Modal({ open, onClose, children, title, kicker, className, bare 
         <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 sm:p-6">
           <motion.div
             className="absolute inset-0 bg-ink/45 backdrop-blur-[3px]"
-            initial={{ opacity: 0 }}
+            initial={reduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
@@ -50,10 +51,10 @@ export function Modal({ open, onClose, children, title, kicker, className, bare 
               'relative z-10 max-h-[88vh] w-full overflow-y-auto rounded-[26px] border-1.5 border-ink bg-cream shadow-hard-lg outline-none no-scrollbar',
               className ?? 'max-w-2xl',
             )}
-            initial={{ opacity: 0, y: 36, scale: 0.97, rotate: -0.6 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 36, scale: 0.97, rotate: -0.6 }}
             animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
-            exit={{ opacity: 0, y: 20, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.98 }}
+            transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 28 }}
           >
             {!bare && (
               <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-ink/12 bg-cream/95 px-6 py-4 backdrop-blur">

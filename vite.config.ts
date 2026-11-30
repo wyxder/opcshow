@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import net from 'node:net'
 import { spawn } from 'node:child_process'
 import path from 'node:path'
+import { certificatesPlugin } from './scripts/certificates-plugin'
 
 /** 探测某个 host:port 是否已有服务在监听（用于避免重复启动后端） */
 function portInUse(host: string, port: number, timeoutMs = 500): Promise<boolean> {
@@ -66,7 +67,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
 
   return {
-    plugins: [react(), apiServer()],
+    plugins: [react(), apiServer(), certificatesPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

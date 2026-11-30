@@ -28,6 +28,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ConnectModal } from '@/components/ConnectModal'
+import { CertificateGallery } from '@/components/CertificateGallery'
 import { ProjectCover, ProjectModal } from '@/components/ProjectModal'
 import { Room3D } from '@/components/Room3D'
 import { Modal } from '@/components/ui/Modal'
@@ -748,6 +749,8 @@ function Honors() {
           </div>
         </div>
       </div>
+
+      <CertificateGallery />
 
       <Modal open={open} onClose={() => setOpen(false)} title="竞赛荣誉全览" kicker="16 AWARDS · 2025 — 2026">
         <div className="divide-y divide-ink/10 px-5">
