@@ -636,7 +636,6 @@ function SkillsBento() {
 
 /* --------------------------------- honors --------------------------------- */
 function Honors() {
-  const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState('all')
   const reduce = usePrefersReducedMotion()
   const filters = ['all', '国赛', '省赛', '黑客松', '决赛', '实践']
@@ -654,13 +653,7 @@ function Honors() {
         title="竞赛荣誉"
         en="AWARDS"
         desc={`2026 年跑了 ${figures.hackathonOnsite2026} 场黑客松，${figures.finals2026} 次进决赛。奖项放在这里，作品在上面。`}
-        action={
-          <button onClick={() => setOpen(true)} className="btn !py-2 !text-[12px]">
-            全部 {figures.awards} 项 <ArrowUpRight size={13} />
-          </button>
-        }
       />
-      <CertificateGallery />
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="order-2 min-w-0 lg:order-2 lg:col-span-8">
           {/* 轻量分段控件：按类型筛选 */}
@@ -751,20 +744,6 @@ function Honors() {
         </div>
       </div>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="竞赛荣誉全览" kicker="16 AWARDS · 2025 — 2026">
-        <div className="divide-y divide-ink/10 px-5">
-          {awards.map((a) => (
-            <div key={a.name} className="flex items-center gap-3 py-2.5">
-              <span className="w-10 shrink-0 font-mono text-[9.5px] text-ink/35">{a.year}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[12px] font-medium">{a.name}</span>
-                <span className="text-[10.5px] text-ink/45">{a.rank}</span>
-              </span>
-              <span className="shrink-0 rounded-full bg-lime/50 px-2 py-0.5 font-mono text-[9px]">{a.type}</span>
-            </div>
-          ))}
-        </div>
-      </Modal>
     </section>
   )
 }
@@ -1050,6 +1029,7 @@ function SceneWall() {
 
   return (
     <section id="scenes" className="scroll-mt-28">
+      <CertificateGallery />
       <SectionHead
         title="现场瞬间"
         en="SNAP SHOTS"

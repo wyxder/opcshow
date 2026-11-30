@@ -276,6 +276,10 @@ function customizeBuiltPage() {
     const scriptTag = '<script src="./walk.js" defer></script>'
     if (!html.includes(linkTag)) html = html.replace('</head>', `${linkTag}\n${scriptTag}\n</head>`)
     else if (!html.includes(scriptTag)) html = html.replace('</head>', `${scriptTag}\n</head>`)
+    // Desktop-only pull cord. Separate assets survive every source sync.
+    for (const tag of ['<link rel="stylesheet" href="./pull-light.css">', '<script src="./pull-light.js" defer></script>']) {
+        if (!html.includes(tag)) html = html.replace('</head>', `${tag}\n</head>`)
+    }
     writeFileSync(indexFile, html)
 }
 

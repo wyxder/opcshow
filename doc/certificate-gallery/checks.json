@@ -2,11 +2,11 @@
   "date": "2026-11-30",
   "certificates": 21,
   "results": [
-    "Single-row ticket gallery directly below awards introduction, all certificates discovered",
+    "Compact single-row gallery before SNAP SHOTS, removed all-awards button",
     "Original image, wraparound arrows, zoom, focus trap, Escape and focus restoration",
     "Arrow navigation and mouse drag without accidentally opening lightbox",
     "320/390/768 widths without page overflow and mobile swipe navigation",
-    "Automatic leftward motion and pause control",
+    "Pause/play works with retained focus; modal suspends playback and auto-resumes on close; arrows auto-resume; manual pause persists",
     "Directory add/remove automatically refreshes gallery count"
   ]
 }
