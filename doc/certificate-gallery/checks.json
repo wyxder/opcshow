@@ -2,10 +2,11 @@
   "date": "2026-11-30",
   "certificates": 21,
   "results": [
-    "Desktop gallery, six initial cards and successful preview images",
+    "Single-row ticket gallery directly below awards introduction, all certificates discovered",
     "Original image, wraparound arrows, zoom, focus trap, Escape and focus restoration",
-    "Expand and collapse collection",
+    "Arrow navigation and mouse drag without accidentally opening lightbox",
     "320/390/768 widths without page overflow and mobile swipe navigation",
+    "Automatic leftward motion and pause control",
     "Directory add/remove automatically refreshes gallery count"
   ]
 }

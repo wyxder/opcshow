@@ -660,6 +660,7 @@ function Honors() {
           </button>
         }
       />
+      <CertificateGallery />
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="order-2 min-w-0 lg:order-2 lg:col-span-8">
           {/* 轻量分段控件：按类型筛选 */}
@@ -749,8 +750,6 @@ function Honors() {
           </div>
         </div>
       </div>
-
-      <CertificateGallery />
 
       <Modal open={open} onClose={() => setOpen(false)} title="竞赛荣誉全览" kicker="16 AWARDS · 2025 — 2026">
         <div className="divide-y divide-ink/10 px-5">

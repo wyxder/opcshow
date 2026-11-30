@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowUpRight, Award, ChevronLeft, ChevronRight, ImageOff, ZoomIn, ZoomOut } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, ImageOff, Pause, Play, ZoomIn, ZoomOut } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import certificates from 'virtual:certificates'
 import { Modal } from '@/components/ui/Modal'
+import { usePrefersReducedMotion } from '@/lib/utils'
 import './CertificateGallery.css'
 
 type Certificate = (typeof certificates)[number]
@@ -34,12 +35,19 @@ function CertificateImage({ certificate, full = false }: { certificate: Certific
 }
 
 export function CertificateGallery() {
-  const [expanded, setExpanded] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const [inView, setInView] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const reduce = usePrefersReducedMotion()
+  const rail = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null)
+  const suppressClick = useRef(false)
   const [active, setActive] = useState<number | null>(null)
   const [zoom, setZoom] = useState(false)
   const touch = useRef<{ x: number; y: number } | null>(null)
   const viewer = useRef<HTMLDivElement>(null)
-  const heading = useRef<HTMLHeadingElement>(null)
   const current = active === null ? null : certificates[active]
   const close = useCallback(() => { setActive(null); setZoom(false) }, [])
   const navigate = useCallback((direction: number) => {
@@ -61,23 +69,83 @@ export function CertificateGallery() {
 
   useEffect(() => { viewer.current?.scrollTo(0, 0) }, [active, zoom])
 
+  useEffect(() => {
+    if (!rail.current) return
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: .1 })
+    observer.observe(rail.current)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const element = rail.current
+    if (!element || paused || hovered || focused || active !== null || reduce || !inView) return
+    let frame = 0
+    let previous = 0
+    let position = element.scrollLeft
+    const tick = (time: number) => {
+      if (previous && !document.hidden) {
+        position += Math.min(time - previous, 50) * .025
+        const end = element.scrollWidth - element.clientWidth
+        if (position >= end && end > 0) position = 0
+        element.scrollLeft = position
+      }
+      previous = time
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [paused, hovered, focused, active, reduce, inView])
+
+  const scrollCards = (direction: number) => {
+    const element = rail.current
+    if (!element) return
+    setPaused(true)
+    const step = (element.querySelector('button')?.getBoundingClientRect().width ?? 320) + 24
+    const end = element.scrollWidth - element.clientWidth
+    const left = direction > 0 && element.scrollLeft >= end - 2 ? 0 : direction < 0 && element.scrollLeft <= 2 ? end : element.scrollLeft + step * direction
+    element.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' })
+  }
+
   if (!certificates.length) return null
-  const visible = expanded ? certificates : certificates.slice(0, 6)
   return (
-    <div className="certificate-gallery" aria-labelledby="certificate-heading">
+    <div className="certificate-gallery" aria-labelledby="certificate-heading"
+      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
       <div className="certificate-intro">
         <div>
-          <p className="kicker mb-2">THE CERTIFICATE COLLECTION</p>
-          <h3 id="certificate-heading" ref={heading} tabIndex={-1} className="flex items-center gap-2 text-xl font-extrabold sm:text-2xl">
-            每一份努力，都有回响 <Award size={22} aria-hidden="true" />
-          </h3>
-          <p className="mt-2 text-sm text-ink/65">把走过的路，收藏在这里。点开证书，看看每一份收获。</p>
+          <h3 id="certificate-heading">奖墙 · <span className="certificate-count"><strong>{certificates.length}</strong></span> 张珍藏</h3>
+          <p className="certificate-hint"><span>DRAG TO EXPLORE</span><span>左右滑动 · 点击看大图</span></p>
         </div>
-        <span className="certificate-count"><strong>{String(certificates.length).padStart(2, '0')}</strong> 份珍藏</span>
+        <div className="certificate-navigation">
+          {!reduce && <button className="certificate-round certificate-play" aria-label={paused ? '播放证书自动滚动' : '暂停证书自动滚动'} aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? <Play size={16} /> : <Pause size={16} />}</button>}
+          <button className="certificate-round" aria-label="向左浏览证书" onClick={() => scrollCards(-1)}><ChevronLeft size={23} /></button>
+          <button className="certificate-round" aria-label="向右浏览证书" onClick={() => scrollCards(1)}><ChevronRight size={23} /></button>
+        </div>
       </div>
 
-      <div id="certificate-grid" className="certificate-grid">
-        {visible.map((certificate, index) => (
+      <div ref={rail} className="certificate-rail" role="region" aria-label="证书横向浏览" tabIndex={0}
+        onScroll={(event) => { const element = event.currentTarget; setProgress(element.scrollLeft / Math.max(1, element.scrollWidth - element.clientWidth)) }}
+        onWheel={() => setPaused(true)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); scrollCards(event.key === 'ArrowLeft' ? -1 : 1) }
+        }}
+        onPointerDown={(event) => {
+          suppressClick.current = false
+          setPaused(true)
+          if (event.pointerType === 'mouse' && event.button === 0) drag.current = { x: event.clientX, left: event.currentTarget.scrollLeft, moved: false }
+        }}
+        onPointerMove={(event) => {
+          const start = drag.current
+          if (!start) return
+          const delta = event.clientX - start.x
+          if (Math.abs(delta) > 6) { start.moved = true; suppressClick.current = true; event.currentTarget.setPointerCapture(event.pointerId) }
+          if (start.moved) { event.currentTarget.scrollLeft = start.left - delta; event.currentTarget.classList.add('is-dragging') }
+        }}
+        onPointerUp={(event) => { drag.current = null; event.currentTarget.classList.remove('is-dragging'); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId) }}
+        onPointerCancel={(event) => { drag.current = null; event.currentTarget.classList.remove('is-dragging') }}
+        onClickCapture={(event) => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false } }}>
+        {certificates.map((certificate, index) => (
           <button
             key={certificate.id}
             className="certificate-card"
@@ -85,13 +153,13 @@ export function CertificateGallery() {
             aria-haspopup="dialog"
             onClick={() => { setZoom(false); setActive(index) }}
           >
+            <span className="certificate-pin" aria-hidden="true" />
+            <span className="certificate-card-top"><span>COLLECTION / {String(index + 1).padStart(2, '0')}</span><ZoomIn size={15} aria-hidden="true" /></span>
             <span className="certificate-mat">
-              <span className="certificate-pin" aria-hidden="true" />
               <CertificateImage certificate={certificate} />
               <span className="certificate-view"><ZoomIn size={14} aria-hidden="true" />查看大图</span>
             </span>
             <span className="certificate-caption">
-              <span className="font-mono text-xs text-ink/55">{String(index + 1).padStart(2, '0')}</span>
               <span className="min-w-0 flex-1 break-words text-sm font-semibold">{certificate.title}</span>
               <ArrowUpRight size={17} className="shrink-0" aria-hidden="true" />
             </span>
@@ -99,18 +167,7 @@ export function CertificateGallery() {
         ))}
       </div>
 
-      <div className="certificate-footer">
-        <span className="text-xs text-ink/65" aria-live="polite">已展示 {visible.length} / {certificates.length} 份 · 点击可浏览全部</span>
-        {certificates.length > 6 && <button
-          className="btn min-h-11 !text-xs"
-          aria-expanded={expanded}
-          aria-controls="certificate-grid"
-          onClick={() => {
-            setExpanded(!expanded)
-            if (expanded) heading.current?.focus()
-          }}
-        >{expanded ? '收起证书' : `展开全部 ${certificates.length} 份`}<ArrowDown size={15} className={expanded ? 'rotate-180' : ''} /></button>}
-      </div>
+      <div className="certificate-progress" aria-hidden="true"><span style={{ left: `${progress * 80}%` }} /></div>
 
       <Modal open={current !== null} onClose={close} title="证书大图" kicker="CERTIFICATE ARCHIVE" className="certificate-modal max-w-5xl">
         {current && <>
