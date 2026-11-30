@@ -7,14 +7,14 @@
  * 运行：npm run check:api
  */
 import { spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
-const dataDir = join(root, 'node_modules', '.api-check')
-rmSync(dataDir, { recursive: true, force: true })
-mkdirSync(dataDir, { recursive: true })
+const dataDir = await mkdtemp(join(tmpdir(), 'wyx-api-check-'))
 
 const port = 18000 + Math.floor(Math.random() * 500)
 const base = `http://127.0.0.1:${port}`
@@ -461,7 +461,7 @@ try {
   fail(err.message)
 } finally {
   child.kill()
-  rmSync(dataDir, { recursive: true, force: true })
+  try { rmSync(dataDir, { recursive: true, force: true }) } catch { /* 临时目录清理失败可忽略 */ }
   if (problems) {
     console.error(`\n[check-api] ${problems} 项失败`)
     process.exit(1)
