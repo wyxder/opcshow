@@ -40,6 +40,7 @@ import { projects } from '@/data/projects'
 import type { Project } from '@/data/projects'
 import { cn, usePrefersReducedMotion } from '@/lib/utils'
 import { personJsonLd, useSeo } from '@/lib/seo'
+import { lookupMedia } from '@/data/media'
 
 const colorMap: Record<string, string> = {
   lime: 'rgb(var(--c-lime))',
@@ -744,6 +745,9 @@ function Honors() {
         </div>
       </div>
 
+      <div className="mt-6">
+        <CertificateGallery />
+      </div>
     </section>
   )
 }
@@ -884,6 +888,8 @@ function ScenePhoto({ shot }: { shot: SceneShot }) {
     <img
       src={shot.image}
       alt={shot.caption}
+      width={480}
+      height={360}
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
@@ -1026,10 +1032,12 @@ function SceneWall() {
   }, [active])
 
   const activeIdx = active ? matchShots.findIndex((m) => m.id === active.id) : -1
+  // 灯箱主图优先用已登记的 960px webp 中图（KB 级、秒开），完整原图通过「查看原图」按钮在新窗口打开
+  const fullMedia = active?.full ? lookupMedia(active.full) : null
 
   return (
     <section id="scenes" className="scroll-mt-28">
-      <CertificateGallery />
+
       <SectionHead
         title="现场瞬间"
         en="SNAP SHOTS"
@@ -1088,7 +1096,7 @@ function SceneWall() {
               />
               <img
                 key={active.id}
-                src={active.full ?? active.image}
+                src={fullMedia?.src ?? active.full ?? active.image}
                 alt={active.caption}
                 onLoad={() => setImgLoaded(true)}
                 onError={(e) => { e.currentTarget.src = active.image ?? ''; setImgLoaded(true) }}
@@ -1141,14 +1149,26 @@ function SceneWall() {
               <p className="font-mono text-[9.5px] tracking-wide text-ink/45">
                 {active.meta} · ← → 切换 · ESC 关闭
               </p>
-              {active.momentId && (
-                <Link
-                  to={`/life/moments?post=${active.momentId}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border-1.5 border-ink bg-lime px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-wide transition hover:-translate-y-0.5 hover:shadow-hard-sm active:translate-y-0"
-                >
-                  查看朋友圈原帖 <ArrowUpRight size={13} />
-                </Link>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {active.full && (
+                  <a
+                    href={active.full}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border-1.5 border-ink bg-cream px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-wide transition hover:-translate-y-0.5 hover:shadow-hard-sm active:translate-y-0"
+                  >
+                    查看原图 <ArrowUpRight size={13} />
+                  </a>
+                )}
+                {active.momentId && (
+                  <Link
+                    to={`/life/moments?post=${active.momentId}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border-1.5 border-ink bg-lime px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-wide transition hover:-translate-y-0.5 hover:shadow-hard-sm active:translate-y-0"
+                  >
+                    查看朋友圈原帖 <ArrowUpRight size={13} />
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         )}

@@ -38,10 +38,16 @@ export function certificatesPlugin(): Plugin {
         const media = catalog[url]
         const derivative = media && await stat(path.join(publicDir, media.src)).catch(() => null)
         // A replaced original must not keep showing an old generated preview.
-        const preview = derivative && derivative.mtimeMs >= sourceStat.mtimeMs ? base + media.src.slice(1) : original
+        const useDerivative = !!(derivative && derivative.mtimeMs >= sourceStat.mtimeMs)
+        const preview = useDerivative ? base + media!.src.slice(1) : original
+        // 派生缩略图的响应式候选（480/960），交给浏览器按卡片尺寸选最小可用图，减少卡片带宽与解码开销
+        const previewSrcSet = useDerivative && media!.srcSet
+          ? media!.srcSet.split(',').map((part: string) => base + part.trim().replace(/^\//, '')).join(', ')
+          : ''
+        const previewSizes = useDerivative ? '(max-width: 640px) 76vw, 300px' : ''
         const stem = name.replace(imagePattern, '')
         const title = /^(\d[\d-]*|微信图片.*|屏幕截图.*|下载.*)$/.test(stem) ? `证书珍藏 · ${String(index + 1).padStart(2, '0')}` : stem
-        return { id: name, title, original, preview }
+        return { id: name, title, original, preview, previewSrcSet, previewSizes }
       }))
       return `export default ${JSON.stringify(entries)}`
     },

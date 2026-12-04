@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 declare module 'virtual:certificates' {
-  const certificates: { id: string; title: string; original: string; preview: string }[]
+  const certificates: { id: string; title: string; original: string; preview: string; previewSrcSet?: string; previewSizes?: string }[]
   export default certificates
 }
 

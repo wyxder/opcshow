@@ -1,34 +1,357 @@
-.pull-light { display: none; }
-@media (min-width: 1024px) {
-  #daynight.pull-light-original { display: none; }
-  .pull-light { --pull: 0px; position: relative; display: block; width: 80px; height: 44px; margin-left: 12px; isolation: isolate; color: #514637; }
-  .pull-light-shade { position: absolute; left: 0; top: -7px; width: 80px; height: 58px; overflow: visible; filter: drop-shadow(0 4px 5px #46341e25); pointer-events: none; }
-  .lamp-stem { stroke: #7f715b; stroke-width: 3; }
-  .lamp-cap { fill: #cfaf78; stroke: #77644c; stroke-width: 1.3; }
-  .lamp-shell { fill: #ead0a1; stroke: #806b4c; stroke-width: 1.4; transition: fill .45s; }
-  .lamp-rim { fill: #ffeabb; stroke: #806b4c; stroke-width: 1.3; transition: fill .45s; }
-  .lamp-bulb { fill: #fff6ce; filter: drop-shadow(0 0 7px #ffe69b); transition: fill .45s, filter .45s; }
-  .lamp-shine { fill: none; stroke: #fff8df; stroke-width: 3; stroke-linecap: round; opacity: .6; }
-  .pull-light-halo { position: absolute; top: 28px; left: -34px; width: 148px; height: 115px; background: radial-gradient(ellipse at 50% 0, #ffe7a65c, #ffe7a600 70%); clip-path: polygon(30% 0,70% 0,100% 100%,0 100%); pointer-events: none; transition: opacity .45s; }
-  .pull-light-cord { position: absolute; top: 43px; left: 39px; width: 2px; height: calc(29px + var(--pull)); background: repeating-linear-gradient(to bottom,#8f795a 0 3px,#d7c7a9 3px 5px); transform-origin: top; transition: height .55s cubic-bezier(.2,1.6,.4,1); pointer-events: none; }
-  .pull-light-handle { position: absolute; top: 58px; left: 18px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none; user-select: none; transform: translateY(var(--pull)); transition: transform .55s cubic-bezier(.2,1.6,.4,1); }
-  .pull-light-grip { display: block; width: 13px; height: 22px; border: 1px solid #887250; border-radius: 8px 8px 10px 10px; background: linear-gradient(90deg,#d9b77e,#f8dfb0 42%,#bc985c); box-shadow: 0 3px 5px #3e2f2426; transition: box-shadow .2s; }
-  .pull-light-handle:hover .pull-light-grip, .pull-light-handle:focus-visible .pull-light-grip { box-shadow: 0 0 0 5px #ead0a138,0 3px 7px #3e2f2430; }
-  .pull-light-handle:focus-visible { outline: 2px solid #b98b3d; outline-offset: 2px; border-radius: 50%; }
-  .pull-light.is-pulling .pull-light-cord, .pull-light.is-pulling .pull-light-handle { transition: none; }
-  .pull-light.is-pulling .pull-light-handle { cursor: grabbing; }
-  .pull-light.is-armed .pull-light-grip { box-shadow: 0 0 0 6px #eec86c48,0 0 18px #ffe6a0; }
-  .pull-light-hint { position: absolute; right: 88px; top: 54px; width: max-content; padding: 9px 12px; border: 1px solid #bda98855; border-radius: 12px 4px 12px 12px; background: #fffaf0ed; box-shadow: 0 4px 18px #3027190d; pointer-events: none; transition: background .3s,color .3s; }
-  .pull-light-hint strong { display: block; font-size: 12px; font-weight: 600; }
-  .pull-light-hint span { display: block; margin-top: 3px; font-size: 10px; opacity: .7; }
-  .pull-light.is-night { color: #e5e7f3; }
-  .pull-light.is-night .lamp-shell { fill: #626b86; stroke: #a3adc7; }
-  .pull-light.is-night .lamp-rim { fill: #40475e; stroke: #9ea8c1; }
-  .pull-light.is-night .lamp-bulb { fill: #8a93ac; filter: none; }
-  .pull-light.is-night .pull-light-halo { opacity: 0; }
-  .pull-light.is-night .pull-light-hint { background: #252d44ed; border-color: #96a8d04d; }
-  .pull-light.just-switched .pull-light-shade { animation: pull-lamp-sway .7s ease-out; transform-origin: 50% 0; }
-  .pull-light-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pull-light {
+  display: none;
 }
-@keyframes pull-lamp-sway { 0% { transform: rotate(0); } 25% { transform: rotate(-7deg); } 55% { transform: rotate(4deg); } 80% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
-@media (prefers-reduced-motion: reduce) { .pull-light *, .pull-light *::before { animation: none !important; transition: none !important; } }
+
+@media (min-width: 1024px) {
+  #daynight.pull-light-original {
+    display: none;
+  }
+
+  .pull-light {
+    --pull: 0px;
+    position: relative;
+    display: block;
+    width: 80px;
+    height: 44px;
+    margin-left: 12px;
+    isolation: isolate;
+    color: #514637;
+  }
+
+  .pull-light-shade {
+    position: absolute;
+    left: 0;
+    top: -7px;
+    width: 80px;
+    height: 58px;
+    overflow: visible;
+    filter: drop-shadow(0 4px 5px #46341e25);
+    pointer-events: none;
+  }
+
+  .lamp-stem {
+    stroke: #7f715b;
+    stroke-width: 3;
+  }
+
+  .lamp-cap {
+    fill: #cfaf78;
+    stroke: #77644c;
+    stroke-width: 1.3;
+  }
+
+  .lamp-shell {
+    fill: #ead0a1;
+    stroke: #806b4c;
+    stroke-width: 1.4;
+    transition: fill .45s;
+  }
+
+  .lamp-rim {
+    fill: #ffeabb;
+    stroke: #806b4c;
+    stroke-width: 1.3;
+    transition: fill .45s;
+  }
+
+  .lamp-bulb {
+    fill: #fff6ce;
+    filter: drop-shadow(0 0 7px #ffe69b);
+    transition: fill .45s, filter .45s;
+  }
+
+  .lamp-shine {
+    fill: none;
+    stroke: #fff8df;
+    stroke-width: 3;
+    stroke-linecap: round;
+    opacity: .6;
+  }
+
+  .pull-light-halo {
+    position: absolute;
+    top: 28px;
+    left: -34px;
+    width: 148px;
+    height: 115px;
+    background: radial-gradient(ellipse at 50% 0, #ffe7a65c, #ffe7a600 70%);
+    clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+    pointer-events: none;
+    transition: opacity .45s;
+  }
+
+  .pull-light-cord {
+    position: absolute;
+    top: 43px;
+    left: 39px;
+    width: 2px;
+    height: calc(29px + var(--pull));
+    background: repeating-linear-gradient(to bottom, #8f795a 0 3px, #d7c7a9 3px 5px);
+    transform-origin: top;
+    transition: height .55s cubic-bezier(.2, 1.6, .4, 1);
+    pointer-events: none;
+  }
+
+  .pull-light-handle {
+    position: absolute;
+    top: 58px;
+    left: 18px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transform: translateY(var(--pull));
+    transition: transform .55s cubic-bezier(.2, 1.6, .4, 1);
+  }
+
+  .pull-light-grip {
+    display: block;
+    width: 13px;
+    height: 22px;
+    border: 1px solid #887250;
+    border-radius: 8px 8px 10px 10px;
+    background: linear-gradient(90deg, #d9b77e, #f8dfb0 42%, #bc985c);
+    box-shadow: 0 3px 5px #3e2f2426;
+    transition: box-shadow .2s;
+  }
+
+  .pull-light-handle:hover .pull-light-grip,
+  .pull-light-handle:focus-visible .pull-light-grip {
+    box-shadow: 0 0 0 5px #ead0a138, 0 3px 7px #3e2f2430;
+  }
+
+  .pull-light-handle:focus-visible {
+    outline: 2px solid #b98b3d;
+    outline-offset: 2px;
+    border-radius: 50%;
+  }
+
+  .pull-light.is-pulling .pull-light-cord,
+  .pull-light.is-pulling .pull-light-handle {
+    transition: none;
+  }
+
+  .pull-light.is-pulling .pull-light-handle {
+    cursor: grabbing;
+  }
+
+  .pull-light.is-armed .pull-light-grip {
+    box-shadow: 0 0 0 6px #eec86c48, 0 0 18px #ffe6a0;
+  }
+
+  .pull-light-hint {
+    position: absolute;
+    right: 88px;
+    top: 54px;
+    width: max-content;
+    padding: 9px 12px;
+    border: 1px solid #bda98855;
+    border-radius: 12px 4px 12px 12px;
+    background: #fffaf0ed;
+    box-shadow: 0 4px 18px #3027190d;
+    pointer-events: none;
+    transition: background .3s, color .3s;
+  }
+
+  .pull-light-hint strong {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .pull-light-hint span {
+    display: block;
+    margin-top: 3px;
+    font-size: 10px;
+    opacity: .7;
+  }
+
+  .pull-light.is-night {
+    color: #e5e7f3;
+  }
+
+  .pull-light.is-night .lamp-shell {
+    fill: #626b86;
+    stroke: #a3adc7;
+  }
+
+  .pull-light.is-night .lamp-rim {
+    fill: #40475e;
+    stroke: #9ea8c1;
+  }
+
+  .pull-light.is-night .lamp-bulb {
+    fill: #8a93ac;
+    filter: none;
+  }
+
+  .pull-light.is-night .pull-light-halo {
+    opacity: 0;
+  }
+
+  .pull-light.is-night .pull-light-hint {
+    background: #252d44ed;
+    border-color: #96a8d04d;
+  }
+
+  .pull-light.just-switched .pull-light-shade {
+    animation: pull-lamp-sway .7s ease-out;
+    transform-origin: 50% 0;
+  }
+
+  .pull-light-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@keyframes pull-lamp-sway {
+  0% {
+    transform: rotate(0);
+  }
+
+  25% {
+    transform: rotate(-7deg);
+  }
+
+  55% {
+    transform: rotate(4deg);
+  }
+
+  80% {
+    transform: rotate(-2deg);
+  }
+
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .pull-light *,
+  .pull-light *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==== 拉绳灯上移贴近顶部 + 交互增强（后加载，覆盖成品内联样式；sync 不同步本文件，持久生效） ==== */
+@media (min-width: 1024px) {
+
+  /* 整体向上抬升，灯罩贴近视口最上方，像从页面顶端垂下 */
+  .pull-light {
+    transform: translateY(-26px);
+  }
+
+  .pull-light-shade {
+    transition: transform .4s cubic-bezier(.3, 1.6, .5, 1);
+  }
+
+  .pull-light:hover .pull-light-shade {
+    transform: translateY(-3px);
+  }
+
+  .pull-light:focus-within .pull-light-shade {
+    transform: translateY(-3px);
+  }
+
+  /* 白天灯泡缓慢呼吸发光；夜间熄灯时停止 */
+  .pull-light .lamp-bulb {
+    animation: pull-bulb-glow 3.4s ease-in-out infinite;
+  }
+
+  .pull-light.is-night .lamp-bulb {
+    animation: none;
+  }
+
+  /* 拉绳越过阈值时灯泡更亮，反馈“就要触发” */
+  .pull-light.is-armed .lamp-bulb {
+    animation: none;
+    filter: drop-shadow(0 0 15px #ffe28a) brightness(1.15);
+  }
+
+  .pull-light-halo {
+    transition: opacity .45s ease, transform .45s ease;
+  }
+
+  .pull-light:hover .pull-light-halo {
+    transform: scale(1.06);
+  }
+
+  /* 主题按钮（🎨 #themes）交互增强：弹性过渡 + 悬停光晕 + 点击回弹 + 打开时脉冲 */
+  #themes {
+    transition: transform .45s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s ease, background-color .3s ease;
+  }
+
+  #themes:hover {
+    transform: rotate(-14deg) scale(1.14);
+    box-shadow: 0 0 0 4px rgb(255 255 255 / .16), 0 8px 20px rgb(20 20 15 / .18);
+  }
+
+  #themes:active {
+    transform: rotate(-22deg) scale(.9);
+    transition-duration: .12s;
+  }
+
+  #themes:focus-visible {
+    outline: 2px solid #b98b3d;
+    outline-offset: 3px;
+  }
+
+  #themes.on {
+    animation: theme-btn-pulse .5s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .pull-light,
+  .pull-light * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  #themes {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes pull-bulb-glow {
+
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px #ffe69b);
+  }
+
+  50% {
+    filter: drop-shadow(0 0 13px #ffe28a);
+  }
+}
+
+@keyframes theme-btn-pulse {
+  0% {
+    transform: scale(1);
+  }
+
+  40% {
+    transform: scale(1.16) rotate(-10deg);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
