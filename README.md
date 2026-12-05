@@ -20,13 +20,6 @@
 | **构建产物（2026-11-30 实测）** | 2834 modules；**入口 JS 93.25 KB（gzip 40.27）**、首屏 CSS 151.25 KB（gzip 25.18）、Home 47.77 KB（gzip 14.42）、AICharacter 79.71 KB（gzip 31.89）、vendor-3d 879.36 KB（gzip 237.73）、vendor-editor 680.58 KB（gzip 241.69）；预渲染 **8 个静态页 + 6 张文章 OG**；`sitemap.xml` **17 条** + `rss.xml` 6 篇 |
 | **运行环境** | 前端 Node ≥ 18（Vite 5）；服务端建议 Node 22（镜像 `node:22-alpine`），零第三方依赖 |
 
-> ⚠️ **诚实声明（2026-11-30 校准）**
-> 1. **内容默认仍是「代码里的常量」**：13 个前台页面直接 `import src/data/*.ts`；`src/services/hydrate.ts` 在启动时并行 `GET /api/content/*` + `/api/profile` 并**原地替换**数组（后台改→前台生效），未配 `VITE_API_BASE` 时退回本地快照。
-> 2. **服务端是真实可运行的**：零 npm 依赖，`check:api` **60 项断言**（登录/RBAC、状态机、乐观锁、留言审核、文件直传/分享、AI 缓存与上下文、数字人预算边界、埋点看板、简历、备份、OpenAPI）本次全部通过；数据落在 `server/data/*.json`（原子写 + 串行队列，不是数据库）。
-> 3. **AI 与数字人依赖你自备密钥**：未配置 `AI_BASE_URL` / `AI_API_KEY` 时服务端只做「BM25 检索摘录」，不冒充模型；前端再叠一层作者预置问答。数字人的 ASR / TTS / 形象生成需 `SILICONFLOW_API_KEY` / `MODELSCOPE_API_KEY`，缺 Key 时对应接口不启用。
-> 4. **存在若干「已写但未接入」的模块（如实标注）**：`server/routes/shares.mjs`（数字人配置分享 `/api/ai/shares/*` 路由未在入口挂载）、`server/lib/instance-lock.mjs` + `maintenance.mjs` + `backup.mjs`（单实例锁、定时加密备份未接入运行链）、前端 `features/ai-avatar/lib/supabase.ts` 与已安装的 `echarts` 依赖**当前代码未实际引用**、后台 `DiagnosticsPage` 未接入路由。
-> 5. **真实媒体已接入一部分**：`media.generated.json` 登记 **75 条真实媒体**（旅行 / 比赛 / 证书 / 项目等），`public/images` 共 117 张原始图；仍有部分位置回落到 `Plate` / `TripArt` 程序化图形，音乐盒无音源时明示「试听暂缺」。
-
 ---
 
 ## 🛠️ 技术栈

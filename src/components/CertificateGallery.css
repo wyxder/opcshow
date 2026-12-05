@@ -5,7 +5,6 @@
     overflow: hidden;
     border-radius: 14px;
     background-color: transparent;
-    background-image: none;
 }
 
 .certificate-intro {
@@ -418,61 +417,5 @@
 
     .certificate-card:hover {
         transform: none;
-    }
-}
-
-/* 两行双向跑马灯：上排向左、下排向右；边缘渐隐融入页面 */
-.certificate-marquees {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    padding: 10px 0 6px;
-}
-
-.certificate-marquee {
-    position: relative;
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, #000 3%, #000 97%, transparent 100%);
-}
-
-.certificate-track {
-    display: flex;
-    width: max-content;
-    will-change: transform;
-}
-
-.certificate-track.is-paused {
-    animation-play-state: paused;
-}
-
-.certificate-marquee:hover .certificate-track,
-.certificate-marquee:focus-within .certificate-track {
-    animation-play-state: paused;
-}
-
-.certificate-marquee-row {
-    display: flex;
-    flex: 0 0 auto;
-    gap: 18px;
-    padding-right: 18px;
-}
-
-.certificate-marquee .certificate-card {
-    flex: 0 0 300px;
-}
-
-@media (max-width:767px) {
-    .certificate-marquees {
-        gap: 14px;
-    }
-
-    .certificate-marquee-row {
-        gap: 14px;
-        padding-right: 14px;
-    }
-
-    .certificate-marquee .certificate-card {
-        flex-basis: min(76vw, 280px);
     }
 }

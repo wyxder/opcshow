@@ -148,7 +148,7 @@
   .pull-light-hint {
     position: absolute;
     right: 88px;
-    top: 54px;
+    top: 86px;
     width: max-content;
     padding: 9px 12px;
     border: 1px solid #bda98855;
@@ -251,9 +251,9 @@
 /* ==== 拉绳灯上移贴近顶部 + 交互增强（后加载，覆盖成品内联样式；sync 不同步本文件，持久生效） ==== */
 @media (min-width: 1024px) {
 
-  /* 整体向上抬升，灯罩贴近视口最上方，像从页面顶端垂下 */
+  /* 拉绳灯整体向上抬升，灯泡贴到屏幕最上边缘 */
   .pull-light {
-    transform: translateY(-26px);
+    transform: translateY(-32px);
   }
 
   .pull-light-shade {
@@ -291,18 +291,22 @@
     transform: scale(1.06);
   }
 
-  /* 主题按钮（🎨 #themes）交互增强：弹性过渡 + 悬停光晕 + 点击回弹 + 打开时脉冲 */
+  /* 房间主题按钮（#themes）：与拉绳灯一起上移；仅旋转/光晕/亮度反馈，点击不做放大 */
   #themes {
-    transition: transform .45s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s ease, background-color .3s ease;
+    position: relative;
+    isolation: isolate;
+    transform: translateY(-16px);
+    transition: transform .45s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s ease, background-color .3s ease, filter .15s ease;
   }
 
   #themes:hover {
-    transform: rotate(-14deg) scale(1.14);
+    transform: translateY(-16px) rotate(-14deg);
     box-shadow: 0 0 0 4px rgb(255 255 255 / .16), 0 8px 20px rgb(20 20 15 / .18);
   }
 
   #themes:active {
-    transform: rotate(-22deg) scale(.9);
+    transform: translateY(-15px) rotate(-20deg);
+    filter: brightness(.94);
     transition-duration: .12s;
   }
 
@@ -311,8 +315,20 @@
     outline-offset: 3px;
   }
 
+  /* 点击打开主题面板后，按钮外圈出现旋转彩虹环（红橙黄蓝紫，不含绿色；不放大） */
   #themes.on {
-    animation: theme-btn-pulse .5s ease;
+    background: transparent;
+    box-shadow: 0 0 0 4px rgb(255 255 255 / .2), 0 8px 22px rgb(0 0 0 / .26);
+  }
+
+  #themes.on::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #ff5f6d, #ff9a3d, #ffe26f, #3a5cff, #a78bfa, #ff5f6d);
+    animation: themes-rainbow-rotate 4s linear infinite;
+    z-index: -1;
   }
 }
 
@@ -324,7 +340,8 @@
     transition: none !important;
   }
 
-  #themes {
+  #themes,
+  #themes::before {
     animation: none !important;
     transition: none !important;
   }
@@ -341,17 +358,8 @@
     filter: drop-shadow(0 0 13px #ffe28a);
   }
 }
-
-@keyframes theme-btn-pulse {
-  0% {
-    transform: scale(1);
-  }
-
-  40% {
-    transform: scale(1.16) rotate(-10deg);
-  }
-
-  100% {
-    transform: scale(1);
+@keyframes themes-rainbow-rotate {
+  to {
+    transform: rotate(360deg);
   }
 }
