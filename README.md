@@ -1,7 +1,6 @@
 # 🚀 WYX.SPACE · 晓叶的主页
-<img width="2470" height="1352" alt="image" src="https://github.com/user-attachments/assets/639a2d01-0ea2-4d01-a222-3c9350a27ef0" />
-
 [![React][react-badge]][react-url] [![TypeScript][ts-badge]][ts-url] [![Vite][vite-badge]][vite-url] [![Tailwind CSS][tw-badge]][tw-url] [![Framer Motion][fm-badge]][fm-url] [![React Router][rr-badge]][rr-url] [![Three.js][three-badge]][three-url] [![CodeMirror][cm-badge]][cm-url] [![Lucide][lu-badge]][lu-url] [![Node][node-badge]][node-url] [![Docker][docker-badge]][docker-url]
+<img width="2470" height="1352" alt="image" src="https://github.com/user-attachments/assets/639a2d01-0ea2-4d01-a222-3c9350a27ef0" />
 把「简历 + 作品集 + 博客 + 生活记录 + AI 数字人 + 全屏 3D 首页 + 管理后台 + 自建 API」装进同一个仓库。
 前台是 React SPA（4 套可切换主题 + CSS 第 5 套色板、6 篇长文、⌘K 检索、PWA 离线壳、3D 房间首屏、Live2D 数字人），服务端是零 npm 依赖的 Node API（内容状态机、留言审核、文件签名直传、埋点聚合、AI 网关 + 站内 RAG、数字人 ASR/TTS/形象生成）。
 
