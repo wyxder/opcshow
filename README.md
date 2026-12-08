@@ -1,4 +1,4 @@
-# 🚀 WYX.SPACE · 晓叶的主页
+# 🚀 晓叶 · 欢迎来到我的 3D 世界
 [![React][react-badge]][react-url] [![TypeScript][ts-badge]][ts-url] [![Vite][vite-badge]][vite-url] [![Tailwind CSS][tw-badge]][tw-url] [![Framer Motion][fm-badge]][fm-url] [![React Router][rr-badge]][rr-url] [![Three.js][three-badge]][three-url] [![CodeMirror][cm-badge]][cm-url] [![Lucide][lu-badge]][lu-url] [![Node][node-badge]][node-url] [![Docker][docker-badge]][docker-url]
 <img width="2470" height="1352" alt="image" src="https://github.com/user-attachments/assets/639a2d01-0ea2-4d01-a222-3c9350a27ef0" />
 把「简历 + 作品集 + 博客 + 生活记录 + AI 数字人 + 全屏 3D 首页 + 管理后台 + 自建 API」装进同一个仓库。
@@ -10,7 +10,7 @@
 
 | 项目 | 说明 |
 |---|---|
-| **产品定位** | 求职作品集 + 个人博客 + 生活记录 + AI 数字人站，单域名多频道（首页 / 生活 / AI知识库 / AI分身 / 我的 / 后台） |
+| **产品定位** | 求职作品集 + 个人博客 + 生活记录 + AI 数字人站，单域名多频道（首页 / 生活 / AI知识库 / AI数字人 / 我的 / 后台） |
 | **架构形态** | 同仓双端：`src/` React SPA + `server/` Node API。**不配 `VITE_API_BASE` 时整站纯前端运行**（静态快照 + localStorage/mock），配了才走同源真实接口 |
 | **路由规模** | 前台 13 个页面（另含 3 条频道重定向 `/work`·`/life`·`/me` + 404）+ **AI 数字人独立模块** + 后台 8 大区块 24 个 Tab；主导航 6 组定义（顶部可见 5 组，百宝箱并入 AI知识库） |
 | **主题系统** | `src/index.css` 定义 **5 套色板块**（纸感极简 / 实验室科技 / 瑞士国际 / 终端极客 / 设计师青春）、63 个去重语义变量；`theme.ts` 切换器实际注册 **4 套**（`swiss` 色板存在但未在切换器暴露，见「已知边界」）；`data-theme` 切换 + `localStorage` 持久化 + 首屏防闪烁 + 打印回落 |
@@ -166,7 +166,7 @@ resume1/
 
 | # | 模块 | 关键文件 | 已实现能力 |
 |---|---|---|---|
-| 1 | **3D 房间首页** | `Home.tsx` · `Room3D.tsx` | 全屏 3D 房间 iframe 首屏、叠层自我介绍与 CTA、技能图谱手风琴、环形项目轮播、荣誉筛选与全览、29 张现场瞬间灯箱、生活入口 |
+| 1 | **3D 房间首页** | `Home.tsx` · `Room3D.tsx` | 全屏 3D 房间 iframe 首屏、叠层自我介绍与 CTA、技能图谱手风琴（技能模块与技术栈双套悬停特效）、环形项目轮播、荣誉筛选与全览、奖墙横向轨道浏览（无进度条）、29 张现场瞬间灯箱、底部合作标语、生活入口 |
 | 2 | **知识库** | `Learn.tsx` · `articles.index.ts` | 分类/标签目录、标题与标签搜索、可折叠导航、文章卡片与阅读入口 |
 | 3 | **长文阅读** | `Reader.tsx` · `BlockView.tsx` | 三级目录（Section→Sub）、目录高亮、**10 种内容块**渲染、代码高亮复制、公式（KaTeX）、阅读位置记忆、本机评论、注入 AI 阅读上下文 |
 | 4 | **AI 助手** | `AIAssistant.tsx` · `services/ai.ts` | 浮屏入口、多模态输入（图/表情/语音）、SSE 流式、阅读上下文注入、可点引用、停止/重试、`source` 角标三态降级 |
@@ -293,6 +293,8 @@ npm run api                  # http://127.0.0.1:8787
 首次启动会：校验口令（缺口令直接拒绝启动）、写入 `server/data/users.json`（scrypt 哈希）与 `sessions.json`、把 `server/seed/content.json` 落成 `content.json`、搭建 BM25 索引。
 
 > 已有 `server/data/users.json` 时，改 `.env` 口令不会覆盖旧哈希；需删除该文件后重启重建账号（后台另有改密接口）。
+
+后台登录走真实账号校验：账号与密码存放在 `server/data/users.json`（scrypt 哈希，明文不入库），登录密码最小长度 4 位；`ADMIN_PASS` / `EDITOR_PASS` 仅用于首次初始化 owner / editor 账号（≥ 8 位）。前端登录页与 `/api/auth/login` 校验口径一致。
 
 ### 3. 前后端联调
 
@@ -514,7 +516,7 @@ curl -b cookie.txt -X PUT http://127.0.0.1:8787/api/content/articles/rag-enginee
 
 ## 📮 联系与许可
 
-邮箱 `wyxcode@qq.com` · 微信 `wyx200265` · 站点 `WYX.SPACE`（西安 / 可远程，实习可 6 个月以上、每周 5 天）。
+邮箱 `wyxcode@qq.com` · 微信 `wyx200265` · 站点「晓叶 · 欢迎来到我的 3D 世界」（`WYX.SPACE`，西安 / 可远程，实习可 6 个月以上、每周 5 天）。
 
 项目为个人作品集，代码手写为主，AI 仅用于辅助；如需转载或引用请保留出处。
 
