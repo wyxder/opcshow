@@ -1231,3 +1231,18 @@
   .skill-row .skill-title { transition: none !important; }
   .tech-chip:hover::after { animation: none !important; }
 }
+/* =============================================================================
+   全局背景音乐播放器（xf-music-player）：固定界面左下角，移动端上移避开底部菜单栏
+   ========================================================================== */
+.app-music-widget { position: fixed; left: 0; bottom: 0; z-index: 55; pointer-events: none; }
+xf-music-player {
+  position: fixed !important;
+  left: 12px !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 0 !important;
+  z-index: 55 !important;
+}
+@media (max-width: 640px) {
+  xf-music-player { left: 6px !important; }
+}

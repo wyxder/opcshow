@@ -9,7 +9,7 @@ export const siteMeta = {
   name: 'WYX.SPACE',
   author: '晓叶',
   url: 'https://wyx.space',
-  title: '晓叶·欢迎来到我的3D世界！',
+  title: '晓叶·欢迎来到3D世界！',
   description: '晓叶的个人动态主页 — AI 全栈 / 智能体开发。项目、学习笔记、生活碎片与成长时间轴。',
   /** 站点缺省主题：没有本地选择的访客用这个（T5：与 wyx:theme 个人覆盖分层） */
   defaultTheme: 'paper' as ThemeId,
@@ -35,7 +35,7 @@ export const links = {
 
 /**
  * 全站数字口径（fx.md D1–D4）。页面文案一律从这里拼，避免同一件事出现两种说法：
- *   · 决赛场次：统一「2026 年 17 场黑客松现场 · 6 场进决赛」
+ *   · 决赛场次：统一「2026 年 7 场黑客松现场 · 6 场进决赛」
  *   · 粉丝口径：分两层 —— 主阵地 2.3w / 全网合计由 platforms 求和自动得出
  *   · 变现金额：统一 1.2w
  */

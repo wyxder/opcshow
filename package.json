@@ -48,6 +48,7 @@
     "react-router-dom": "^6.28.0",
     "tailwind-merge": "^3.7.0",
     "three": "^0.183.2",
+    "xf-music-player": "^1.0.8",
     "zustand": "^5.0.16"
   },
   "devDependencies": {
