@@ -593,6 +593,23 @@ export default function MusicPlayerWidget() {
             el.style.setProperty('bottom', '0', 'important')
             el.style.setProperty('top', 'auto', 'important')
             el.style.setProperty('z-index', '100', 'important')
+            // 直接向组件 shadow root 注入覆盖样式（最可靠，避免依赖 customThemeStyle 生效与否）：
+            // 1) 组件在「页面滚到底部」时会给歌词栏加 .is-page-bottom-hidden（translateY 滑出视野），这里强制保持可见；
+            // 2) 移动端不显示底部歌词栏，并收起为其预留的底部内边距。
+            const inject = () => {
+              const root = el.shadowRoot
+              if (!root || root.querySelector('style[data-wyx-music-overrides]')) return
+              const style = document.createElement('style')
+              style.setAttribute('data-wyx-music-overrides', '')
+              style.textContent = [
+                '.lyrics-control-box.is-page-bottom-hidden{transform:none !important;pointer-events:auto !important;}',
+                '@media (max-width:768px){.lyrics-control-box,.lyrics-control-box.is-page-bottom-hidden{display:none !important;}.music-player-box .control-box{padding-bottom:12px !important;}}',
+              ].join('\n')
+              root.appendChild(style)
+            }
+            inject()
+            window.setTimeout(inject, 400)
+            window.setTimeout(inject, 1500)
           },
         },
       })
