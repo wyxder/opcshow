@@ -416,7 +416,7 @@ export function AIAssistant({ defaultOpen = false }: { defaultOpen?: boolean }) 
             exit={{ scale: 0.85, opacity: 0 }}
             transition={{ duration: 0.15 }}
             onClick={() => setOpen(true)}
-            className="group fixed bottom-[calc(88px_+_env(safe-area-inset-bottom))] right-4 z-[60] flex items-center gap-2.5 rounded-full border-1.5 border-ink bg-lime px-4 py-3 shadow-hard transition hover:-translate-y-0.5 lg:bottom-5 lg:right-5"
+            className="group fixed bottom-[calc(150px_+_env(safe-area-inset-bottom))] right-4 z-[60] flex items-center gap-2.5 rounded-full border-1.5 border-ink bg-lime px-4 py-3 shadow-hard transition hover:-translate-y-0.5 lg:bottom-24 lg:right-5"
           >
             <span className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-1.5 border-ink bg-ink">
               <BotAvatar className="h-full w-full border-0" />

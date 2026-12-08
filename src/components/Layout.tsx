@@ -790,7 +790,7 @@ function BackToTop() {
           transition={{ type: 'spring', stiffness: 360, damping: 28 }}
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="回到顶部"
-          className="fixed bottom-[calc(150px_+_env(safe-area-inset-bottom))] right-4 z-[70] flex h-11 items-center gap-1.5 rounded-full border-1.5 border-ink bg-cream px-3 shadow-hard-sm transition-colors hover:bg-lime lg:bottom-24 lg:right-5"
+          className="fixed bottom-[calc(210px_+_env(safe-area-inset-bottom))] right-4 z-[70] flex h-11 items-center gap-1.5 rounded-full border-1.5 border-ink bg-cream px-3 shadow-hard-sm transition-colors hover:bg-lime lg:bottom-36 lg:right-5"
         >
           <ArrowUp size={15} />
           <span className="font-mono text-[10px] tracking-[0.12em]">TOP</span>

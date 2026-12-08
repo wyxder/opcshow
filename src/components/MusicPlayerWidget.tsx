@@ -467,6 +467,50 @@ const customThemeStyle = `/* 填入调试器的“自定义主题样式”，主
   top: 27px;
   width: 20%;
   height: 26px;
+}
+
+/* =============================================================================
+   歌词动效增强：全屏歌词弹窗当前行「流光 + 发光 + 弹入」；底部歌词栏当前行「发光脉冲」
+   ========================================================================== */
+@keyframes xfLyricPulse {
+  0%, 100% { text-shadow: 0 0 8px rgba(255, 150, 175, .55), 0 0 15px rgba(255, 205, 220, .5); }
+  50% { text-shadow: 0 0 15px rgba(255, 80, 120, .95), 0 0 28px rgba(255, 150, 180, .85); }
+}
+@keyframes xfLyricSweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes xfLyricRise {
+  0% { transform: translateY(7px) scale(.95); opacity: .15; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* 全屏歌词弹窗：当前行浅粉流光背景 + 粉色发光 + 弹入 */
+.xf-pinkcat-theme .fullscreen-lyrics-mask .fullscreen-lyrics-list .lyric-item.active {
+  color: #ff4f7d !important;
+  font-weight: 800 !important;
+  border-radius: 10px;
+  background-image: linear-gradient(90deg, #ffe0ec 0%, #fff5f8 25%, #ffe0ec 50%, #fff5f8 75%, #ffe0ec 100%);
+  background-size: 200% 100%;
+  animation: xfLyricSweep 3.2s linear infinite, xfLyricPulse 1.8s ease-in-out infinite, xfLyricRise .35s cubic-bezier(.22, 1, .36, 1);
+  will-change: transform, background-position;
+}
+
+/* 底部歌词栏：当前行粉色发光脉冲 + 加粗 */
+.xf-pinkcat-theme .lyrics-control-box .lyric-list .lyric-item.active,
+.xf-pinkcat-theme .lyrics-control-box .lyric-list .lyric-item.current {
+  color: #ff3f70 !important;
+  font-weight: 800 !important;
+  letter-spacing: .01em;
+  animation: xfLyricPulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xf-pinkcat-theme .fullscreen-lyrics-mask .fullscreen-lyrics-list .lyric-item.active,
+  .xf-pinkcat-theme .lyrics-control-box .lyric-list .lyric-item.active,
+  .xf-pinkcat-theme .lyrics-control-box .lyric-list .lyric-item.current {
+    animation: none !important;
+  }
 }`
 
 export default function MusicPlayerWidget() {
@@ -492,6 +536,16 @@ export default function MusicPlayerWidget() {
           audioVisualizer: true,
           mode: 'cloud',
           apiUrl: 'https://music.api.xfyun.club/api/v1/music/top?platform=netease&topId=3778678',
+        },
+        hooks: {
+          afterRender: (el) => {
+            // 强制停在界面左下角，避免与右侧悬浮按钮重叠（inline !important 优先于组件默认定位）
+            el.style.setProperty('position', 'fixed', 'important')
+            el.style.setProperty('left', '12px', 'important')
+            el.style.setProperty('right', 'auto', 'important')
+            el.style.setProperty('bottom', '0', 'important')
+            el.style.setProperty('top', 'auto', 'important')
+          },
         },
       })
     } catch (err) {
