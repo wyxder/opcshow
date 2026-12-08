@@ -953,12 +953,10 @@ function FooterChildLink({ child, className }: { child: NavChild; className?: st
 }
 
 function Footer() {
-  const { pathname } = useLocation()
-  // 移动端首页不再重复展示「02 AI 分身」整组：首屏已是 3D 房间，页脚只留其余入口
+  // 移动端页脚：隐藏「我的」分组；首页也展示「04 AI数字人」整组（含声音克隆 / 形象复刻 / 数字人对话）
   const mobileFooterItems = navItems
     .filter((item) => !item.hideInFooter)
     .filter((item) => item.key !== 'me')
-    .filter((item) => !(pathname === '/' && item.key === 'ai'))
   return (
     <footer className="relative z-10 mt-20">
       <div className="border-y-1.5 border-ink bg-ink py-3 text-paper">

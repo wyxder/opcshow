@@ -283,6 +283,8 @@ npm run dev        # http://localhost:5273（host:true，可用局域网 IP 手�
 
 要求：**Node ≥ 18**、npm ≥ 9。`npm run dev` 会自动 `sync-room3d` 并在后端未启动时**自动 fork API**（`WYX_SKIP_API=1` 可关闭）。
 
+> 全站左下角内置背景音乐播放器（`xf-music-player`，粉色猫耳主题）：**桌面端默认展开、移动端默认收起**（点击悬浮窗自行打开，可上下拖动）；挂在 App 根节点**跨路由常驻不中断**，`/admin` 不展示。移动端首页底部导航含「04 AI数字人」入口（声音克隆 / 形象复刻 / 数字人对话）。
+
 ### 2. 服务端（可选）
 
 ```bash

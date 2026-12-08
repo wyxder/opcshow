@@ -535,16 +535,32 @@ const customThemeStyle = `/* 填入调试器的“自定义主题样式”，主
   animation: xfNoteFloat 2s ease-in-out infinite;
   text-shadow: 0 0 6px rgba(255, 120, 150, .8);
 }
-/* 移动端：面板底部抬到菜单栏（约 60px）之上，保证页面滚到最底部时底部歌词栏仍可见 */
+/* 移动端：面板底部抬到菜单栏（约 60px）之上 */
 @media (max-width: 1023px) {
   .xf-pinkcat-theme .music-player-box {
     bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
-/* 移动端不显示底部歌词栏（按需求），并收起为其预留的底部内边距 */
-@media (max-width: 640px) {
+/* 桌面端：组件在页面滚到底部时会给歌词栏加 .is-page-bottom-hidden 并滑出视野，这里强制保持可见 */
+@media (min-width: 769px) {
+  .xf-pinkcat-theme .lyrics-control-box.is-page-bottom-hidden {
+    transform: translateZ(0) !important;
+    pointer-events: auto !important;
+  }
+}
+/* 桌面端悬浮窗支持上下拖动；按钮区域保持手型光标 */
+@media (min-width: 1024px) {
+  .xf-pinkcat-theme .music-player-box { cursor: grab; }
+  .xf-pinkcat-theme .music-player-box:active { cursor: grabbing; }
+  .xf-pinkcat-theme .music-player-box button,
+  .xf-pinkcat-theme .music-player-box .lyrics-control-box,
+  .xf-pinkcat-theme .music-player-box .song-item { cursor: pointer; }
+}
+/* 移动端（含平板）不显示底部歌词栏，并收起为其预留的底部内边距 */
+@media (max-width: 768px) {
   .xf-pinkcat-theme .lyrics-control-box,
-  .xf-pinkcat-theme .lyrics-control-box.has-audio-visualizer {
+  .xf-pinkcat-theme .lyrics-control-box.has-audio-visualizer,
+  .xf-pinkcat-theme .lyrics-control-box.is-page-bottom-hidden {
     display: none !important;
   }
   .xf-pinkcat-theme .music-player-box .control-box {
@@ -558,6 +574,100 @@ const customThemeStyle = `/* 填入调试器的“自定义主题样式”，主
   }
 }`
 
+const PLAYER_OFFSET_KEY = 'wyx.music-player-bottom-offset'
+const OVERRIDE_CSS = [
+  '.music-player-box,.control-box{pointer-events:auto !important;}',
+  'button,.basic-control-btn,.switching-btn,.playlist-btn,.lyric-control{pointer-events:auto !important;}',
+  '@media (min-width:769px){.lyrics-control-box.is-page-bottom-hidden{transform:translateZ(0) !important;pointer-events:auto !important;}}',
+  '@media (max-width:768px){.lyrics-control-box,.lyrics-control-box.is-page-bottom-hidden{display:none !important;}.music-player-box .control-box{padding-bottom:12px !important;}}',
+].join('\n')
+
+function isDesktopLayout() {
+  return typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
+}
+
+function clampPlayerOffset(value: number) {
+  const max = Math.max(0, window.innerHeight - 260)
+  return Math.min(Math.max(0, Math.round(value)), max)
+}
+
+function readPlayerOffset() {
+  try {
+    const parsed = Number(window.localStorage.getItem(PLAYER_OFFSET_KEY))
+    return Number.isFinite(parsed) ? clampPlayerOffset(parsed) : 0
+  } catch {
+    return 0
+  }
+}
+
+function savePlayerOffset(value: number) {
+  try {
+    window.localStorage.setItem(PLAYER_OFFSET_KEY, String(value))
+  } catch {
+    // 隐私模式下 localStorage 不可写，拖动仍然生效，只是不持久化。
+  }
+}
+
+/** 给悬浮播放器加上下拖动能力；移动超过 6px 才视为拖动，避免误伤按钮点击。 */
+function attachVerticalDrag(host: HTMLElement, onCommit: (offset: number) => void) {
+  let pointerId: number | null = null
+  let startY = 0
+  let startOffset = 0
+  let dragging = false
+
+  const currentOffset = () => {
+    const value = Number.parseFloat(host.style.bottom)
+    return Number.isFinite(value) ? value : 0
+  }
+  const applyOffset = (value: number) => {
+    host.style.setProperty('bottom', `${clampPlayerOffset(value)}px`, 'important')
+  }
+  const onPointerDown = (event: PointerEvent) => {
+    if (!isDesktopLayout() || event.button !== 0) return
+    pointerId = event.pointerId
+    startY = event.clientY
+    startOffset = currentOffset()
+    dragging = false
+    // 监听 window 而不是依赖 host 的 pointer capture：shadow DOM 内部的重渲染不会中断拖动。
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
+  }
+  const onPointerMove = (event: PointerEvent) => {
+    if (pointerId !== event.pointerId) return
+    const delta = event.clientY - startY
+    if (!dragging && Math.abs(delta) < 6) return
+    dragging = true
+    applyOffset(startOffset - delta)
+    event.preventDefault()
+  }
+  const finish = (event: PointerEvent) => {
+    if (pointerId !== event.pointerId) return
+    window.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('pointerup', finish)
+    window.removeEventListener('pointercancel', finish)
+    pointerId = null
+    if (dragging) {
+      // 拖动结束后吞掉本次 click，防止松手时误触播放/歌词按钮。
+      const suppressClick = (clickEvent: MouseEvent) => {
+        clickEvent.preventDefault()
+        clickEvent.stopPropagation()
+      }
+      host.addEventListener('click', suppressClick, true)
+      window.setTimeout(() => host.removeEventListener('click', suppressClick, true), 0)
+      onCommit(currentOffset())
+    }
+    dragging = false
+  }
+  host.addEventListener('pointerdown', onPointerDown)
+  return () => {
+    host.removeEventListener('pointerdown', onPointerDown)
+    window.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('pointerup', finish)
+    window.removeEventListener('pointercancel', finish)
+  }
+}
+
 export default function MusicPlayerWidget() {
   const rootRef = useRef<HTMLDivElement | null>(null)
 
@@ -567,6 +677,9 @@ export default function MusicPlayerWidget() {
     const narrow = window.matchMedia('(max-width: 380px)').matches
     const width = narrow ? '224px' : mobile ? '248px' : '288px'
     let player: MusicPlayer | null = null
+    let detachDrag: (() => void) | null = null
+    let detachResize: (() => void) | null = null
+    let detachObserver: (() => void) | null = null
     try {
       player = new MusicPlayer({
         tagName: 'xf-music-player',
@@ -579,35 +692,60 @@ export default function MusicPlayerWidget() {
           customThemeStyle,
           playerWidth: width,
           bottom: mobile ? 'calc(96px + env(safe-area-inset-bottom, 0px))' : '16px',
-          isAutoPopup: true,
+          isAutoPopup: mobile ? false : true,
           audioVisualizer: true,
           mode: 'cloud',
           apiUrl: 'https://music.api.xfyun.club/api/v1/music/top?platform=netease&topId=3778678',
         },
         hooks: {
           afterRender: (el) => {
-            // 强制停在界面左下角，避免与右侧悬浮按钮重叠（inline !important 优先于组件默认定位）
-            el.style.setProperty('position', 'fixed', 'important')
-            el.style.setProperty('left', '12px', 'important')
-            el.style.setProperty('right', 'auto', 'important')
-            el.style.setProperty('bottom', '0', 'important')
-            el.style.setProperty('top', 'auto', 'important')
-            el.style.setProperty('z-index', '100', 'important')
-            // 直接向组件 shadow root 注入覆盖样式（最可靠，避免依赖 customThemeStyle 生效与否）：
-            // 1) 组件在「页面滚到底部」时会给歌词栏加 .is-page-bottom-hidden（translateY 滑出视野），这里强制保持可见；
-            // 2) 移动端不显示底部歌词栏，并收起为其预留的底部内边距。
-            const inject = () => {
-              const root = el.shadowRoot
-              if (!root || root.querySelector('style[data-wyx-music-overrides]')) return
+            const host = el
+            const applyLayout = (offset: number) => {
+              host.style.setProperty('left', window.matchMedia('(max-width: 640px)').matches ? '6px' : '12px', 'important')
+              // 移动端不保留桌面拖动位置；桌面端恢复上次拖动后的高度。
+              host.style.setProperty('bottom', `${isDesktopLayout() ? clampPlayerOffset(offset) : 0}px`, 'important')
+            }
+            // 强制停在界面左下角（inline !important 优先于组件默认定位）
+            host.style.setProperty('position', 'fixed', 'important')
+            host.style.setProperty('right', 'auto', 'important')
+            host.style.setProperty('top', 'auto', 'important')
+            host.style.setProperty('z-index', '100', 'important')
+            // wrapper 设了 pointer-events:none，这里显式恢复宿主可点击，避免播放按钮点不动
+            host.style.setProperty('pointer-events', 'auto', 'important')
+            applyLayout(readPlayerOffset())
+            detachDrag = attachVerticalDrag(host, savePlayerOffset)
+            const onResize = () => applyLayout(readPlayerOffset())
+            window.addEventListener('resize', onResize)
+            detachResize = () => window.removeEventListener('resize', onResize)
+            // 歌词栏位于 <music-player-box> 的嵌套 shadow root 里，必须同时注入两层：
+            // 1) 桌面端页面滚到底部时保持歌词栏可见；
+            // 2) 移动端（<=768px）隐藏底部歌词栏并收起预留内边距。
+            const injectInto = (root: ShadowRoot) => {
+              if (root.querySelector('style[data-wyx-music-overrides]')) return
               const style = document.createElement('style')
               style.setAttribute('data-wyx-music-overrides', '')
-              style.textContent = [
-                '.lyrics-control-box.is-page-bottom-hidden{transform:none !important;pointer-events:auto !important;}',
-                '@media (max-width:768px){.lyrics-control-box,.lyrics-control-box.is-page-bottom-hidden{display:none !important;}.music-player-box .control-box{padding-bottom:12px !important;}}',
-              ].join('\n')
+              style.textContent = OVERRIDE_CSS
               root.appendChild(style)
             }
+            const inject = () => {
+              if (host.shadowRoot) injectInto(host.shadowRoot)
+              const nested = host.shadowRoot?.querySelector('music-player-box') as HTMLElement | null
+              if (nested?.shadowRoot) injectInto(nested.shadowRoot)
+            }
+            const ensureNested = () => {
+              const nested = host.shadowRoot?.querySelector('music-player-box') as HTMLElement | null
+              if (!nested?.shadowRoot) return false
+              injectInto(nested.shadowRoot)
+              return true
+            }
             inject()
+            if (!ensureNested() && host.shadowRoot) {
+              const observer = new MutationObserver(() => {
+                if (ensureNested()) observer.disconnect()
+              })
+              observer.observe(host.shadowRoot, { childList: true, subtree: true })
+              detachObserver = () => observer.disconnect()
+            }
             window.setTimeout(inject, 400)
             window.setTimeout(inject, 1500)
           },
@@ -617,6 +755,9 @@ export default function MusicPlayerWidget() {
       console.error('音乐播放器初始化失败', err)
     }
     return () => {
+      detachDrag?.()
+      detachResize?.()
+      detachObserver?.()
       player?.destroy().catch(console.error)
     }
   }, [])
