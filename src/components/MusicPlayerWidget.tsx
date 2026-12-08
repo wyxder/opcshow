@@ -576,6 +576,7 @@ const customThemeStyle = `/* 填入调试器的“自定义主题样式”，主
 
 const PLAYER_OFFSET_KEY = 'wyx.music-player-bottom-offset'
 const OVERRIDE_CSS = [
+  'img{-webkit-user-drag:none !important;user-select:none !important;}',
   '.music-player-box,.control-box{pointer-events:auto !important;}',
   'button,.basic-control-btn,.switching-btn,.playlist-btn,.lyric-control{pointer-events:auto !important;}',
   '@media (min-width:769px){.lyrics-control-box.is-page-bottom-hidden{transform:translateZ(0) !important;pointer-events:auto !important;}}',
@@ -639,7 +640,6 @@ function attachVerticalDrag(host: HTMLElement, onCommit: (offset: number) => voi
     if (!dragging && Math.abs(delta) < 6) return
     dragging = true
     applyOffset(startOffset - delta)
-    event.preventDefault()
   }
   const finish = (event: PointerEvent) => {
     if (pointerId !== event.pointerId) return
@@ -659,9 +659,16 @@ function attachVerticalDrag(host: HTMLElement, onCommit: (offset: number) => voi
     }
     dragging = false
   }
+  // 播放器封面是图片，按住拖动会触发浏览器原生拖影并吞掉后续 pointermove。
+  // dragstart 在 shadow DOM 中不会冒泡到 host，因此在 window 捕获阶段按 composedPath 精确拦截。
+  const preventNativeDrag = (event: DragEvent) => {
+    if (event.composedPath().includes(host)) event.preventDefault()
+  }
   host.addEventListener('pointerdown', onPointerDown, true)
+  window.addEventListener('dragstart', preventNativeDrag, true)
   return () => {
     host.removeEventListener('pointerdown', onPointerDown, true)
+    window.removeEventListener('dragstart', preventNativeDrag, true)
     window.removeEventListener('pointermove', onPointerMove)
     window.removeEventListener('pointerup', finish)
     window.removeEventListener('pointercancel', finish)
@@ -723,6 +730,10 @@ export default function MusicPlayerWidget() {
             // 1) 桌面端页面滚到底部时保持歌词栏可见；
             // 2) 移动端（<=768px）隐藏底部歌词栏并收起预留内边距。
             const injectInto = (root: ShadowRoot) => {
+              // 封面图片默认可原生拖拽，会吞掉后续 pointermove，导致悬浮窗只能移动一小段。
+              root.querySelectorAll<HTMLElement>('img,[draggable]').forEach((node) => {
+                if (node.draggable) node.draggable = false
+              })
               if (root.querySelector('style[data-wyx-music-overrides]')) return
               const style = document.createElement('style')
               style.setAttribute('data-wyx-music-overrides', '')
@@ -750,6 +761,17 @@ export default function MusicPlayerWidget() {
             }
             window.setTimeout(inject, 400)
             window.setTimeout(inject, 1500)
+            // 音频波浪是否渲染由歌词模块的 isPageBottomHidden 决定：滚到底部时组件会把该状态
+            // 置为 true，导致 waveform 节点不再渲染。桌面端强制该状态恒为 false，波浪与平时一致；
+            // class 仍会被组件切回，下面的 MutationObserver 负责剥离，保证歌词栏不滑出。
+            if (isDesktopLayout() && !Object.prototype.hasOwnProperty.call(host, 'wyxLyricsBottomGuard')) {
+              Object.defineProperty(host, 'wyxLyricsBottomGuard', { value: true, configurable: true })
+              Object.defineProperty(host, 'isPageBottomLyricsHidden', {
+                configurable: true,
+                get: () => false,
+                set: () => {},
+              })
+            }
             // 桌面端：滚到页面底部时组件会给歌词栏加 is-page-bottom-hidden（滑出/半隐藏渲染，
             // 导致音频波浪消失）。持续剥离该 class，让歌词栏保持正常状态，波浪与之前一致。
             if (isDesktopLayout()) {

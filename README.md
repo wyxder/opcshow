@@ -1,4 +1,4 @@
-# 🚀 晓叶 · 欢迎来到我的宇宙
+# 🚀 晓叶 · 欢迎来到我的宇宙！
 [![React][react-badge]][react-url] [![TypeScript][ts-badge]][ts-url] [![Vite][vite-badge]][vite-url] [![Tailwind CSS][tw-badge]][tw-url] [![Framer Motion][fm-badge]][fm-url] [![React Router][rr-badge]][rr-url] [![Three.js][three-badge]][three-url] [![CodeMirror][cm-badge]][cm-url] [![Lucide][lu-badge]][lu-url] [![Node][node-badge]][node-url] [![Docker][docker-badge]][docker-url]
 <img width="2470" height="1352" alt="image" src="https://github.com/user-attachments/assets/639a2d01-0ea2-4d01-a222-3c9350a27ef0" />
 把「简历 + 作品集 + 博客 + 生活记录 + AI 数字人 + 全屏 3D 首页 + 管理后台 + 自建 API」装进同一个仓库。

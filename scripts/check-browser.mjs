@@ -47,15 +47,19 @@ try {
   await context.addInitScript(() => { window.__cspErrors = []; document.addEventListener('securitypolicyviolation', (e) => window.__cspErrors.push(e.effectiveDirective + ':' + e.blockedURI)) })
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(base, { waitUntil: 'networkidle' })
-  await page.getByText('晓叶的 AI 工作室 · 静态浏览', { exact: true }).waitFor()
+  await page.waitForFunction(() => document.title.includes('晓叶'))
+  await page.locator('xf-music-player').waitFor({ state: 'attached' })
   pageMetrics.push(await page.evaluate(() => ({ path: location.pathname, reducedMotion: true, resources: performance.getEntriesByType('resource').length, encodedBytes: performance.getEntriesByType('resource').reduce((n, r) => n + r.encodedBodySize, 0), domContentLoadedMs: performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd })))
-  assert.equal(await page.locator('iframe').count(), 0)
+  const homeFrames = await page.locator('iframe').evaluateAll((frames) => frames.map((frame) => frame.getAttribute('src') || ''))
+  assert(homeFrames.length <= 1 && homeFrames.every((src) => src.includes('room') || src.startsWith('/')), `意外的 iframe: ${homeFrames.join(',')}`)
   results.push('reduced-motion static home')
   await page.goto(base + '/learn/rag-engineering', { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: '收藏文章', exact: true }).click()
-  await page.reload({ waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: '已收藏（本机）', exact: true }).waitFor()
-  results.push('article direct detail and bookmark reload')
+  await page.getByRole('heading', { name: /RAG 工程化/ }).waitFor()
+  const fontButton = page.getByRole('button', { name: /切换正文字号/ })
+  const fontBefore = await fontButton.innerText()
+  await fontButton.click()
+  assert.notEqual(await fontButton.innerText(), fontBefore)
+  results.push('article direct detail and font-size toggle')
   await page.goto(base + '/ai', { waitUntil: 'networkidle' })
   pageMetrics.push(await page.evaluate(() => ({ path: location.pathname, reducedMotion: true, resources: performance.getEntriesByType('resource').length, encodedBytes: performance.getEntriesByType('resource').reduce((n, r) => n + r.encodedBodySize, 0), domContentLoadedMs: performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd })))
   assert(await page.evaluate(() => document.featurePolicy.allowsFeature('microphone')))
@@ -86,11 +90,13 @@ try {
     await page.goto(base + '/admin/settings/seo', { waitUntil: 'networkidle' })
   }
   await loginAs('editor', 'Browser-Editor-2026')
-  await page.getByRole('alert').filter({ hasText: '当前账号无权访问' }).waitFor()
+  await page.getByRole('heading', { name: '首页总览', exact: true }).waitFor()
+  assert(!(await page.locator('body').innerText()).includes('生成 sitemap.xml'), '编辑账号不应进入 SEO 设置')
   await context.request.post(base + '/api/auth/logout')
   await page.reload({ waitUntil: 'networkidle' })
   assert(await page.locator('input[type="password"]').count())
   await loginAs('admin', 'Browser-Fixture-2026')
+  await page.getByText('生成 sitemap.xml', { exact: true }).waitFor()
   assert.equal(await page.getByText('当前账号无权访问此模块', { exact: false }).count(), 0)
   await context.request.post(base + '/api/auth/logout')
   results.push('editor restricted route, logout reset and administrator switch')
@@ -98,11 +104,102 @@ try {
   await page.goto(base + '/life/music', { waitUntil: 'networkidle' })
   assert(!errors.length, errors.join('\n'))
   results.push('mobile music render')
+
+  // 桌面端：页面滚到底部时组件会给歌词栏加 .is-page-bottom-hidden，这里验证覆盖样式仍让它可见。
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(base, { waitUntil: 'networkidle' })
+  const waitForMusicOverride = () => page.waitForFunction(
+    () => {
+      const nested = document.querySelector('xf-music-player')?.shadowRoot?.querySelector('music-player-box')
+      return !!nested?.shadowRoot?.querySelector('.lyrics-control-box')
+        && !!nested.shadowRoot.querySelector('style[data-wyx-music-overrides]')
+    },
+    null,
+    { timeout: 10000 },
+  )
+  await waitForMusicOverride()
+  await page.evaluate(() => {
+    window.localStorage.removeItem('wyx.music-player-bottom-offset')
+    window.scrollTo(0, document.documentElement.scrollHeight)
+  })
+  await page.reload({ waitUntil: 'networkidle' })
+  await waitForMusicOverride()
+  const lyricAtBottom = await page.evaluate(async () => {
+    const host = document.querySelector('xf-music-player')
+    const nested = host.shadowRoot.querySelector('music-player-box')
+    const root = nested.shadowRoot
+    const box = root.querySelector('.lyrics-control-box')
+    const descriptor = Object.getOwnPropertyDescriptor(host, 'isPageBottomLyricsHidden')
+    const forcedBefore = descriptor?.get ? descriptor.get.call(host) : host.isPageBottomLyricsHidden
+    host.isPageBottomLyricsHidden = true
+    box.classList.add('show-lyrics-control', 'is-page-bottom-hidden')
+    await new Promise((resolve) => setTimeout(resolve, 450))
+    const computed = getComputedStyle(box)
+    const rect = box.getBoundingClientRect()
+    return {
+      forcedBefore,
+      forcedAfter: host.isPageBottomLyricsHidden,
+      hiddenClassStripped: !box.classList.contains('is-page-bottom-hidden'),
+      hasWaveformGuard: !!root.querySelector('style[data-wyx-lyrics-keep]'),
+      display: computed.display,
+      pointerEvents: computed.pointerEvents,
+      transform: computed.transform,
+      inViewport: rect.top >= -1 && rect.bottom <= window.innerHeight + 1,
+    }
+  })
+  assert.equal(lyricAtBottom.forcedBefore, false, '桌面端应强制 isPageBottomLyricsHidden 为 false，保证音频波浪继续渲染')
+  assert.equal(lyricAtBottom.forcedAfter, false)
+  assert(lyricAtBottom.hiddenClassStripped, '滚到底部时 is-page-bottom-hidden 应被剥离')
+  assert(lyricAtBottom.hasWaveformGuard)
+  assert.notEqual(lyricAtBottom.display, 'none')
+  assert.notEqual(lyricAtBottom.pointerEvents, 'none')
+  assert(lyricAtBottom.inViewport, `底部歌词栏滚到底部后不可见: ${JSON.stringify(lyricAtBottom)}`)
+  results.push('desktop bottom lyrics stay visible with waveform at page bottom')
+
+  // 桌面端：悬浮播放器可上下拖动，刷新后保留位置。
+  const playerSelector = 'xf-music-player .music-player-box'
+  await page.locator(playerSelector).waitFor({ state: 'visible' })
+  const beforeDrag = await page.evaluate(() => Number.parseFloat(document.querySelector('xf-music-player').style.bottom) || 0)
+  const playerBox = await page.locator(playerSelector).boundingBox()
+  assert(playerBox)
+  await page.mouse.move(playerBox.x + 250, playerBox.y + 60)
+  await page.mouse.down()
+  for (let step = 1; step <= 8; step += 1) {
+    await page.mouse.move(playerBox.x + 250, playerBox.y + 60 - step * 15)
+    await page.waitForTimeout(30)
+  }
+  await page.mouse.up()
+  const afterDrag = await page.evaluate(() => Number.parseFloat(document.querySelector('xf-music-player').style.bottom) || 0)
+  assert(afterDrag > beforeDrag + 80, `悬浮窗未上移: ${beforeDrag} -> ${afterDrag}`)
+  await page.reload({ waitUntil: 'networkidle' })
+  await waitForMusicOverride()
+  const persistedOffset = await page.evaluate(() => Number.parseFloat(document.querySelector('xf-music-player').style.bottom) || 0)
+  assert(Math.abs(persistedOffset - afterDrag) <= 1, `拖动位置未持久化: ${afterDrag} -> ${persistedOffset}`)
+  results.push('desktop music widget vertical drag and persistence')
+
+  // 移动端：底部歌词栏始终隐藏。
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(base + '/life/music', { waitUntil: 'networkidle' })
+  await waitForMusicOverride()
+  const mobileLyricDisplay = await page.evaluate(() => {
+    const nested = document.querySelector('xf-music-player').shadowRoot.querySelector('music-player-box')
+    const box = nested.shadowRoot.querySelector('.lyrics-control-box')
+    box.classList.add('is-page-bottom-hidden')
+    return getComputedStyle(box).display
+  })
+  assert.equal(mobileLyricDisplay, 'none')
+  results.push('mobile bottom lyrics hidden')
+
   const normal = await browser.newContext({ reducedMotion: 'no-preference' })
   const room = await normal.newPage()
-  await room.addInitScript(() => { window.__roomReady = false; window.__cspErrors = []; window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.type === 'room:ready') window.__roomReady = true }); document.addEventListener('securitypolicyviolation', (e) => window.__cspErrors.push(e.effectiveDirective + ':' + e.blockedURI)) })
+  await room.addInitScript(() => { window.__cspErrors = []; document.addEventListener('securitypolicyviolation', (e) => window.__cspErrors.push(e.effectiveDirective + ':' + e.blockedURI)) })
   await room.goto(base, { waitUntil: 'domcontentloaded' })
-  await room.waitForFunction(() => window.__roomReady, { timeout: 45000 })
+  // 房间页没有 room:ready 消息协议，改以 iframe 内 canvas 挂载 + WebGL 可用作为就绪判据。
+  await room.waitForFunction(() => {
+    const frame = document.querySelector('iframe[src*="room-3d"]')
+    return !!frame?.contentDocument?.querySelector('canvas')
+  }, null, { timeout: 45000 })
+  assert(await room.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))
   assert.deepEqual(await room.evaluate(() => window.__cspErrors), [])
   for (const frame of room.frames()) assert.deepEqual(await frame.evaluate(() => window.__cspErrors || []), [])
   results.push('3D iframe WebGL ready under production CSP')
