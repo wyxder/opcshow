@@ -47,7 +47,7 @@ export function CertificateGallery() {
   const resumeTimer = useRef<ReturnType<typeof setTimeout>>()
   const pointerHeld = useRef(false)
   const [inView, setInView] = useState(false)
-  const [progress, setProgress] = useState(0)
+
   const reduce = usePrefersReducedMotion()
   const playbackPaused = paused ?? reduce
   const pauseFor = useCallback((duration = 1800) => {
@@ -159,7 +159,7 @@ export function CertificateGallery() {
       </div>
 
       <div ref={rail} className="certificate-rail" role="region" aria-label="证书横向浏览" tabIndex={0}
-        onScroll={(event) => { const element = event.currentTarget; setProgress(element.scrollLeft / Math.max(1, element.scrollWidth - element.clientWidth)) }}
+
         onWheel={() => pauseFor()}
         onFocus={() => pauseFor()}
         onKeyDown={(event) => {
@@ -204,7 +204,6 @@ export function CertificateGallery() {
         ))}
       </div>
 
-      <div className="certificate-progress" aria-hidden="true"><span style={{ left: `${progress * 80}%` }} /></div>
 
       <Modal open={current !== null} onClose={close} title="证书大图" kicker="CERTIFICATE ARCHIVE" className="certificate-modal max-w-5xl">
         {current && <>

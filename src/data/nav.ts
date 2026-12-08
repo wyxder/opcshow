@@ -83,7 +83,7 @@ export const navItems: NavItem[] = [
   },
   {
     key: 'ai',
-    label: 'AI分身',
+    label: 'AI数字人',
     en: 'AVATAR',
     index: '04',
     to: '/ai',

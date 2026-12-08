@@ -956,6 +956,7 @@ function Footer() {
   // 移动端首页不再重复展示「02 AI 分身」整组：首屏已是 3D 房间，页脚只留其余入口
   const mobileFooterItems = navItems
     .filter((item) => !item.hideInFooter)
+    .filter((item) => item.key !== 'me')
     .filter((item) => !(pathname === '/' && item.key === 'ai'))
   return (
     <footer className="relative z-10 mt-20">

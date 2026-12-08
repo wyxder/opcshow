@@ -1148,3 +1148,86 @@
   .danmaku-orb { animation: none; }
   .danmaku-chip { transition: none; }
 }
+/* =============================================================================
+   首页技能模块 / 技术栈 悬停特效 + 底部标语字体（用户定制）
+   · 技术栈 chips：垂直上浮 + 硬阴影 + 光扫（纵向动效）
+   · 技能手风琴行：左侧彩条生长 + 底部下划线扫过 + 标题右移（横向动效）
+   ========================================================================== */
+@keyframes techSheen {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.tech-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  transition: transform .28s cubic-bezier(.22, 1, .36, 1), box-shadow .28s ease, border-color .28s ease, color .2s ease;
+  will-change: transform;
+}
+.tech-chip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(110deg, transparent 25%, rgb(var(--c-lime) / .6) 50%, transparent 75%);
+  background-size: 220% 100%;
+  background-position: 200% 0;
+  opacity: 0;
+  transition: opacity .18s ease;
+  pointer-events: none;
+}
+.tech-chip:hover {
+  transform: translateY(-3px);
+  border-color: rgb(var(--c-ink));
+  color: rgb(var(--c-ink));
+  box-shadow: 3px 3px 0 rgb(var(--c-ink));
+}
+.tech-chip:hover::after {
+  opacity: 1;
+  animation: techSheen 1.1s linear infinite;
+}
+
+.skill-row {
+  --row-color: rgb(var(--c-lime));
+  border-radius: 12px;
+  transition: background-color .3s ease, transform .3s cubic-bezier(.22, 1, .36, 1);
+}
+.skill-row:hover {
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--row-color) 16%, transparent), color-mix(in srgb, var(--row-color) 4%, transparent) 55%, transparent);
+  transform: translateY(-1px);
+}
+.skill-row .skill-index { transition: color .2s ease; }
+.skill-row:hover .skill-index { color: var(--row-color); }
+.skill-row .skill-title { transition: color .2s ease, transform .3s cubic-bezier(.22, 1, .36, 1); }
+.skill-row:hover .skill-title { color: var(--row-color); transform: translateX(5px); }
+.skill-row .skill-kw { transition: color .2s ease; }
+.skill-row:hover .skill-kw { color: rgb(var(--c-ink) / 0.72); }
+
+.contact-headline {
+  font-family: 'Noto Sans SC', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  font-weight: 900;
+  letter-spacing: -.015em;
+}
+.contact-agent {
+  background-image: linear-gradient(96deg, rgb(var(--c-coral)) 0%, rgb(var(--c-lime)) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.contact-accent {
+  color: rgb(var(--c-lime));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-chip,
+  .tech-chip::after,
+  .skill-row,
+  .skill-row::before,
+  .skill-row::after,
+  .skill-row .skill-index,
+  .skill-row .skill-title { transition: none !important; }
+  .tech-chip:hover::after { animation: none !important; }
+}

@@ -62,8 +62,8 @@ export function ConnectModal({ open, onClose }: { open: boolean; onClose: () => 
               交个朋友<span className="text-coral">。</span>
             </h2>
             <p className="mx-auto mt-2.5 max-w-[19em] text-[12px] leading-relaxed text-ink/55">
-              AI 全栈 / 智能体开发。接技术合作，也想认识同频的人——
-              备注「从 wyx.space 来」，我就知道是你。
+              我也想认识同频的人——
+              备注「交个朋友」，我就知道是你啦！
             </p>
           </motion.div>
 

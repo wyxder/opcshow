@@ -7,7 +7,7 @@ route('POST', '/api/auth/login', async ({ req, res, reqId }) => {
   const ip = clientIp(req)
   if (!rateLimit(`login-ip:${ip}`, 10, 10 * 60 * 1000).ok) return sendError(res, 429, 'RATE_LIMITED', '尝试次数过多', reqId)
   const body = await readJson(req, 64 * 1024)
-  const payload = { user: text(body.user, { field: 'user', min: 1, max: 64 }), password: text(body.password, { field: 'password', min: 6, max: 128 }) }
+  const payload = { user: text(body.user, { field: 'user', min: 1, max: 64 }), password: text(body.password, { field: 'password', min: 4, max: 128 }) }
   const { sid, session } = await login(payload, req)
   res.setHeader('Set-Cookie', sessionCookie(sid))
   sendJson(res, 200, session)

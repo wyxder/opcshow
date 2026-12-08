@@ -32,7 +32,7 @@ export default function LoginPage({ onDone }: { onDone: () => void }) {
     const nextErrors: FieldErrors = {}
     if (!user.trim()) nextErrors.user = '请输入账号'
     if (!password) nextErrors.password = '请输入密码'
-    else if (password.length < 6) nextErrors.password = '密码至少 6 位'
+    else if (password.length < 4) nextErrors.password = '密码至少 4 位'
     setFieldErrors(nextErrors)
     setError('')
     if (Object.keys(nextErrors).length) return
@@ -48,7 +48,7 @@ export default function LoginPage({ onDone }: { onDone: () => void }) {
       } else if (status === 401) {
         setError('账号或密码不正确；连续失败会被限流（同一 IP 10 分钟内最多 8 次）。')
       } else if (status === 400 || status === 422) {
-        setError('账号或密码格式不正确：账号 1–64 位，密码 6–128 位。')
+        setError('账号或密码格式不正确：账号 1–64 位，密码 4–128 位。')
       } else if (status === 403) {
         setError('当前来源不被允许，请检查服务端的 API_CORS_ORIGIN 配置。')
       } else {
@@ -165,7 +165,7 @@ export default function LoginPage({ onDone }: { onDone: () => void }) {
 
               <label className="block">
                 <span className="flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.14em] text-admin-muted">
-                  密码 <span className="text-[9px] normal-case tracking-normal">至少 6 位</span>
+                  密码 <span className="text-[9px] normal-case tracking-normal">至少 4 位</span>
                 </span>
                 <span className="relative mt-1.5 block">
                   <input

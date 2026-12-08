@@ -19,13 +19,13 @@ import {
   MessageCircle,
   Music,
   Play,
-  Plus,
+
   Quote,
   Rocket,
   Trophy,
 
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ConnectModal } from '@/components/ConnectModal'
 import { CertificateGallery } from '@/components/CertificateGallery'
@@ -188,8 +188,7 @@ function SceneHero({ onContact, panelOpen, night }: { onContact: () => void; pan
               我是一名 <Typewriter words={heroRoles} />
             </p>
             <p className="scene-soft mt-3 max-w-[460px] text-[14px] leading-[1.9]">
-              陕西科技大学多模态 AI 方向硕士在读，CCF-A 学生一作在投，{figures.products} 款 AI 商业产品上线者，
-              {figures.mainPlatformFollowers} 粉 AI 自媒体博主。信奉「把 Agent 做成产品，把产品做成事业」。
+              研2多模态AI方向，综测1/193，国奖9，省奖15， 校奖27，黑客松10+，万粉自媒体科技博主，杭州初芯OPC社区课程讲师，华为开发者高级认证，字节工程训练营，腾讯产品及AI训练营优秀学员，AI黑客松西安交通大学站第一名，字节Trae AI大赛先锋奖，很高兴认识老师~
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
               <a href="#projects" className="hero-cta-primary group">
@@ -514,9 +513,9 @@ function SkillsBento() {
             {techStack.map((t) => (
               <span
                 key={t}
-                className="rounded-md border border-ink/20 bg-cream px-2.5 py-1 font-mono text-[10.5px] text-ink/70 transition-colors hover:border-ink hover:bg-lime/40 hover:text-ink"
+                className="tech-chip rounded-md border border-ink/20 bg-cream px-2.5 py-1 font-mono text-[10.5px] text-ink/70"
               >
-                {t}
+                <span className="relative z-10">{t}</span>
               </span>
             ))}
           </div>
@@ -553,29 +552,17 @@ function SkillsBento() {
                 <button
                   onClick={() => setOpenKey(isOpen ? null : s.key)}
                   aria-expanded={isOpen}
-                  className="group flex w-full items-center gap-3 py-4 text-left"
+                  className="skill-row group relative flex w-full items-center gap-3 overflow-hidden py-4 text-left"
+                  style={{ '--row-color': color } as CSSProperties}
                 >
-                  <span className={cn('w-6 shrink-0 font-mono text-[10px] transition-colors', isOpen ? 'text-ink/60' : 'text-ink/35 group-hover:text-ink/60')}>
+                  <span className={cn('skill-index w-6 shrink-0 font-mono text-[10px] transition-colors', isOpen ? 'text-ink/60' : 'text-ink/35 group-hover:text-ink/60')}>
                     {pad2(i + 1)}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[clamp(15px,1.8vw,18px)] font-extrabold leading-tight transition-colors" style={isOpen ? { color } : undefined}>
+                    <span className="skill-title block text-[clamp(15px,1.8vw,18px)] font-extrabold leading-tight transition-colors" style={isOpen ? { color } : undefined}>
                       {s.title}
                     </span>
-                    <span className="mt-1 block truncate font-mono text-[9.5px] tracking-[0.1em] text-ink/45">{(s.keywords ?? []).slice(0, 3).join(' · ')}</span>
-                  </span>
-                  {/* 熟练度渐变条 */}
-                  <span className="hidden h-1 w-24 shrink-0 overflow-hidden rounded-full bg-ink/10 sm:block" title={`熟练度 ${s.level}%`}>
-                    <span className="block h-full rounded-full" style={{ width: `${s.level}%`, background: `linear-gradient(90deg, ${color}, rgb(var(--c-coral)))` }} />
-                  </span>
-                  <span
-                    className={cn(
-                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-ink/50 transition-all duration-300',
-                      isOpen ? 'rotate-45 border-ink bg-lime text-ink' : 'border-ink/20 group-hover:border-ink/50',
-                    )}
-                    aria-hidden
-                  >
-                    <Plus size={14} />
+                    <span className="skill-kw mt-1 block truncate font-mono text-[9.5px] tracking-[0.1em] text-ink/45">{(s.keywords ?? []).slice(0, 3).join(' · ')}</span>
                   </span>
                 </button>
 
@@ -1284,13 +1271,13 @@ function HomeCTA() {
       <div className="relative flex flex-wrap items-end justify-between gap-8">
         <div>
           <p className="font-mono text-[9.5px] tracking-[0.22em] text-lime">NEXT STEP</p>
-          <h2 className="mt-3 max-w-xl font-display text-[clamp(26px,4.6vw,46px)] font-extrabold leading-[1.02]">
-            把 Agent 做成产品，
+          <h2 className="contact-headline mt-3 max-w-xl text-[clamp(30px,5vw,56px)] leading-[1.05]">
+            把 <span className="contact-agent">Agent</span> 做成产品，
             <br />
-            把产品做成事业。
+            把产品做成<span className="contact-accent">事业</span>。
           </h2>
           <p className="mt-4 max-w-lg text-[13px] leading-relaxed text-paper/60">
-            研二在读，可以 6 个月以上、每周 5 天，随时到岗。接受加班，也接受被质疑方案——只要最后东西能跑起来。
+            如果你也在做 AI 和产品，或者正缺一个把想法拧成「能跑的东西」的人——欢迎来聊。项目合作、技术交流、内推互推、深夜一起 debug！让我们从一句 hi 开始。
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:w-64">
@@ -1377,7 +1364,7 @@ export default function Home() {
   const heroHidden = scenePanelOpen || (roomThemeOpen && !isDesktop)
 
   useSeo({
-    title: '晓叶 · WYX.SPACE',
+    title: '晓叶·欢迎来到我的3D世界！',
     description: 'AI 全栈 / 智能体开发。把想法做成能上线的东西 —— 项目、学习笔记、生活碎片与成长时间轴。',
     path: '/',
     jsonLd: personJsonLd(),

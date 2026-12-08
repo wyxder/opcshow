@@ -97,7 +97,7 @@ function getVoiceForAvatar(avatar: any): { id: string; name: string } {
 }
 
 export default function AICharacter() {
-  useSeo({ title: 'AI 分身', path: '/ai', robots: 'noindex, nofollow' })
+  useSeo({ title: 'AI 数字人', path: '/ai', robots: 'noindex, nofollow' })
   const { themeConfig } = useTheme()
   useEffect(() => () => { sttService.cancel(); ttsService.stop() }, [])
   const [isMobile, setIsMobile] = useState(false)

@@ -10,6 +10,6 @@
   {"path":"/me/media","label":"自媒体矩阵","indexable":true,"priority":"0.6","freq":"monthly"},
   {"path":"/me/guestbook","label":"留言墙","indexable":true,"priority":"0.5","freq":"weekly"},
   {"path":"/me/friends","label":"友链","indexable":true,"priority":"0.4","freq":"monthly"},
-  {"path":"/ai","label":"AI 分身","indexable":false},
+  {"path":"/ai","label":"AI 数字人","indexable":false},
   {"path":"/admin","label":"管理后台","indexable":false}
 ]
