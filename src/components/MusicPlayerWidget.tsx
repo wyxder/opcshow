@@ -520,22 +520,7 @@ const customThemeStyle = `/* 填入调试器的“自定义主题样式”，主
   60% { opacity: .9; }
   100% { opacity: 0; transform: translateY(-26px) rotate(14deg) scale(1.15); }
 }
-/* 全屏歌词当前行：两侧上浮音符 */
-.xf-pinkcat-theme .fullscreen-lyrics-mask .fullscreen-lyrics-list .lyric-item.active { position: relative; }
-.xf-pinkcat-theme .fullscreen-lyrics-mask .fullscreen-lyrics-list .lyric-item.active::before,
-.xf-pinkcat-theme .fullscreen-lyrics-mask .fullscreen-lyrics-list .lyric-item.active::after {
-  position: absolute;
-  bottom: 0;
-  font-size: 15px;
-  line-height: 1;
-  pointer-events: none;
-  content: "🎵";
-  animation: xfNoteFloat 2.4s ease-in-out infinite;
-  filter: drop-shadow(0 0 4px rgba(255, 120, 150, .6));
-}
-.xf-pinkcat-theme .fullscreen-lyrics-mask .fullscreen-lyrics-list .lyric-item.active::before { left: -26px; animation-delay: 0s; }
-.xf-pinkcat-theme .fullscreen-lyrics-mask .fullscreen-lyrics-list .lyric-item.active::after { right: -26px; content: "🎶"; animation-delay: 1.2s; }
-/* 底部歌词栏当前行：右上音符跳动 */
+/* 底部歌词栏当前行：右上音符跳动（全屏弹窗按需求不再加音符） */
 .xf-pinkcat-theme .lyrics-control-box .lyric-list .lyric-item.active,
 .xf-pinkcat-theme .lyrics-control-box .lyric-list .lyric-item.current { position: relative; }
 .xf-pinkcat-theme .lyrics-control-box .lyric-list .lyric-item.active::after,
@@ -550,9 +535,13 @@ const customThemeStyle = `/* 填入调试器的“自定义主题样式”，主
   animation: xfNoteFloat 2s ease-in-out infinite;
   text-shadow: 0 0 6px rgba(255, 120, 150, .8);
 }
+/* 移动端：面板底部抬到菜单栏（约 60px）之上，保证页面滚到最底部时底部歌词栏仍可见 */
+@media (max-width: 1023px) {
+  .xf-pinkcat-theme .music-player-box {
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .xf-pinkcat-theme .fullscreen-lyrics-mask .fullscreen-lyrics-list .lyric-item.active::before,
-  .xf-pinkcat-theme .fullscreen-lyrics-mask .fullscreen-lyrics-list .lyric-item.active::after,
   .xf-pinkcat-theme .lyrics-control-box .lyric-list .lyric-item.active::after,
   .xf-pinkcat-theme .lyrics-control-box .lyric-list .lyric-item.current::after {
     animation: none !important;
@@ -593,7 +582,7 @@ export default function MusicPlayerWidget() {
             el.style.setProperty('right', 'auto', 'important')
             el.style.setProperty('bottom', '0', 'important')
             el.style.setProperty('top', 'auto', 'important')
-            el.style.setProperty('z-index', '85', 'important')
+            el.style.setProperty('z-index', '100', 'important')
           },
         },
       })
