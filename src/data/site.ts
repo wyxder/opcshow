@@ -35,14 +35,14 @@ export const links = {
 
 /**
  * 全站数字口径（fx.md D1–D4）。页面文案一律从这里拼，避免同一件事出现两种说法：
- *   · 决赛场次：统一「2026 年 7 场黑客松现场 · 6 场进决赛」
+ *   · 决赛场次：统一「2026 年 17 场黑客松现场 · 6 场进决赛」
  *   · 粉丝口径：分两层 —— 主阵地 2.3w / 全网合计由 platforms 求和自动得出
  *   · 变现金额：统一 1.2w
  */
 export const figures = {
   products: 7,
   awards: 16,
-  hackathonOnsite2026: 7,
+  hackathonOnsite2026: 17,
   finals2026: 6,
   openSourceRepos: 20,
   fdeTutorials: 89,

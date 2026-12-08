@@ -92,7 +92,7 @@ function HobbyCard({ hobby, index }: { hobby: (typeof hobbies)[number]; index: n
 /** 身份句随机切换的候选短语——每次从「不是当前这条」里随机挑一个，避免连着重复 */
 const heroRoles = [
   'AI 应用与智能体开发者',
-  'RAG 工程化实践者',
+  'AI大模型算法爱好者',
   '把 Agent 做成产品的人',
   '多模态 AI 方向研究生',
   'AI 商业产品创造者',
@@ -630,9 +630,9 @@ function Honors() {
   const shown = filter === 'all' ? awards.slice(0, 7) : awards.filter((a) => a.type === filter)
   const record = [
     { value: figures.hackathonOnsite2026, suffix: '场', label: '黑客松现场' },
-    { value: figures.finals2026, suffix: '次', label: '进决赛' },
-    { value: 5, suffix: '次', label: '上台路演' },
-    { value: figures.awards, suffix: '项', label: '奖项总数' },
+    { value: 9, suffix: '项', label: '国奖' },
+    { value: 15, suffix: '项', label: '省奖' },
+    { value: 10, suffix: 'w+', label: '奖金' },
   ]
   return (
     <section id="awards" className="scroll-mt-28">
@@ -1277,7 +1277,7 @@ function HomeCTA() {
             把产品做成<span className="contact-accent">事业</span>。
           </h2>
           <p className="mt-4 max-w-lg text-[13px] leading-relaxed text-paper/60">
-            如果你也在做 AI 和产品，或者正缺一个把想法拧成「能跑的东西」的人——欢迎来聊。项目合作、技术交流、内推互推、深夜一起 debug！让我们从一句 hi 开始。
+            如果你也在做 AI 和产品，或者正缺一个把想法拧成「能跑的东西」的人——欢迎来聊~项目合作、技术交流、内推互推、深夜一起 debug！让我们从一句 hi 开始。
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:w-64">
