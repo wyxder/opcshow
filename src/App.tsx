@@ -27,6 +27,7 @@ const Media = lazyWithRetry(() => import('@/pages/Media'))
 const Guestbook = lazyWithRetry(() => import('@/pages/Guestbook'))
 const Friends = lazyWithRetry(() => import('@/pages/Friends'))
 const Admin = lazyWithRetry(() => import('@/pages/Admin'))
+const MusicPlayerWidget = lazyWithRetry(() => import('@/components/MusicPlayerWidget'))
 
 function AnimatedOutlet() {
   const location = useLocation()
@@ -129,6 +130,13 @@ export default function App() {
       {/* 底部菜单栏挂在所有错误边界之外：任何页面 / chunk 渲染出错都只会塌内容区，
           6 个主入口始终 portal 在 body 上、随视口固定，下滑也不会消失。 */}
       <MobileTabBar />
+      {/* 背景音乐播放器挂在 App 根节点（位于所有 transform 动画容器之外）：
+          跨路由常驻不重建（切页不中断），且 position:fixed 真正相对视口，滚到页面最底部也可见 */}
+      <ErrorBoundary boundary="music" fallback={null}>
+        <Suspense fallback={null}>
+          <MusicPlayerWidget />
+        </Suspense>
+      </ErrorBoundary>
     </>
   )
 }

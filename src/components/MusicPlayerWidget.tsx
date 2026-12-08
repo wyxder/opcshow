@@ -541,6 +541,16 @@ const customThemeStyle = `/* 填入调试器的“自定义主题样式”，主
     bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+/* 移动端不显示底部歌词栏（按需求），并收起为其预留的底部内边距 */
+@media (max-width: 640px) {
+  .xf-pinkcat-theme .lyrics-control-box,
+  .xf-pinkcat-theme .lyrics-control-box.has-audio-visualizer {
+    display: none !important;
+  }
+  .xf-pinkcat-theme .music-player-box .control-box {
+    padding-bottom: 12px !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .xf-pinkcat-theme .lyrics-control-box .lyric-list .lyric-item.active::after,
   .xf-pinkcat-theme .lyrics-control-box .lyric-list .lyric-item.current::after {

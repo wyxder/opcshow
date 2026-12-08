@@ -58,8 +58,7 @@ import { ThemeSwitcher } from '@/components/ThemeSwitcher'
 
 // 右下角 AI 助手：所有页面都要有，但组件本体懒加载，不进首屏包
 const AIAssistant = lazyWithRetry(() => import('@/components/AIAssistant').then((m) => ({ default: m.AIAssistant })))
-// 左下角背景音乐播放器：懒加载，独立 chunk，不进首屏包
-const MusicPlayerWidget = lazyWithRetry(() => import('@/components/MusicPlayerWidget'))
+
 
 const icons: Record<string, LucideIcon> = {
   home: Home,
@@ -1124,13 +1123,7 @@ export default function Layout() {
       {/* 底部菜单栏已上移到 App 顶层（所有错误边界之外），这里不再重复挂载 */}
       <BackToTop />
       <GlobalAssistant />
-      {!isAvatarPage && (
-        <ErrorBoundary boundary="music" fallback={null}>
-          <Suspense fallback={null}>
-            <MusicPlayerWidget />
-          </Suspense>
-        </ErrorBoundary>
-      )}
+
     </div>
   )
 }
