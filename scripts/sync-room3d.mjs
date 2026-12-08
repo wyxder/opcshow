@@ -238,15 +238,15 @@ const SCENE_PATCHES = [
         '    if (d.type === "room:tags") { const l = $("#labels"); if (l) l.classList.toggle("hidden-tags", !!d.hidden); }\n  });',
         '    if (d.type === "room:tags") { const l = $("#labels"); if (l) l.classList.toggle("hidden-tags", !!d.hidden); }\n    if (d.type === "room:zoom") { const b = d.dir === "out" ? $("#zoomOut") : $("#zoomIn"); if (b) b.click(); }\n  });',
     ],
-    // 每天 20:00 自动切夜晚、06:00 自动切回白天；手动切换会覆盖到下一个时段边界，
+    // 每天 23:00 自动切夜晚、07:00 自动切回白天；手动切换会覆盖到下一个时段边界，
     // override 存 localStorage，iframe 换主题重载后仍然尊重手动选择。
     [
         '  try{parent.postMessage({type:"room:night",on:document.body.classList.contains("night")},"*")}catch(e){}\n  addEventListener("message", e => { const d = e && e.data; if (!d) return;',
         '  try{parent.postMessage({type:"room:night",on:document.body.classList.contains("night")},"*")}catch(e){}\n' +
         '  (function () {\n' +
         '    var KEY = "site3d-auto-night-until", until = 0; try { until = +localStorage.getItem(KEY) || 0; } catch (e) {}\n' +
-        '    function nextBoundary(t) { var d = new Date(t), y = d.getFullYear(), m = d.getMonth(), day = d.getDate(); var six = new Date(y, m, day, 6, 0, 0, 0).getTime(), twenty = new Date(y, m, day, 20, 0, 0, 0).getTime(); if (t < six) return six; if (t < twenty) return twenty; return new Date(y, m, day + 1, 6, 0, 0, 0).getTime(); }\n' +
-        '    function wantNight(t) { var h = new Date(t).getHours(); return h >= 20 || h < 6; }\n' +
+        '    function nextBoundary(t) { var d = new Date(t), y = d.getFullYear(), m = d.getMonth(), day = d.getDate(); var seven = new Date(y, m, day, 7, 0, 0, 0).getTime(), twentyThree = new Date(y, m, day, 23, 0, 0, 0).getTime(); if (t < seven) return seven; if (t < twentyThree) return twentyThree; return new Date(y, m, day + 1, 7, 0, 0, 0).getTime(); }\n' +
+        '    function wantNight(t) { var h = new Date(t).getHours(); return h >= 23 || h < 7; }\n' +
         '    $("#daynight").addEventListener("click", function () { until = nextBoundary(Date.now()); try { localStorage.setItem(KEY, String(until)); } catch (e) {} });\n' +
         '    function tick() { if (Date.now() < until) return; if (wantNight(Date.now()) !== document.body.classList.contains("night")) $("#daynight").click(); }\n' +
         '    tick(); setInterval(tick, 30000);\n' +

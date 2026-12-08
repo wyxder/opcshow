@@ -9,7 +9,7 @@ export const siteMeta = {
   name: 'WYX.SPACE',
   author: '晓叶',
   url: 'https://wyx.space',
-  title: '晓叶·欢迎来到3D世界！',
+  title: '晓叶·欢迎来到我的宇宙！',
   description: '晓叶的个人动态主页 — AI 全栈 / 智能体开发。项目、学习笔记、生活碎片与成长时间轴。',
   /** 站点缺省主题：没有本地选择的访客用这个（T5：与 wyx:theme 个人覆盖分层） */
   defaultTheme: 'paper' as ThemeId,

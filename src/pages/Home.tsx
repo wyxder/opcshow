@@ -1364,7 +1364,7 @@ export default function Home() {
   const heroHidden = scenePanelOpen || (roomThemeOpen && !isDesktop)
 
   useSeo({
-    title: '晓叶·欢迎来到3D世界！',
+    title: '晓叶·欢迎来到我的宇宙！',
     description: 'AI 全栈 / 智能体开发。把想法做成能上线的东西 —— 项目、学习笔记、生活碎片与成长时间轴。',
     path: '/',
     jsonLd: personJsonLd(),

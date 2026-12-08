@@ -1746,8 +1746,8 @@ addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#lightbox").
   try{parent.postMessage({type:"room:night",on:document.body.classList.contains("night")},"*")}catch(e){}
   (function () {
     var KEY = "site3d-auto-night-until", until = 0; try { until = +localStorage.getItem(KEY) || 0; } catch (e) {}
-    function nextBoundary(t) { var d = new Date(t), y = d.getFullYear(), m = d.getMonth(), day = d.getDate(); var six = new Date(y, m, day, 6, 0, 0, 0).getTime(), twenty = new Date(y, m, day, 20, 0, 0, 0).getTime(); if (t < six) return six; if (t < twenty) return twenty; return new Date(y, m, day + 1, 6, 0, 0, 0).getTime(); }
-    function wantNight(t) { var h = new Date(t).getHours(); return h >= 20 || h < 6; }
+    function nextBoundary(t) { var d = new Date(t), y = d.getFullYear(), m = d.getMonth(), day = d.getDate(); var seven = new Date(y, m, day, 7, 0, 0, 0).getTime(), twentyThree = new Date(y, m, day, 23, 0, 0, 0).getTime(); if (t < seven) return seven; if (t < twentyThree) return twentyThree; return new Date(y, m, day + 1, 7, 0, 0, 0).getTime(); }
+    function wantNight(t) { var h = new Date(t).getHours(); return h >= 23 || h < 7; }
     $("#daynight").addEventListener("click", function () { until = nextBoundary(Date.now()); try { localStorage.setItem(KEY, String(until)); } catch (e) {} });
     function tick() { if (Date.now() < until) return; if (wantNight(Date.now()) !== document.body.classList.contains("night")) $("#daynight").click(); }
     tick(); setInterval(tick, 30000);
