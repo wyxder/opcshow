@@ -659,9 +659,9 @@ function attachVerticalDrag(host: HTMLElement, onCommit: (offset: number) => voi
     }
     dragging = false
   }
-  host.addEventListener('pointerdown', onPointerDown)
+  host.addEventListener('pointerdown', onPointerDown, true)
   return () => {
-    host.removeEventListener('pointerdown', onPointerDown)
+    host.removeEventListener('pointerdown', onPointerDown, true)
     window.removeEventListener('pointermove', onPointerMove)
     window.removeEventListener('pointerup', finish)
     window.removeEventListener('pointercancel', finish)
@@ -680,6 +680,8 @@ export default function MusicPlayerWidget() {
     let detachDrag: (() => void) | null = null
     let detachResize: (() => void) | null = null
     let detachObserver: (() => void) | null = null
+    let detachLyricsKeep: (() => void) | null = null
+    let detachLyricsTimer: (() => void) | null = null
     try {
       player = new MusicPlayer({
         tagName: 'xf-music-player',
@@ -748,6 +750,40 @@ export default function MusicPlayerWidget() {
             }
             window.setTimeout(inject, 400)
             window.setTimeout(inject, 1500)
+            // 桌面端：滚到页面底部时组件会给歌词栏加 is-page-bottom-hidden（滑出/半隐藏渲染，
+            // 导致音频波浪消失）。持续剥离该 class，让歌词栏保持正常状态，波浪与之前一致。
+            if (isDesktopLayout()) {
+              let keepTries = 0
+              const attachKeep = () => {
+                const nested = host.shadowRoot?.querySelector('music-player-box') as HTMLElement | null
+                const targetRoot = nested?.shadowRoot || host.shadowRoot
+                if (!targetRoot || !targetRoot.querySelector('.lyrics-control-box')) return false
+                const strip = (el: Element) => el.classList.remove('is-page-bottom-hidden')
+                targetRoot.querySelectorAll('.lyrics-control-box').forEach(strip)
+                if (!targetRoot.querySelector('style[data-wyx-lyrics-keep]')) {
+                  const guard = document.createElement('style')
+                  guard.setAttribute('data-wyx-lyrics-keep', '')
+                  guard.textContent = '.lyrics-control-box.is-page-bottom-hidden{transform:translateZ(0) !important;pointer-events:auto !important;}'
+                  targetRoot.appendChild(guard)
+                  const mo = new MutationObserver((muts) => {
+                    for (const m of muts) {
+                      if (m.type === 'attributes' && m.target instanceof Element && m.target.classList.contains('is-page-bottom-hidden')) strip(m.target)
+                      else if (m.type === 'childList') targetRoot.querySelectorAll('.lyrics-control-box').forEach(strip)
+                    }
+                  })
+                  mo.observe(targetRoot, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true })
+                  detachLyricsKeep = () => mo.disconnect()
+                }
+                return true
+              }
+              if (!attachKeep()) {
+                const timer = window.setInterval(() => {
+                  keepTries += 1
+                  if (attachKeep() || keepTries > 20) window.clearInterval(timer)
+                }, 300)
+                detachLyricsTimer = () => window.clearInterval(timer)
+              }
+            }
           },
         },
       })
@@ -758,6 +794,8 @@ export default function MusicPlayerWidget() {
       detachDrag?.()
       detachResize?.()
       detachObserver?.()
+      detachLyricsKeep?.()
+      detachLyricsTimer?.()
       player?.destroy().catch(console.error)
     }
   }, [])
