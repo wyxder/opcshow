@@ -26,7 +26,7 @@ export default function AdminApp() {
   const navigate = useNavigate()
   const { show, node } = useAdminToast()
   const [session, setSession] = useState<AdminSession | null>(null)
-  const [ready, setReady] = useState(!serverConfig.enabled)
+  const [ready, setReady] = useState(false)
   const [pending, setPending] = useState<number | null>(null)
 
   // 真实会话按权限点过滤侧栏；demo 会话 permissions 为 null，视为全部可见（写操作仍受演示模式禁用）
@@ -51,7 +51,7 @@ export default function AdminApp() {
     })
   }, [])
 
-  // fx.md B2：会话适配层。未配服务端 = 演示会话（不拦人，但界面必须说清楚）
+  // fx.md B2：会话适配层。后台始终校验会话，未登录一律回到登录页。
   useEffect(() => {
     reloadSession()
   }, [reloadSession])
@@ -105,11 +105,11 @@ export default function AdminApp() {
   }
   const setTab = (t: string) => navigate(`/admin/${key}/${t}`)
 
-  // F-02：真实模式下未登录不可进后台
-  if (serverConfig.enabled && !ready) {
+  // F-02：后台必须登录。无论是否接入服务端，未取得会话一律回到登录页（不再有免鉴权旁路）。
+  if (!ready) {
     return <div className="flex min-h-screen items-center justify-center bg-paper font-mono text-[11px] text-admin-muted">正在校验会话…</div>
   }
-  if (serverConfig.enabled && !session) {
+  if (!session) {
     return (
       <LoginPage
         onDone={() => {

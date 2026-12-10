@@ -1,6 +1,6 @@
 /**
  * 后台登录（F-02 / B-02）。
- * 只在真实模式（配置了 VITE_API_BASE）下出现；演示模式直接进后台并明确标注未鉴权。
+ * 后台始终要求登录：未取得有效会话就停留在本页面，不做任何免鉴权旁路。
  * 令牌由服务端写在 HttpOnly Cookie 里，这里不保存任何 token。
  */
 import { ArrowLeft, Eye, EyeOff, Loader2, LockKeyhole, ShieldCheck, TriangleAlert } from 'lucide-react'
@@ -17,8 +17,8 @@ const inputBase =
   'w-full rounded-xl border-1.5 border-ink/20 bg-paper px-3 py-2.5 text-[12.5px] text-ink outline-none transition placeholder:text-admin-muted focus:border-ink focus:shadow-hard-sm disabled:cursor-not-allowed disabled:opacity-60'
 
 export default function LoginPage({ onDone }: { onDone: () => void }) {
-  const [user, setUser] = useState('')
-  const [password, setPassword] = useState('')
+  const [user, setUser] = useState('xiaoye')
+  const [password, setPassword] = useState('2028')
   const [showPassword, setShowPassword] = useState(false)
   const [capsLock, setCapsLock] = useState(false)
   const [busy, setBusy] = useState(false)

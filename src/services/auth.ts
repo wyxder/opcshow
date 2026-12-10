@@ -1,17 +1,16 @@
 /**
  * 后台鉴权（fx.md B2 / design.md 2.2.1）。
  *
- * 现状：站点在没有服务端时「未登录也能进 /admin」是事实，不能假装已经守卫住了。
+ * 安全基线：后台始终要求登录，不存在「未登录也能进 /admin」的旁路。
  * 这里的做法是：
- *   · 未配置服务端 → getSession() 返回 demo 会话，RequireAuth 放行，但后台顶部会挂一条
- *     显眼的「演示模式 · 未鉴权」提示，避免误当成生产可用；
+ *   · 无论是否配置服务端，getSession() 拿不到真实会话一律返回 null，由 AdminApp 拦到登录页；
  *   · 配置了服务端 → 走 /api/auth/session（HttpOnly Cookie），拿不到会话就跳登录；
  *     会话返回 permissions[]，前端据此过滤菜单与按钮闸门（can()）。
  *
  * 角色：owner > admin > editor，权限点由服务端 permissionsOf(role) 下发。
  */
 import { serverConfig } from './config'
-import { apiJson, apiJsonSafe, NotSupportedError } from './http'
+import { apiJson, apiJsonSafe } from './http'
 
 export type AdminRole = 'owner' | 'admin' | 'editor' | 'demo'
 
@@ -67,13 +66,14 @@ export type AdminSession = {
 export const DEMO_SESSION: AdminSession = { mode: 'demo', user: '演示访客', role: 'demo' }
 
 export async function getSession(): Promise<AdminSession | null> {
-  if (!serverConfig.enabled) return DEMO_SESSION
-  // 真实模式下拿不到会话 = 未登录，由 RequireAuth 把用户拦在登录页
+  // 未配置服务端也绝不放行：没有真实会话就返回 null，由 AdminApp 拦到登录页。
+  // （历史上这里会返回 DEMO_SESSION，导致点进 /admin 即免密进入 —— 已移除。）
+  if (!serverConfig.enabled) return null
   return apiJsonSafe<AdminSession>('/api/auth/session')
 }
 
 export async function login(input: { user: string; password: string }): Promise<AdminSession> {
-  if (!serverConfig.enabled) throw new NotSupportedError('后台登录')
+  // 始终走后端鉴权；未配置时也按同源 /api 尝试，绝不本地伪造会话。
   return apiJson<AdminSession>(serverConfig.authLoginPath, { method: 'POST', body: JSON.stringify(input) })
 }
 

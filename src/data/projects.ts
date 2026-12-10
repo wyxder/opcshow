@@ -22,7 +22,8 @@ export type Project = {
   github?: string
 }
 
-const GITHUB_PROFILE = 'https://github.com/wyx-code'
+const GITHUB_PROFILE = 'https://github.com/wyxder'
+const DEMO_URL = 'https://my.feishu.cn/wiki/DF3Bw1Vj2iaqqikdLHicAOb7nNg?from=from_copylink'
 
 export const projects: Project[] = [
   {
@@ -56,7 +57,7 @@ export const projects: Project[] = [
     cover: '/images/项目/跨境电商 AIGC 带货视频创作平台.PNG',
     github: GITHUB_PROFILE,
     featured: true,
-    demo: 'https://commerce.wyx.space',
+    demo: DEMO_URL,
   },
   {
     id: 'douyin-rag',
@@ -89,7 +90,7 @@ export const projects: Project[] = [
     cover: '/images/项目/抖音电商 RAG 企业客服与智慧运营系统.png',
     github: GITHUB_PROFILE,
     featured: true,
-    demo: 'https://ragdesk.wyx.space',
+    demo: DEMO_URL,
   },
   {
     id: 'eval-rsi',
@@ -122,7 +123,7 @@ export const projects: Project[] = [
     cover: '/images/项目/Agent 与 RSI 自进化评测中台.png',
     github: GITHUB_PROFILE,
     featured: true,
-    demo: 'https://eval-lab.wyx.space',
+    demo: DEMO_URL,
   },
   {
     id: 'harness-research',
@@ -154,7 +155,7 @@ export const projects: Project[] = [
     motif: 'grid',
     cover: '/images/项目/Harness 驱动的多智能体科研 AI 工作台.PNG',
     github: GITHUB_PROFILE,
-    demo: 'https://research-harness.wyx.space',
+    demo: DEMO_URL,
   },
   {
     id: 'coder-platform',

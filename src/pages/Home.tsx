@@ -188,7 +188,7 @@ function SceneHero({ onContact, panelOpen, night }: { onContact: () => void; pan
               我是一名 <Typewriter words={heroRoles} />
             </p>
             <p className="scene-soft mt-3 max-w-[460px] text-[14px] leading-[1.9]">
-              研2多模态AI方向，综测1/193，国奖9，省奖15， 校奖27，黑客松10+，万粉自媒体科技博主，杭州初芯OPC社区课程讲师，华为开发者高级认证，字节工程训练营，腾讯产品及AI训练营优秀学员，AI黑客松西安交通大学站第一名，字节Trae AI大赛先锋奖，很高兴认识老师~
+              研2多模态AI方向，综测1/193，国奖9，省奖15，线下黑客松10+，万粉自媒体科技博主，杭州初芯OPC社区课程讲师，华为开发者高级认证，字节工程训练营，腾讯产品及AI训练营优秀学员，AI黑客松西安交通大学站第一名，字节Trae AI大赛先锋奖，很高兴认识老师~
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
               <a href="#projects" className="hero-cta-primary group">
@@ -1169,7 +1169,7 @@ function LifeTeaser() {
   const blocks = [
     { to: '/life/moments', title: '朋友圈', desc: '项目的坑、比赛的现场、路上的风景。', color: 'rgb(var(--c-lime))', icon: MessageCircle, tag: '默认入口' },
     { to: '/life/travel', title: '旅拍相册', desc: '地图上钉了 11 个点，每个都有故事。', color: 'rgb(var(--c-sky))', icon: MapPin, tag: '11 座城市' },
-    { to: '/life/love', title: '恋爱记录', desc: '期待遇见心动的TA~', color: 'rgb(var(--c-rose))', icon: Heart, tag: '异地第 4 年' },
+    { to: '/life/love', title: '恋爱记录', desc: '期待遇见心动的TA~', color: 'rgb(var(--c-rose))', icon: Heart, tag: '期待遇见~' },
     { to: '/life/music', title: '音乐盒', desc: '写代码时在听什么，都在这。', color: 'rgb(var(--c-coral))', icon: Music, tag: '6 张歌单' },
   ]
   return (
