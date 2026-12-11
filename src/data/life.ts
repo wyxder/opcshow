@@ -21,17 +21,7 @@ export const loveMeta = {
 
 export const loveRecords: LoveRecord[] = [
   {
-    id: 'l1',
-    cover: '/images/love/l1.jpg',
-    date: '2023-05-20',
-    title: '图书馆四楼，和自己待了一下午',
-    desc: '抽到一本《深度学习》，在靠窗的位置坐到闭馆。那天西安 29 度，风把窗帘吹起来，突然觉得一个人也挺好。',
-    type: '起点',
-    place: '西安 · 未央',
-    color: 'rgb(var(--c-rose))',
-    icon: 'heart',
-  },
-  {
+
     id: 'l2',
     cover: '/images/love/l2.jpg',
     date: '2023-09-17',
@@ -54,17 +44,7 @@ export const loveRecords: LoveRecord[] = [
     icon: 'gift',
   },
   {
-    id: 'l4',
-    cover: '/images/love/l4.jpg',
-    date: '2024-07-21',
-    title: '成都 · 第一次一个人看演唱会',
-    desc: '副歌响起时周围都是陌生人，我在人群里跟着唱，回来剪成了一支 3 分钟的片子。',
-    type: '旅行',
-    place: '成都 · 东安湖',
-    color: 'rgb(var(--c-grape))',
-    icon: 'music',
-  },
-  {
+
     id: 'l5',
     cover: '/images/love/l5.jpg',
     date: '2024-11-03',

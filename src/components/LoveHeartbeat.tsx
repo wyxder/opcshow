@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Sparkles, Star } from 'lucide-react'
+import { Sparkles, Star, UserRound } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Reveal } from '@/components/ui/primitives'
 import { loveMeta } from '@/data/life'
@@ -44,10 +44,10 @@ export default function LoveHeartbeat() {
         </span>
 
         <div className="relative px-4 py-8 text-center sm:px-8 sm:py-10">
-          <p className="font-mono text-[9.5px] tracking-[0.26em] text-ink/45">WAITING FOR THE ONE</p>
-          <p className="mt-1.5 text-[12px] text-ink/55">总有一个人，正在穿过人海向我走来</p>
+          <p className="font-kai text-[12.5px] tracking-[0.2em] text-ink/45">WAITING FOR THE ONE</p>
+          <p className="mt-2 font-kai text-[15.5px] text-ink/60">总有一个人，正在穿过人海向我走来</p>
 
-          {/* 两个头像 + 中间星芒：晓叶本人照 + 神秘人「待寻找」 */}
+          {/* 两个头像 + 中间星芒：晓叶本人照 + 空白神秘人「待寻找」 */}
           <div className="mt-6 flex items-center justify-center gap-5 sm:gap-10">
             <PhotoAvatar name="晓叶" src="/image/toux.jpg" initial="叶" tone="from-coral/70 to-rose" />
             <div className="relative flex flex-col items-center">
@@ -60,10 +60,10 @@ export default function LoveHeartbeat() {
                 <Sparkles size={17} className="fill-coral/30 text-coral" />
               </motion.span>
             </div>
-            <PhotoAvatar name="待寻找" src="https://tse3.mm.bing.net/th/id/OIP.5qzpjkgbDUuGRbw0_4kAhAHaHa?r=0&rs=1&pid=ImgDetMain&o=7&rm=3" initial="?" tone="from-grape/60 to-sky" />
+            <PhotoAvatar name="待寻找" initial="?" tone="from-grape/60 to-sky" mystery />
           </div>
 
-          <p className="mt-6 font-mono text-[9.5px] tracking-[0.14em] text-ink/45">这是我等待相遇的时间</p>
+          <p className="mt-6 font-kai text-[12.5px] tracking-[0.08em] text-ink/45">这是我等待相遇的时间</p>
 
           <div className="mt-3 flex items-start justify-center gap-2 sm:gap-3">
             <TimeCell value={days} unit="天" />
@@ -76,10 +76,10 @@ export default function LoveHeartbeat() {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-cream/80 px-3 py-1 font-mono text-[10px] text-ink/55 backdrop-blur">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-cream/80 px-3 py-1 font-kai text-[12px] text-ink/55 backdrop-blur">
               <Star size={10} className="text-coral" /> 一个人也要闪闪发光
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-cream/80 px-3 py-1 font-mono text-[10px] text-ink/55 backdrop-blur">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-cream/80 px-3 py-1 font-kai text-[12px] text-ink/55 backdrop-blur">
               <Sparkles size={10} className="text-grape" /> 对的人，值得慢慢等
             </span>
           </div>
@@ -89,8 +89,20 @@ export default function LoveHeartbeat() {
   )
 }
 
-/** 真实照片头像：加载失败回退到首字，绝不出现破图 */
-function PhotoAvatar({ name, src, initial, tone }: { name: string; src: string; initial: string; tone: string }) {
+/** 真实照片头像：加载失败回退到首字；mystery 时渲染空白默认人像，不出现具体照片 */
+function PhotoAvatar({
+  name,
+  src,
+  initial,
+  tone,
+  mystery,
+}: {
+  name: string
+  src?: string
+  initial: string
+  tone: string
+  mystery?: boolean
+}) {
   const [failed, setFailed] = useState(false)
   const reduce = usePrefersReducedMotion()
   return (
@@ -111,7 +123,11 @@ function PhotoAvatar({ name, src, initial, tone }: { name: string; src: string; 
           aria-hidden
         />
         <span className="relative block h-[76px] w-[76px] overflow-hidden rounded-full border-1.5 border-ink bg-cream shadow-hard-sm transition-transform duration-300 group-hover:scale-[1.04] sm:h-[92px] sm:w-[92px]">
-          {!failed ? (
+          {mystery ? (
+            <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sky/40 via-cream to-grape/30">
+              <UserRound size={42} strokeWidth={1.2} className="text-ink/25" aria-hidden />
+            </span>
+          ) : src && !failed ? (
             <img
               src={src}
               alt={name}
@@ -127,7 +143,7 @@ function PhotoAvatar({ name, src, initial, tone }: { name: string; src: string; 
           )}
         </span>
       </div>
-      <span className="mt-3 text-[12px] font-bold">{name}</span>
+      <span className="mt-3 font-kai text-[16px]">{name}</span>
     </div>
   )
 }
@@ -155,12 +171,12 @@ function TimeCell({ value, unit, live }: { value: number | string; unit: string;
           initial={reduce ? false : { y: '-70%', opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-          className="relative bg-gradient-to-b from-coral to-grape bg-clip-text font-display text-[26px] font-extrabold leading-none tabular-nums text-transparent sm:text-[32px]"
+          className="relative bg-gradient-to-b from-coral to-grape bg-clip-text font-kai text-[30px] leading-none tabular-nums text-transparent sm:text-[38px]"
         >
           {value}
         </motion.span>
       </div>
-      <span className="mt-1.5 font-mono text-[9px] tracking-[0.2em] text-ink/45">{unit}</span>
+      <span className="mt-1.5 font-kai text-[11px] tracking-[0.16em] text-ink/45">{unit}</span>
     </div>
   )
 }

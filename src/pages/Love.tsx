@@ -1,5 +1,5 @@
 import { lookupMedia } from '@/data/media'
-import { Coffee, Gift, Heart, MapPin, Music, Plane, Sparkles, Sun } from 'lucide-react'
+import { Coffee, Gift, Heart, MapPin, Music, Plane, Sparkles, Sun, UserRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import LoveHeartbeat from '@/components/LoveHeartbeat'
 import { PageHead, Reveal } from '@/components/ui/primitives'
@@ -16,7 +16,7 @@ const iconMap = {
   music: Music,
 }
 
-const types = ['全部', '起点', '日常', '旅行', '惊喜', '成长'] as const
+const types = ['全部', '日常', '旅行', '惊喜', '成长'] as const
 
 export default function Love() {
   const [type, setType] = useState<string>('全部')
@@ -124,25 +124,25 @@ export default function Love() {
 
         <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-2xl border-1.5 border-ink bg-lime p-5">
-            <p className="flex items-center gap-1.5 font-mono text-[9px] tracking-[0.16em] text-ink/50">
+            <p className="flex items-center gap-1.5 font-kai text-[11.5px] tracking-[0.1em] text-ink/50">
               <Sparkles size={11} /> TO BE CONTINUED
             </p>
-            <p className="mt-2 font-display text-[30px] font-extrabold leading-tight">
+            <p className="mt-2 font-kai text-[32px] leading-tight">
               故事未完
-              <span className="ml-1 text-[13px] font-medium text-ink/50">待续</span>
+              <span className="ml-1 text-[15px] text-ink/50">待续</span>
             </p>
-            <p className="mt-1.5 text-[11px] text-ink/60">空白的那一页，留给还没出现的人。</p>
-            <p className="mt-3 border-t border-ink/20 pt-3 font-hand text-[18px] leading-snug text-ink/70">
+            <p className="mt-1.5 font-kai text-[13.5px] text-ink/60">空白的那一页，留给还没出现的人。</p>
+            <p className="mt-3 border-t border-ink/20 pt-3 font-kai text-[19px] leading-snug text-ink/70">
               「在那个人到来之前，先把自己的生活过成喜欢的样子。」
             </p>
           </div>
 
           <div className="rounded-2xl border-1.5 border-ink bg-cream p-5">
-            <p className="font-mono text-[9px] tracking-[0.16em] text-ink/35">MY PROMISE</p>
-            <h3 className="mt-1.5 text-[14px] font-extrabold">给未来的三个小约定</h3>
+            <p className="font-kai text-[11px] tracking-[0.1em] text-ink/35">MY PROMISE</p>
+            <h3 className="mt-1.5 font-kai text-[17px]">给未来的三个小约定</h3>
             <ul className="mt-2.5 space-y-2">
               {['好好吃饭，认真生活', '把日子过成想分享的样子', '相遇之前，先成为更好的自己'].map((t) => (
-                <li key={t} className="flex items-center gap-2 text-[11.5px] text-ink/60">
+                <li key={t} className="flex items-center gap-2 font-kai text-[13.5px] text-ink/60">
                   <Heart size={10} className="text-coral" /> {t}
                 </li>
               ))}
@@ -152,19 +152,18 @@ export default function Love() {
           <div className="relative overflow-hidden rounded-2xl border-1.5 border-ink bg-cream p-4">
             <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-sky via-grape to-coral" />
             <div className="flex items-center gap-3">
-              <img
-                src="/image/mystery.webp"
-                alt="待寻找"
-                loading="lazy"
-                onError={(e) => { e.currentTarget.style.display = 'none' }}
-                className="h-12 w-12 rounded-xl border-1.5 border-ink object-cover"
-              />
+              <span
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-1.5 border-ink bg-gradient-to-br from-sky/40 via-cream to-grape/30"
+                aria-hidden
+              >
+                <UserRound size={24} strokeWidth={1.5} className="text-ink/25" />
+              </span>
               <div>
-                <p className="text-[12.5px] font-bold">待寻找</p>
-                <p className="font-mono text-[9px] text-ink/40">那个还没出现的人 · 留白</p>
+                <p className="font-kai text-[15px]">待寻找</p>
+                <p className="font-kai text-[11.5px] text-ink/40">那个还没出现的人 · 留白</p>
               </div>
             </div>
-            <p className="mt-3 font-hand text-[19px] leading-snug text-ink/70">「未来的某一天，这段留白会写上你的名字。」</p>
+            <p className="mt-3 font-kai text-[20px] leading-snug text-ink/70">「未来的某一天，这段留白会写上你的名字。」</p>
           </div>
         </aside>
       </div>

@@ -7,27 +7,30 @@ import {
   Award,
   Bike,
   BookOpen,
+  Bug,
   Camera,
   Code2,
   Coffee,
-  Download,
   Film,
   Github,
   Heart,
   Mail,
   MapPin,
   MessageCircle,
+  Moon,
   Music,
-  Play,
 
   Quote,
   Rocket,
   Trophy,
+  Zap,
+
 
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ConnectModal } from '@/components/ConnectModal'
+import { BlindBox } from '@/components/BlindBox'
 import { CertificateGallery } from '@/components/CertificateGallery'
 import { ProjectCover, ProjectModal } from '@/components/ProjectModal'
 import { Room3D } from '@/components/Room3D'
@@ -49,9 +52,28 @@ const colorMap: Record<string, string> = {
   grape: 'rgb(var(--c-grape))',
   rose: 'rgb(var(--c-rose))',
   sky: 'rgb(var(--c-sky))',
+  amber: 'rgb(var(--c-amber))',
   sand: 'rgb(var(--c-surface-2))',
   cream: 'rgb(var(--c-surface))',
 }
+
+/** 首屏跑马灯：不正经版个人标签，替代原奖项清单，颜色轮换避免整条一个色。 */
+const funTags = [
+  { icon: Coffee, text: '咖啡因驱动的代码生成器', color: colorMap.coral },
+  { icon: Bug, text: 'Bug 的亲生父母，已和解', color: colorMap.grape },
+  { icon: Rocket, text: '想法很多，上线也不少', color: colorMap.blue },
+  { icon: Zap, text: 'Vibe Coding 十级选手', color: colorMap.amber },
+  { icon: Moon, text: '23:00 后自动切换夜猫子模式', color: colorMap.grape },
+  { icon: MessageCircle, text: '2.3w 粉丝的赛博话痨', color: colorMap.rose },
+  { icon: Camera, text: '薛定谔的摄影师，出片看缘分', color: colorMap.blue },
+  { icon: Code2, text: '全栈工程师，全栈都在咖啡里', color: colorMap.coral },
+  { icon: Bike, text: '骑行爱好者，追风也追 deadline', color: colorMap.sky },
+  { icon: Heart, text: '热爱生活，也热爱 Debug', color: colorMap.rose },
+]
+
+/** 跑马灯上下封边彩带：同色系渐变，与黑线组成「黑—彩—黑」的包边 */
+const marqueeRibbon =
+  'linear-gradient(90deg, rgb(var(--c-coral)), rgb(var(--c-grape)) 22%, rgb(var(--c-blue)) 44%, rgb(var(--c-amber)) 64%, rgb(var(--c-rose)) 82%, rgb(var(--c-coral)))'
 
 const hobbyIcons = [Code2, Bike, Coffee, Camera, Film, BookOpen]
 
@@ -1268,7 +1290,7 @@ function HomeCTA() {
     <section id="contact" className="relative mt-16 scroll-mt-28 overflow-hidden rounded-[26px] border-1.5 border-ink bg-ink px-6 py-10 text-paper sm:px-10">
       <div className="absolute inset-0 halftone opacity-[0.15]" />
       <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-lime/20 blur-2xl" />
-      <div className="relative flex flex-wrap items-end justify-between gap-8">
+      <div className="relative flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-mono text-[9.5px] tracking-[0.22em] text-lime">NEXT STEP</p>
           <h2 className="contact-headline mt-3 max-w-xl text-[clamp(30px,5vw,56px)] leading-[1.05]">
@@ -1280,25 +1302,9 @@ function HomeCTA() {
             如果你也在做 AI 和产品，或者正缺一个把想法拧成「能跑的东西」的人——欢迎来聊~项目合作、技术交流、内推互推、深夜一起 debug！让我们从一句 hi 开始。
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:w-64">
-          <a href={`mailto:${profile.email}`} className="flex items-center justify-between gap-3 rounded-xl border border-paper/25 bg-paper px-4 py-3 text-[13px] font-semibold text-ink transition hover:bg-lime">
-            <span className="flex items-center gap-2">
-              <Mail size={14} /> {profile.email}
-            </span>
-            <ArrowUpRight size={14} />
-          </a>
-          <Link to="/work/files" className="flex items-center justify-between gap-3 rounded-xl border border-paper/25 px-4 py-3 text-[13px] transition hover:border-lime hover:text-lime">
-            <span className="flex items-center gap-2">
-              <Download size={14} /> 下载简历原件
-            </span>
-            <ArrowRight size={14} />
-          </Link>
-          <Link to="/me/guestbook" className="flex items-center justify-between gap-3 rounded-xl border border-paper/25 px-4 py-3 text-[13px] transition hover:border-lime hover:text-lime">
-            <span className="flex items-center gap-2">
-              <Play size={14} /> 在弹幕墙留一句
-            </span>
-            <ArrowRight size={14} />
-          </Link>
+        {/* 幸运盲盒：替换原邮件 / 简历 / 弹幕墙三条链接，与弹窗第一界面同款，点击原地翻转 */}
+        <div className="w-full shrink-0 sm:mr-8 sm:w-[320px]">
+          <BlindBox />
         </div>
       </div>
       <div className="relative mt-8 flex items-center gap-3 border-t border-paper/15 pt-4 font-mono text-[9.5px] text-paper/40">
@@ -1389,20 +1395,40 @@ export default function Home() {
       </Room3D>
       <div className="shell">
 
-        {/* 奖项跑马灯：负 margin 抵消 shell 左右 gutter，整行占满视口宽度 */}
-        <div className="relative my-10 mx-[calc(50%_-_50vw)] overflow-hidden border-y-1.5 border-ink bg-lime py-2.5">
+        {/* 个人标签跑马灯：整条墨色横幅 + 彩色细镶边，标签像浮在墨带上的彩色贴纸 */}
+        <div
+          className="relative my-10 mx-[calc(50%_-_50vw)] overflow-hidden border-y-1.5 border-ink bg-ink py-4 text-paper"
+          role="group"
+          aria-label="个人标签跑马灯"
+        >
+          {/* 边框层次：外墨线（border）→ 3px 彩带 → 1px 纸色内线 → 墨色主体 */}
+          <span className="pointer-events-none absolute inset-x-0 top-0 h-[3px]" style={{ background: marqueeRibbon }} aria-hidden />
+          <span className="pointer-events-none absolute inset-x-0 top-[3px] h-px bg-paper/25" aria-hidden />
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px]" style={{ background: marqueeRibbon }} aria-hidden />
+          <span className="pointer-events-none absolute inset-x-0 bottom-[3px] h-px bg-paper/25" aria-hidden />
+
           <Marquee
-            speed={32}
-            items={awards.slice(0, 8).map((a) => (
-              <span className="flex items-center gap-2 text-[13px] font-semibold">
-                <Award size={13} />
-                {a.name}
-                <span className="text-ink/50">{a.rank}</span>
+            speed={44}
+            fill
+            itemClassName="gap-3.5 px-2"
+            items={funTags.map(({ icon: Icon, text, color }) => (
+              <span
+                key={text}
+                className="inline-flex items-center gap-2 rounded-full border-1.5 border-ink px-4 py-1.5 text-[13px] font-semibold text-ink transition-transform duration-300 ease-out hover:-translate-y-0.5"
+                style={{ background: `color-mix(in srgb, ${color} 24%, rgb(var(--c-surface)))` }}
+              >
+                <Icon
+                  size={14}
+                  strokeWidth={2.4}
+                  style={{ color: `color-mix(in srgb, ${color} 82%, rgb(var(--c-ink)))` }}
+                />
+                {text}
               </span>
             ))}
           />
-          <span className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-lime to-transparent" />
-          <span className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-lime to-transparent" />
+          {/* 左右渐隐融进墨色，避开上下镶边 */}
+          <span className="pointer-events-none absolute inset-y-[4px] left-0 w-16 bg-gradient-to-r from-ink to-transparent sm:w-24" />
+          <span className="pointer-events-none absolute inset-y-[4px] right-0 w-16 bg-gradient-to-l from-ink to-transparent sm:w-24" />
         </div>
 
         <section className="space-y-14 pb-6">

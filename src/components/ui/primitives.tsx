@@ -76,10 +76,11 @@ export function Marquee({
     }
   }, [fill, items.length])
 
+  // itemClassName 传入时完全接管项间距（默认 gap-6 px-6），方便做紧凑型标签条
   const block = (key: string, measure = false) => (
     <div key={key} ref={measure ? blockRef : undefined} className="flex shrink-0 items-center">
       {items.map((item, i) => (
-        <span key={i} className={cn('flex items-center gap-6 whitespace-nowrap px-6', itemClassName)}>
+        <span key={i} className={cn('flex items-center whitespace-nowrap', itemClassName ?? 'gap-6 px-6')}>
           {item}
           <span className="text-[0.7em] opacity-40">{separator}</span>
         </span>

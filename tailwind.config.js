@@ -61,6 +61,7 @@ export default {
         display: 'var(--ff-display)',
         sans: 'var(--ff-body)',
         hand: ['Caveat', '"Noto Sans SC"', 'cursive'],
+        kai: ['"Kaiti SC"', 'STKaiti', 'KaiTi', '"Kaiti TC"', '"楷体"', '"Noto Serif SC"', '"Songti SC"', 'serif'],
         mono: 'var(--ff-mono)',
       },
       boxShadow: {
