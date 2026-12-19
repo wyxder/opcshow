@@ -115,7 +115,7 @@ function HobbyCard({ hobby, index }: { hobby: (typeof hobbies)[number]; index: n
 const heroRoles = [
   'AI 应用与智能体开发者',
   'AI大模型算法爱好者',
-  '把 Agent 做成产品的人',
+  'AI全栈赛博工程师',
   '多模态 AI 方向研究生',
   'AI 商业产品创造者',
 ]

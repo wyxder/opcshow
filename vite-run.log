@@ -1,4 +1,49 @@
 
 > wyx-space@1.0.0 dev
-> vite
+> node scripts/sync-room3d.mjs && vite
 
+[sync-room3d] 已同步 3D 成品到 public/room-3d
+
+  VITE v5.4.21  ready in 489 ms
+
+  ➜  Local:   http://localhost:5273/
+  ➜  Network: http://198.18.0.1:5273/
+  ➜  Network: http://192.168.10.6:5273/
+[env] MODEL_SECRET 未配置：AI 模型密钥将无法加密保存（新增/更新模型返回 503）；只读使用 env 模型不受影响
+[env] BACKUP_KEY 未配置或少于 32 字符：加密备份不可用
+{"ts":"2026-12-12T02:47:35.246Z","level":"info","event":"server.start","url":"http://127.0.0.1:8787","dataDir":"E:\\Code\\AI\\Start\\Web\\Blog\\resume1\\server\\data","cors":["http://localhost:5273","http://127.0.0.1:5273","http://localhost:4173","http://localhost:5274","http://127.0.0.1:5274","http://localhost:5275","http://127.0.0.1:5275"],"model":"retrieval-only","bootMs":39}
+{"ts":"2026-12-12T02:47:54.716Z","level":"error","event":"http.error","reqId":"req_edc0002b-36b4-4688-b2c4-711b384dad70","method":"GET","path":"/api/content/site","status":404,"code":"UNKNOWN_DOMAIN","message":"未知内容域 site","stack":"Error: 未知内容域 site |     at assertDomain (file:///E:/Code/AI/Start/Web/Blog/resume1/server/routes/content.mjs:30:54) |     at Object.handler (file:///E:/Code/AI/Start/Web/Blog/resume1/server/routes/content.mjs:62:3) |     at file:///E:/Code/AI/Start/Web/Blog/resume1/server/index.mjs:81:46"}
+{"ts":"2026-12-12T02:47:57.884Z","level":"info","event":"http.request","reqId":"req_714f1d9e-97c6-4454-adbb-18bbc0d83eb1","method":"GET","path":"/healthz","status":200,"ms":1}
+{"ts":"2026-12-12T02:48:58.927Z","level":"info","event":"http.request","reqId":"req_0d5dfd80-a703-4c57-b2d3-01cda7c705d6","method":"GET","path":"/api/content/articles","status":304,"ms":1}
+{"ts":"2026-12-12T02:48:58.930Z","level":"info","event":"http.request","reqId":"req_80732c6f-ccd8-4105-bb8a-60e860dccb8e","method":"GET","path":"/api/content/projects","status":304,"ms":0}
+{"ts":"2026-12-12T02:48:58.931Z","level":"info","event":"http.request","reqId":"req_37c2f6e8-05ac-475a-959b-72853c9ff57e","method":"GET","path":"/api/content/moments","status":304,"ms":0}
+{"ts":"2026-12-12T02:48:58.932Z","level":"info","event":"http.request","reqId":"req_a779007d-5d52-413d-8f1c-f4c23e174bf0","method":"GET","path":"/api/content/trips","status":304,"ms":0}
+{"ts":"2026-12-12T02:48:58.933Z","level":"info","event":"http.request","reqId":"req_cd904871-2357-4fd5-b0fd-b1f03198d2b5","method":"GET","path":"/api/content/friends","status":304,"ms":0}
+{"ts":"2026-12-12T02:48:58.934Z","level":"info","event":"http.request","reqId":"req_f15b016c-380f-4362-9bda-85277aca016f","method":"GET","path":"/api/content/tracks","status":304,"ms":1}
+{"ts":"2026-12-12T02:48:58.936Z","level":"info","event":"http.request","reqId":"req_ecca9d59-ece3-4d57-8812-8879b507fdf4","method":"GET","path":"/api/content/awards","status":304,"ms":0}
+{"ts":"2026-12-12T02:48:58.941Z","level":"info","event":"http.request","reqId":"req_0450b71a-69a1-40d4-8881-c71042ac427d","method":"GET","path":"/api/content/skills","status":304,"ms":1}
+{"ts":"2026-12-12T02:48:58.942Z","level":"info","event":"http.request","reqId":"req_97f8b5eb-f85e-41a3-ad83-6cf174be8f49","method":"GET","path":"/api/content/danmaku","status":304,"ms":0}
+{"ts":"2026-12-12T02:48:58.945Z","level":"info","event":"http.request","reqId":"req_be02caed-491d-48c5-b650-ca51e417aefc","method":"GET","path":"/api/content/resources","status":304,"ms":1}
+{"ts":"2026-12-12T02:48:58.946Z","level":"info","event":"http.request","reqId":"req_87c276ca-f16e-4f4b-b150-f633a4bb73e9","method":"GET","path":"/api/profile","status":200,"ms":0}
+{"ts":"2026-12-12T02:48:59.581Z","level":"info","event":"http.request","reqId":"req_31cbc3fa-5f50-4f01-9bc8-b1c64e457a89","method":"GET","path":"/api/ai/health","status":200,"ms":6}
+{"ts":"2026-12-12T02:48:59.594Z","level":"info","event":"http.request","reqId":"req_997362e8-0954-4aae-9fd5-326022649f32","method":"GET","path":"/api/ai/health","status":200,"ms":4}
+10:51:19 [vite] hmr update /src/pages/Home.tsx, /src/index.css
+{"ts":"2026-12-12T02:52:04.464Z","level":"info","event":"http.request","reqId":"req_a4395790-2878-4127-a294-71ca7e718b73","method":"GET","path":"/api/ai/health","status":200,"ms":3}
+{"ts":"2026-12-12T02:52:04.479Z","level":"info","event":"http.request","reqId":"req_89be2325-7384-447f-841b-12948dd842eb","method":"GET","path":"/api/content/articles","status":304,"ms":1}
+{"ts":"2026-12-12T02:52:04.480Z","level":"info","event":"http.request","reqId":"req_0d642414-2524-4bda-8220-5ef670b60bb8","method":"GET","path":"/api/content/projects","status":304,"ms":1}
+{"ts":"2026-12-12T02:52:04.481Z","level":"info","event":"http.request","reqId":"req_53d7e006-5a98-4177-bfdf-6741d1d22331","method":"GET","path":"/api/content/moments","status":304,"ms":1}
+{"ts":"2026-12-12T02:52:04.482Z","level":"info","event":"http.request","reqId":"req_66249a8c-65ea-476f-9c71-94e55573ee4a","method":"GET","path":"/api/content/trips","status":304,"ms":1}
+{"ts":"2026-12-12T02:52:04.491Z","level":"info","event":"http.request","reqId":"req_06b9d82a-fbac-45c9-ae7e-73957c9752c9","method":"GET","path":"/api/content/tracks","status":304,"ms":1}
+{"ts":"2026-12-12T02:52:04.492Z","level":"info","event":"http.request","reqId":"req_29f47639-79ae-409b-af30-5ae6e6551a03","method":"GET","path":"/api/content/friends","status":304,"ms":1}
+{"ts":"2026-12-12T02:52:04.493Z","level":"info","event":"http.request","reqId":"req_644f3032-ff2c-4a40-ac64-f769cba22d79","method":"GET","path":"/api/content/awards","status":304,"ms":0}
+{"ts":"2026-12-12T02:52:04.495Z","level":"info","event":"http.request","reqId":"req_4381df00-1550-4aba-a032-9f50f454dbfb","method":"GET","path":"/api/content/skills","status":304,"ms":0}
+{"ts":"2026-12-12T02:52:04.500Z","level":"info","event":"http.request","reqId":"req_97c20b10-9ae5-4b17-86a7-cc64480c10f9","method":"GET","path":"/api/content/danmaku","status":304,"ms":0}
+{"ts":"2026-12-12T02:52:04.503Z","level":"info","event":"http.request","reqId":"req_00f73af4-65d8-4c76-b642-b0f30ab9e57b","method":"GET","path":"/api/content/resources","status":304,"ms":0}
+{"ts":"2026-12-12T02:52:04.505Z","level":"info","event":"http.request","reqId":"req_6a35874e-11ff-4e5f-b981-60b3ebc7044f","method":"GET","path":"/api/profile","status":200,"ms":0}
+{"ts":"2026-12-12T02:52:04.508Z","level":"info","event":"http.request","reqId":"req_ae0810ae-de3c-49a6-8c88-a41ce54a3791","method":"GET","path":"/api/ai/health","status":200,"ms":3}
+{"ts":"2026-12-12T02:52:20.675Z","level":"info","event":"http.request","reqId":"req_76a111c4-c261-493b-9e79-770dec457cdb","method":"GET","path":"/api/ai/health","status":200,"ms":5}
+{"ts":"2026-12-12T02:52:20.689Z","level":"info","event":"http.request","reqId":"req_eff655e1-de89-4e53-9c3f-2b954155de3e","method":"GET","path":"/api/ai/health","status":200,"ms":4}
+{"ts":"2026-12-12T02:52:22.269Z","level":"info","event":"http.request","reqId":"req_65ff9a28-535a-422d-8249-fdc6ba7d21db","method":"GET","path":"/api/ai/sessions/s_1793551499790_p8n6sm","status":404,"ms":0}
+{"ts":"2026-12-12T02:52:22.271Z","level":"info","event":"http.request","reqId":"req_76464b1b-43bf-4024-ba4d-9ffd248735ef","method":"GET","path":"/api/ai/health","status":200,"ms":4}
+{"ts":"2026-12-12T02:52:22.650Z","level":"info","event":"http.request","reqId":"req_61b17fb2-3e7d-4ed9-96b1-378b64fa621e","method":"POST","path":"/api/ai/chat","status":403,"ms":7}
+{"ts":"2026-12-12T02:52:25.256Z","level":"info","event":"http.request","reqId":"req_23888fdd-8b95-4063-8e16-b27b79ca152f","method":"GET","path":"/api/ai/health","status":200,"ms":3}

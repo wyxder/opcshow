@@ -700,7 +700,7 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
 }
 
 /* ------------------------------ mobile tab bar ----------------------------- */
-/* 移动端底部菜单栏：首页 / AI分身 / AI知识库 / 百宝箱 / 生活 / 我的（lg 以下显示）。
+/* 移动端底部菜单栏：首页 / AI知识库 / AI数字人 / 生活 / 我的（lg 以下显示）。
    子菜单归顶栏，这里只保留 6 个主入口，避免底部堆两层。
    用 portal 挂到 body：即使页面切换动画给祖先加了 transform，fixed 也始终贴着视口底部。
    真机兜底在 index.css：body 用 overflow-x:clip 不形成滚动容器，并对本 nav 强制
@@ -953,7 +953,7 @@ function FooterChildLink({ child, className }: { child: NavChild; className?: st
 }
 
 function Footer() {
-  // 移动端页脚：隐藏「我的」分组；首页也展示「04 AI数字人」整组（含声音克隆 / 形象复刻 / 数字人对话）
+  // 移动端页脚：隐藏「我的」分组；首页也展示「03 AI数字人」整组（含声音克隆 / 形象复刻 / 数字人对话）
   const mobileFooterItems = navItems
     .filter((item) => !item.hideInFooter)
     .filter((item) => item.key !== 'me')
