@@ -1,0 +1,50 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three'
+import { GLTFLoader } from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js'
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true })
+renderer.setSize(720, 900, false); renderer.setPixelRatio(2); renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.setClearColor(0x000000, 0); document.body.appendChild(renderer.domElement)
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(20, 720/900, .01, 100)
+scene.add(new THREE.HemisphereLight('#ffffff', '#777777', 2.1))
+const d1 = new THREE.DirectionalLight('#ffffff', 2.4); d1.position.set(2, 4, 5); scene.add(d1)
+const d2 = new THREE.DirectionalLight('#b9d4ff', .9); d2.position.set(-3, 2, 2); scene.add(d2)
+
+function makeHairTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512
+  const x = c.getContext('2d'); x.fillStyle = '#1b171b'; x.fillRect(0,0,512,512)
+  const colors = ['#2b2226','#3b2d2c','#4b3a33','#241d21','#5a463b']
+  for (let i=0;i<2200;i++) {
+    const sx = Math.random()*512, sy = Math.random()*512, len = 18 + Math.random()*80
+    x.strokeStyle = colors[Math.floor(Math.random()*colors.length)]
+    x.globalAlpha = .12 + Math.random()*.32
+    x.lineWidth = .5 + Math.random()*1.5
+    x.beginPath(); x.moveTo(sx,sy); x.bezierCurveTo(sx+8, sy+len*.4, sx-5, sy+len*.7, sx+2, sy+len); x.stroke()
+  }
+  x.globalAlpha = 1
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t
+}
+const hairMat = new THREE.MeshStandardMaterial({ map: makeHairTexture(), color:'#5a4a44', roughness:.95, metalness:0 })
+
+new GLTFLoader().load('/room-3d/readyplayer.glb', (g) => {
+  const obj = g.scene
+  const keep = new Set(['EyeLeft','EyeRight','Wolf3D_Head','Wolf3D_Teeth'])
+  obj.traverse(o => { if (o.isMesh) o.visible = keep.has(o.name) })
+  scene.add(obj)
+  const head = obj.getObjectByName('Wolf3D_Head')
+  head.updateWorldMatrix(true, false)
+  const box = new THREE.Box3().setFromObject(head)
+  const size = box.getSize(new THREE.Vector3()); const center = box.getCenter(new THREE.Vector3())
+  const top = box.max.y, front = box.max.z
+  // 只渲染真实脸模，头发后续合成
+  camera.position.set(center.x, center.y+size.y*.02, center.z + size.y*2.8)
+  camera.lookAt(center.x, center.y-size.y*.03, center.z)
+  renderer.render(scene, camera)
+  window.__data = renderer.domElement.toDataURL('image/png')
+  window.__ready = true
+}, undefined, e => { window.__err = String(e) })
+</script></body></html>

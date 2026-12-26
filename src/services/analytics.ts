@@ -82,6 +82,15 @@ function referrerPath() {
   }
 }
 
+/** 浏览器时区只用于「访客地域」粗分，不采集原始 IP；失败时静默留空。 */
+function localTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+  } catch {
+    return ''
+  }
+}
+
 export function trackPageview(path: string) {
   if (analyticsDisabled) return
   const now = Date.now()
@@ -96,7 +105,7 @@ export function trackPageview(path: string) {
   }
   const samples = readStored<PageView[]>(STORAGE_KEYS.analytics, [], isViews)
   writeStored(STORAGE_KEYS.analytics, [...samples, view].slice(-MAX_SAMPLES))
-  sendTrack({ ...view, pageViewId, sessionHash: view.session, stayMs: 0, kind: 'page_view' })
+  sendTrack({ ...view, pageViewId, sessionHash: view.session, stayMs: 0, kind: 'page_view', timezone: localTimezone() })
   lastPath = path
   lastAt = now
 }

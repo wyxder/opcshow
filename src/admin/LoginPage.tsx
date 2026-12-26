@@ -19,6 +19,8 @@ const inputBase =
 export default function LoginPage({ onDone }: { onDone: () => void }) {
   const [user, setUser] = useState('xiaoye')
   const [password, setPassword] = useState('2028')
+  const [totp, setTotp] = useState('')
+  const [needTotp, setNeedTotp] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [capsLock, setCapsLock] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -39,11 +41,15 @@ export default function LoginPage({ onDone }: { onDone: () => void }) {
 
     setBusy(true)
     try {
-      await login({ user: user.trim(), password })
+      await login({ user: user.trim(), password, ...(needTotp && totp.trim() ? { totp: totp.trim() } : {}) })
       onDone()
     } catch (err) {
       const status = err instanceof ApiError ? err.status : undefined
-      if (status === 429) {
+      const code = err instanceof ApiError ? err.code : undefined
+      if (code === 'TOTP_REQUIRED' || code === 'INVALID_TOTP') {
+        setNeedTotp(true)
+        setError(code === 'TOTP_REQUIRED' ? '该账号已启用两步验证，请输入验证器 App 中的 6 位动态码。' : '两步验证码不正确或已过期，请重新输入。')
+      } else if (status === 429) {
         setError('尝试次数过多，已触发登录限流：同一 IP 10 分钟内最多 8 次，请稍后再试。')
       } else if (status === 401) {
         setError('账号或密码不正确；连续失败会被限流（同一 IP 10 分钟内最多 8 次）。')
@@ -203,6 +209,29 @@ export default function LoginPage({ onDone }: { onDone: () => void }) {
                   capsLock && <span className="mt-1 block text-[10.5px] text-admin-amber">大写锁定已开启</span>
                 )}
               </label>
+
+              {needTotp && (
+                <label className="block">
+                  <span className="flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.14em] text-admin-muted">
+                    <span className="flex items-center gap-1"><ShieldCheck size={11} /> 两步验证码</span>
+                    <span className="text-[9px] normal-case tracking-normal">6 位动态码或恢复码</span>
+                  </span>
+                  <input
+                    value={totp}
+                    onChange={(e) => {
+                      setTotp(e.target.value)
+                      if (error) setError('')
+                    }}
+                    autoFocus
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    spellCheck={false}
+                    disabled={busy}
+                    className={cn(inputBase, 'mt-1.5 tracking-[0.2em]')}
+                    placeholder="123456"
+                  />
+                </label>
+              )}
             </div>
 
             {error && (

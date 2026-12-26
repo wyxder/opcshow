@@ -24,9 +24,10 @@ export type SecurityInfo = {
   user: string
   role: string
   sessions: number
-  twoFactor: { enabled: boolean; available: boolean; reason: string }
+  twoFactor: { enabled: boolean; pending?: boolean; available: boolean; reason: string; recoveryCodesLeft?: number }
   passwordPolicy: { minLength: number; maxLength: number }
 }
+export type TwoFactorSetup = { secret: string; account: string; issuer: string; otpauthUri: string }
 export type AuditRow = { id: string; actor: string; action: string; target: string | null; ts: string }
 
 export type ResumeModule = { id: string; title: string; summary: string; items: string[]; enabled: boolean; updatedAt?: string }
@@ -50,6 +51,26 @@ export async function changePassword(input: { current: string; next: string }): 
 
 export async function getSecurity(): Promise<SecurityInfo | null> {
   return serverConfig.enabled ? apiJsonSafe<SecurityInfo>('/api/admin/security') : null
+}
+
+export async function setupTwoFactor(): Promise<TwoFactorSetup> {
+  need('两步验证')
+  return apiJson<TwoFactorSetup>('/api/admin/2fa/setup', { method: 'POST' })
+}
+
+export async function enableTwoFactor(code: string): Promise<{ recoveryCodes: string[] }> {
+  need('两步验证')
+  return apiJson<{ recoveryCodes: string[] }>('/api/admin/2fa/enable', { method: 'POST', body: JSON.stringify({ code }) })
+}
+
+export async function disableTwoFactor(password: string): Promise<void> {
+  need('两步验证')
+  await apiJson('/api/admin/2fa/disable', { method: 'POST', body: JSON.stringify({ password }) })
+}
+
+export async function resetTwoFactorRecovery(code: string): Promise<{ recoveryCodes: string[] }> {
+  need('两步验证')
+  return apiJson<{ recoveryCodes: string[] }>('/api/admin/2fa/recovery/reset', { method: 'POST', body: JSON.stringify({ code }) })
 }
 
 export async function getSessions(): Promise<SessionRow[]> {

@@ -4,7 +4,8 @@
  * 与 server/routes/adminx.mjs 一一对应。约定：
  * · 写操作只在服务端返回成功之后 resolve；失败抛 ApiError，调用方不得弹「已提交」
  * · 未接服务端（serverConfig.enabled === false）时读操作返回空值、写操作抛 NotSupportedError
- * · 确实不具备的能力（邮件 / TOTP / CDN / 收录推送）由 capabilities 如实暴露，前端禁用并说明原因
+ * · 外部依赖能力（邮件 / OAuth / CDN）由 capabilities 如实暴露；TOTP、IndexNow、
+ *   PDF/DOCX 解析等可实现能力按服务端真实状态启用
  */
 import { apiUrl, serverConfig } from './config'
 import { apiJson, apiJsonSafe, NotSupportedError } from './http'
@@ -56,6 +57,7 @@ export type StorageReport = {
 }
 export type DuplicateGroup = { id: string; name: string; sizeBytes: number; status: string; createdAt: string }[]
 export type ReviewRules = { autoApprove: boolean; keywordBlacklist: string[]; maxLength: number; requireLogin: boolean; updatedAt: string | null }
+export type AiHealth = { model: 'configured' | 'not-configured'; mode: 'model' | 'retrieval'; index?: { chunks?: number; articles?: number; builtAt?: string | null }; promptScene?: string[] }
 export type RealtimeStats = { online: number; todayPv: number; todayUv: number; todayAi: number; totalHits: number; generatedAt: string }
 export type AnalyticsBreakdown = {
   window: '7d' | '30d'
@@ -68,7 +70,8 @@ export type AnalyticsBreakdown = {
   aiSessions: { name: string; value: number }[]
   deviceShare: { name: string; value: number; percent: number }[]
   deviceSamples: number
-  regionShare: []
+  regionShare: { name: string; value: number; percent: number }[]
+  regionSamples: number
   unsupported: { key: string; reason: string }[]
   generatedAt: string
 }
@@ -190,6 +193,9 @@ export const syncResumeFromParse = () => send<{ ok: boolean; modules: number; fr
 /* ------------------------------ SEO ------------------------------ */
 
 export const getSeoStatus = () => get<SeoStatus>('/api/admin/seo/status')
+export const getAiHealth = () => get<AiHealth>('/api/ai/health')
+export const submitIndexNow = () =>
+  send<{ ok: boolean; submitted: number; upstreamStatus: number; keyLocation: string; note: string }>('/api/admin/seo/indexnow', 'POST')
 
 /** 读取用户选择的 JSON 文件，供配置导入 / 备份导入使用 */
 export async function readJsonFile(file: File): Promise<unknown> {

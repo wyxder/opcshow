@@ -39,6 +39,7 @@ import {
   readJsonFile,
   refreshAssets,
   saveBackupPlan,
+  submitIndexNow,
   type AssetsInfo,
   type BackupPlan,
   type Capabilities,
@@ -74,6 +75,7 @@ export default function SettingsPage({ tab, setTab, show }: { tab: Tab; setTab: 
   const [assets, setAssets] = useState<AssetsInfo | null>(null)
   const [assetsLoading, setAssetsLoading] = useState(true)
   const [refreshingAssets, setRefreshingAssets] = useState(false)
+  const [submittingSeo, setSubmittingSeo] = useState(false)
 
   // 备份列表 / 导入导出
   const [backups, setBackups] = useState<BackupRow[]>(backupSeed)
@@ -132,6 +134,8 @@ export default function SettingsPage({ tab, setTab, show }: { tab: Tab; setTab: 
       description: site.description ?? cur.description,
       keywords: Array.isArray(site.keywords) ? site.keywords.join(',') : cur.keywords,
       ogImage: site.ogImage ?? cur.ogImage,
+      canonical: site.canonical ?? site.url ?? cur.canonical,
+      robots: site.robots ?? cur.robots,
       sitemap: site.sitemap ?? cur.sitemap,
       structuredData: site.structuredData ?? cur.structuredData,
       analytics: site.analytics ?? cur.analytics,
@@ -236,6 +240,8 @@ export default function SettingsPage({ tab, setTab, show }: { tab: Tab; setTab: 
         description: seo.description,
         keywords: seo.keywords.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
         ogImage: seo.ogImage,
+        canonical: seo.canonical,
+        robots: seo.robots,
         sitemap: seo.sitemap,
         structuredData: seo.structuredData,
         analytics: seo.analytics,
@@ -244,6 +250,21 @@ export default function SettingsPage({ tab, setTab, show }: { tab: Tab; setTab: 
       show('SEO 设置已保存到服务端')
     } catch (err) {
       show(`保存失败：${(err as Error).message}`)
+    }
+  }
+
+  /** IndexNow：向 Bing / Yandex / Seznam 提交 sitemap 与文章 URL，结果以下游异步抓取为准 */
+  const submitIndexNowNow = async () => {
+    if (!serverConfig.enabled) return show('未接入服务端，无法提交收录')
+    setSubmittingSeo(true)
+    try {
+      const res = await submitIndexNow()
+      await loadSeoStatus()
+      show(`已提交 ${res.submitted} 个 URL 到 IndexNow（HTTP ${res.upstreamStatus}）`)
+    } catch (err) {
+      show(`收录提交失败：${(err as Error).message}`)
+    } finally {
+      setSubmittingSeo(false)
     }
   }
 
@@ -606,8 +627,8 @@ export default function SettingsPage({ tab, setTab, show }: { tab: Tab; setTab: 
                 <AButton variant="primary" icon={<Check size={12} />} onClick={saveSeo}>
                   保存
                 </AButton>
-                <AButton icon={<Search size={12} />} disabled={submitDisabled} title={submitReason}>
-                  提交收录
+                <AButton icon={<Search size={12} />} disabled={submitDisabled || submittingSeo} title={submitReason} onClick={() => void submitIndexNowNow()}>
+                  {submittingSeo ? '提交中…' : '提交收录'}
                 </AButton>
                 <span className="font-mono text-[9.5px] leading-snug text-admin-muted">{submitReason}</span>
               </div>

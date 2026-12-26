@@ -157,6 +157,14 @@ export default function BlogEditorDrawer({ articleId, open, onClose, onSaved }: 
                                 placeholder="一两句话说明这篇在讲什么"
                             />
                         </Field>
+                        <Field label="标签" hint="逗号 / 顿号分隔；发布前必填" className="sm:col-span-2">
+                            <Input
+                                value={editor.form.tagsText ?? ''}
+                                disabled={editor.saving || readOnly}
+                                onChange={(e) => editor.setField('tagsText', e.target.value)}
+                                placeholder="RAG、Agent、评测"
+                            />
+                        </Field>
                     </div>
                 </div>
 

@@ -7,11 +7,13 @@ import { apiJson, ApiError } from '@/services/http'
 import {
   aiFailover,
   clearAiCache,
+  getAiHealth,
   getAiLogs,
   getAiSettings,
   getCapabilities,
   resetAiUsage,
   saveAiSettings,
+  type AiHealth,
   type AiLogRow,
   type AiSettings,
   type Capabilities,
@@ -21,6 +23,7 @@ import {
   AdminModal,
   Badge,
   Donut,
+  EmptyState,
   Field,
   IconButton,
   Input,
@@ -150,6 +153,7 @@ export default function AiConfigPage({ tab, setTab, show }: { tab: Tab; setTab: 
   const [usage, setUsage] = useState<UsageSummary | null>(null)
   const [logs, setLogs] = useState<AiLogRow[]>([])
   const [aiSettings, setAiSettings] = useState<AiSettings | null>(null)
+  const [health, setHealth] = useState<AiHealth | null>(null)
   const [capabilities, setCapabilities] = useState<Capabilities>({})
   const [loading, setLoading] = useState(real)
   const [error, setError] = useState('')
@@ -177,7 +181,7 @@ export default function AiConfigPage({ tab, setTab, show }: { tab: Tab; setTab: 
       if (spinner) setLoading(true)
       setError('')
       try {
-        const [m, p, u, lg, settings, caps, fb] = await Promise.all([
+        const [m, p, u, lg, settings, caps, fb, healthData] = await Promise.all([
           apiJson<{ models: ServerModel[] }>('/api/ai/models').catch(() => null),
           apiJson<ServerPrompt[]>('/api/ai/prompts').catch(() => null),
           apiJson<UsageSummary>('/api/ai/usage').catch(() => null),
@@ -185,6 +189,7 @@ export default function AiConfigPage({ tab, setTab, show }: { tab: Tab; setTab: 
           getAiSettings(),
           getCapabilities(),
           getFeedback(),
+          getAiHealth(),
         ])
         if (m?.models) setModels(m.models.map(toModelRow))
         if (p) setPrompts(p.map(toPromptRow))
@@ -203,6 +208,7 @@ export default function AiConfigPage({ tab, setTab, show }: { tab: Tab; setTab: 
         }
         setCapabilities(caps ?? {})
         setFeedback(fb)
+        setHealth(healthData)
       } catch (err) {
         setError(`加载失败：${errMsg(err)}`)
       } finally {
@@ -844,19 +850,24 @@ export default function AiConfigPage({ tab, setTab, show }: { tab: Tab; setTab: 
                 {!real && <p className="mt-2 text-[10px] text-admin-muted">未接服务端：清空操作已禁用。</p>}
               </Panel>
 
-              <Panel kicker="Health" title="服务健康（静态示意）" desc="真实可用的是「测试连接」与 /api/ai/health">
-                <div className="space-y-2 text-[10.5px]">
-                  {[
-                    ['网关可用性', '99.98%', 'teal'],
-                    ['平均排队', '40ms', 'teal'],
-                    ['失败重试', '3 次 / 天', 'amber'],
-                  ].map(([k, v, tone]) => (
-                    <div key={k} className="flex items-center justify-between border-b border-ink/10 pb-1.5 last:border-0">
-                      <span className="text-admin-muted">{k}</span>
-                      <Badge tone={tone as 'teal' | 'amber'}>{v}</Badge>
-                    </div>
-                  ))}
-                </div>
+              <Panel kicker="Health" title="服务健康" desc={real ? '来自 /api/ai/health · 测试连接会实时刷新' : '未接服务端：暂无真实健康数据'}>
+                {health ? (
+                  <div className="space-y-2 text-[10.5px]">
+                    {[
+                      ['模型模式', health.model === 'configured' ? '已配置模型' : '站内检索模式', health.model === 'configured' ? 'teal' : 'amber'],
+                      ['索引块数', String(health.index?.chunks ?? 0), 'neutral'],
+                      ['索引文章', String(health.index?.articles ?? 0), 'neutral'],
+                      ['生效提示词', `${health.promptScene?.length ?? 0} 个场景`, 'teal'],
+                    ].map(([k, v, tone]) => (
+                      <div key={k} className="flex items-center justify-between border-b border-ink/10 pb-1.5 last:border-0">
+                        <span className="text-admin-muted">{k}</span>
+                        <Badge tone={tone as 'teal' | 'amber' | 'neutral'}>{v}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyState title="暂无健康快照" desc={real ? '点击「测试连接」或刷新页面重试' : '未接服务端，无法读取 /api/ai/health'} />
+                )}
               </Panel>
             </div>
           </div>

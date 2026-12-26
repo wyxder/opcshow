@@ -133,6 +133,21 @@ export default function OverviewPage({
     }
   }
 
+  /** 周报可离线归档：Markdown 下载，不依赖邮件服务 */
+  const downloadReport = () => {
+    if (!report) return
+    const blob = new Blob([report.text], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `wyx-weekly-${report.generatedAt.slice(0, 10)}.md`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    show('周报 Markdown 已下载')
+  }
+
   /** 复制正文：await 成功后才提示，失败给出具体原因 */
   const copyReport = async () => {
     if (!report) return
@@ -302,6 +317,9 @@ export default function OverviewPage({
         footer={
           <>
             <AButton onClick={() => setReport(null)}>关闭</AButton>
+            <AButton icon={<Download size={12} />} onClick={downloadReport}>
+              下载 Markdown
+            </AButton>
             <AButton variant="primary" onClick={() => void copyReport()}>
               复制正文
             </AButton>

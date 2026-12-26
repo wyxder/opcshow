@@ -8,6 +8,7 @@ import {
   pageRank as demoPageRank,
   readDepth as demoReadDepth,
   realtime as demoRealtime,
+  regionShare as demoRegionShare,
   sourceShare as demoSourceShare,
   traffic,
 } from '@/admin/data'
@@ -316,7 +317,12 @@ export default function AnalyticsPage({ show }: { show: (m: string) => void }) {
       : []
 
   const deviceReason = findReason(bd, 'device', 'ua', 'useragent') ?? '当前窗口内还没有带设备信息的新样本，启用 UA 类别采集后产生的访问会进入统计'
-  const regionReason = findReason(bd, 'region', 'geo', 'location') ?? '埋点未采集 IP 归属地，服务端无法统计访客地域'
+  const regionReason = findReason(bd, 'region', 'geo', 'location') ?? '当前窗口内还没有带时区的新样本；新埋点会带上浏览器时区，历史样本不做反推'
+  const regionRows = bd
+    ? bd.regionShare
+    : demoMode
+      ? demoRegionShare.map((r) => ({ name: r.label, value: r.value, percent: r.value }))
+      : []
 
   const realtimeRows: [string, string][] = [
     ['在线', snapshot ? String(snapshot.online) : demoMode ? String(demoRealtime.online) : '—'],
@@ -620,24 +626,31 @@ export default function AnalyticsPage({ show }: { show: (m: string) => void }) {
           <p className="mt-3 border-t border-dashed border-ink/15 pt-2 text-[10px] text-admin-muted">{funnelNote}</p>
         </Panel>
 
-        <Panel kicker="Regions" title="访客地域" desc="该维度服务端暂不支持">
+        <Panel kicker="Regions" title="访客地域" desc={bd ? '按浏览器时区粗分，不采集原始 IP' : demoMode ? '预置演示值 · 仅用于预览版式' : '服务端聚合接口不可用'}>
           <div className="space-y-2.5">
-            <EmptyState title="暂无访客地域" desc={regionReason} />
-            <div className="rounded-xl border border-dashed border-ink/20 bg-paper px-3 py-2.5 text-[10.5px] leading-relaxed text-admin-muted">
-              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-admin-warning">启用条件</span>
-              <p className="mt-1">
-                需采集访客 IP 并接入 IP 归属地库（或使用带地域信息的边缘日志），服务端才能聚合；当前返回 regionShare: []。
-              </p>
-            </div>
-            {bd && bd.unsupported.length > 0 && (
-              <ul className="space-y-1 border-t border-dashed border-ink/15 pt-2 font-mono text-[9px] text-admin-muted">
-                {bd.unsupported.map((u) => (
-                  <li key={u.key}>
-                    {u.key}：{u.reason}
-                  </li>
+            {regionRows.length ? (
+              <div className="space-y-2">
+                {regionRows.map((r) => (
+                  <div key={r.name}>
+                    <div className="flex items-center justify-between text-[10.5px]">
+                      <span className="text-admin-muted">{r.name}</span>
+                      <span className="font-mono">{r.value.toLocaleString()} · {r.percent}%</span>
+                    </div>
+                    <Meter value={r.percent} color={r.percent > 50 ? 'rgb(var(--c-blue))' : 'rgb(var(--c-teal))'} className="mt-1" />
+                  </div>
                 ))}
-              </ul>
+                <p className="border-t border-dashed border-ink/15 pt-2 text-[9.5px] leading-relaxed text-admin-muted">
+                  地域由浏览器时区粗分（如 Asia/Shanghai → 中国大陆），不保存 IP 与精确位置。
+                </p>
+              </div>
+            ) : (
+              <EmptyState title="暂无访客地域" desc={regionReason} />
             )}
+            {bd && bd.unsupported.filter((u) => u.key === 'regionShare').map((u) => (
+              <p key={u.key} className="rounded-lg border border-dashed border-ink/20 bg-paper px-3 py-2 text-[9.5px] leading-relaxed text-admin-muted">
+                {u.reason}
+              </p>
+            ))}
           </div>
         </Panel>
 

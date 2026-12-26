@@ -20,6 +20,7 @@ import {
   TableHead,
   Tabs,
   Textarea,
+  Toggle,
 } from '@/admin/ui'
 import { ConfirmDialog } from '@/admin/components/ConfirmDialog'
 import { cn, newId } from '@/lib/utils'
@@ -42,6 +43,7 @@ type ArticleRow = {
   date: string
   words: number
   abstract: string
+  tags?: string[]
   version?: number
   /** 结构化正文（sections）序列化结果，编辑弹窗里可直接改并回写服务端 */
   sectionsText?: string
@@ -50,15 +52,48 @@ type ArticleRow = {
 type ProjectRow = {
   id: string
   title: string
+  en?: string
+  role?: string
+  period?: string
   category: string
   status: string
+  award?: string
+  summary?: string
   featured: boolean
   views: number
   stars: number
   stack: string[]
+  tags?: string[]
+  bullets?: { k: string; v: string }[]
+  metrics?: { label: string; value: string }[]
   accent: string
+  motif?: string
+  cover?: string
+  demo?: string
+  github?: string
   updated: string
   version?: number
+}
+
+type ProjectDraft = {
+  title: string
+  en: string
+  role: string
+  period: string
+  category: string
+  status: string
+  award: string
+  summary: string
+  stackText: string
+  tagsText: string
+  bulletsText: string
+  metricsText: string
+  accent: string
+  motif: string
+  featured: boolean
+  cover: string
+  demo: string
+  github: string
 }
 
 type MediaItem = { label: string; kind: 'photo' | 'video'; poster?: string }
@@ -97,6 +132,40 @@ const TRANSITIONS: Record<string, string[]> = {
 const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback)
 const num = (v: unknown) => (typeof v === 'number' ? v : 0)
 const arr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+const pairList = (v: unknown, a: string, b: string): Record<string, string>[] =>
+  Array.isArray(v)
+    ? v
+      .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
+      .map((x) => ({ [a]: str(x[a]), [b]: str(x[b]) }))
+      .filter((x) => x[a] && x[b])
+    : []
+const splitList = (raw: string) => raw.split(/[,，、\n]/).map((s) => s.trim()).filter(Boolean)
+const parsePairs = (raw: string, left: string, right: string) =>
+  raw.split('\n').map((line) => {
+    const index = line.indexOf('|')
+    if (index < 0) return null
+    return { [left]: line.slice(0, index).trim(), [right]: line.slice(index + 1).trim() }
+  }).filter((x): x is Record<string, string> => Boolean(x?.[left] && x?.[right]))
+const blankProjectDraft = (): ProjectDraft => ({
+  title: '',
+  en: '',
+  role: '',
+  period: '',
+  category: '项目',
+  status: '草稿',
+  award: '',
+  summary: '',
+  stackText: '',
+  tagsText: '',
+  bulletsText: '',
+  metricsText: '',
+  accent: 'rgb(var(--c-coral))',
+  motif: 'grid',
+  featured: false,
+  cover: '',
+  demo: '',
+  github: '',
+})
 const statusLabel = (s?: string) => (s && STATUS_LABELS[s as PublishStatus]) || s || '草稿'
 const today = () => new Date().toISOString().slice(0, 10)
 const parseLines = (raw: string) => raw.split('\n').map((s) => s.trim()).filter(Boolean)
@@ -175,7 +244,7 @@ export default function ContentPage({
   const [editing, setEditing] = useState<ArticleRow | null>(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
-  const [draft, setDraft] = useState({ title: '', category: '工程手记', status: '草稿', abstract: '', sectionsText: '[]' })
+  const [draft, setDraft] = useState({ title: '', category: '工程手记', status: '草稿', abstract: '', tagsText: '', sectionsText: '[]' })
   /** Markdown 抽屉的编辑目标；mode='json' 时仍走下面的旧弹窗 */
   const [searchParams, setSearchParams] = useSearchParams()
   const [editorTarget, setEditorTarget] = useState<string | null>(() => searchParams.get('editor'))
@@ -183,7 +252,7 @@ export default function ContentPage({
 
   const [projectOpen, setProjectOpen] = useState(false)
   const [editingProject, setEditingProject] = useState<ProjectRow | null>(null)
-  const [projectDraft, setProjectDraft] = useState({ title: '', category: '项目', status: '草稿' })
+  const [projectDraft, setProjectDraft] = useState<ProjectDraft>(blankProjectDraft)
 
   const [editingMoment, setEditingMoment] = useState<MomentRow | null>(null)
   const [momentDraft, setMomentDraft] = useState<{ text: string; tag: string; place: string; visibility: string }>({
@@ -238,6 +307,7 @@ export default function ContentPage({
           date: str(r.date) || str(r.updatedAt).slice(0, 10) || '—',
           words: num(r.words),
           abstract: str(r.abstract),
+          tags: arr(r.tags),
           version: typeof r.version === 'number' ? r.version : undefined,
           sectionsText: Array.isArray(r.sections) ? JSON.stringify(r.sections, null, 2) : '[]',
         })),
@@ -246,13 +316,25 @@ export default function ContentPage({
         (projectList as unknown as Raw[]).map((r) => ({
           id: str(r.id),
           title: str(r.title, '未命名项目'),
+          en: str(r.en),
+          role: str(r.role),
+          period: str(r.period),
           category: str(r.category, '未分类'),
           status: statusLabel(str(r.status)),
+          award: str(r.award),
+          summary: str(r.summary),
           featured: Boolean(r.featured),
           views: num(r.views),
           stars: num(r.stars),
           stack: arr(r.stack),
+          tags: arr(r.tags),
+          bullets: pairList(r.bullets, 'k', 'v') as { k: string; v: string }[],
+          metrics: pairList(r.metrics, 'label', 'value') as { label: string; value: string }[],
           accent: str(r.accent, 'rgb(var(--c-lime))'),
+          motif: str(r.motif, 'grid'),
+          cover: str(r.cover),
+          demo: str(r.demo),
+          github: str(r.github),
           updated: str(r.updatedAt).slice(0, 10) || '—',
           version: typeof r.version === 'number' ? r.version : undefined,
         })),
@@ -377,6 +459,7 @@ export default function ContentPage({
         title: '未命名草稿',
         category: '工程手记',
         abstract: '',
+        tags: [],
         sections: [],
         status: 'draft',
         date: today(),
@@ -393,7 +476,7 @@ export default function ContentPage({
 
   const openCreate = () => {
     if (editorMode === 'json') {
-      setDraft({ title: '', category: '工程手记', status: '草稿', abstract: '', sectionsText: '[]' })
+      setDraft({ title: '', category: '工程手记', status: '草稿', abstract: '', tagsText: '', sectionsText: '[]' })
       setFormError('')
       setCreating(true)
       return
@@ -403,7 +486,14 @@ export default function ContentPage({
 
   const openEdit = (a: ArticleRow) => {
     if (editorMode === 'json') {
-      setDraft({ title: a.title, category: a.category, status: a.status, abstract: a.abstract, sectionsText: a.sectionsText ?? '[]' })
+      setDraft({
+        title: a.title,
+        category: a.category,
+        status: a.status,
+        abstract: a.abstract,
+        tagsText: (a.tags ?? []).join('、'),
+        sectionsText: a.sectionsText ?? '[]',
+      })
       setFormError('')
       setEditing(a)
       return
@@ -438,7 +528,13 @@ export default function ContentPage({
     if (!sections) return
     setSaving(true)
     setFormError('')
-    const payload = { title: draft.title.trim(), category: draft.category, abstract: draft.abstract, sections }
+    const payload = {
+      title: draft.title.trim(),
+      category: draft.category,
+      abstract: draft.abstract,
+      tags: splitList(draft.tagsText),
+      sections,
+    }
     const targetStatus = toServerStatus(draft.status)
     try {
       const targetId = editing?.id ?? newId('article')
@@ -480,31 +576,74 @@ export default function ContentPage({
     }
   }
 
+  const projectToDraft = (p: ProjectRow): ProjectDraft => ({
+    title: p.title,
+    en: p.en ?? '',
+    role: p.role ?? '',
+    period: p.period ?? '',
+    category: p.category,
+    status: p.status,
+    award: p.award ?? '',
+    summary: p.summary ?? '',
+    stackText: p.stack.join('、'),
+    tagsText: (p.tags ?? []).join('、'),
+    bulletsText: (p.bullets ?? []).map((x) => `${x.k}|${x.v}`).join('\n'),
+    metricsText: (p.metrics ?? []).map((x) => `${x.label}|${x.value}`).join('\n'),
+    accent: p.accent,
+    motif: p.motif ?? 'grid',
+    featured: p.featured,
+    cover: p.cover ?? '',
+    demo: p.demo ?? '',
+    github: p.github ?? '',
+  })
+
   const saveProject = async () => {
     if (!projectDraft.title.trim()) return setFormError('项目标题不能为空')
+    if (!splitList(projectDraft.tagsText).length) return setFormError('请至少填写一个项目标签（发布必填）')
     if (!real) return setFormError(DEMO_NOTE)
     if (saving) return
+    const payload = {
+      title: projectDraft.title.trim(),
+      en: projectDraft.en.trim(),
+      role: projectDraft.role.trim(),
+      period: projectDraft.period.trim(),
+      category: projectDraft.category.trim() || '项目',
+      award: projectDraft.award.trim(),
+      summary: projectDraft.summary.trim(),
+      stack: splitList(projectDraft.stackText),
+      tags: splitList(projectDraft.tagsText),
+      bullets: parsePairs(projectDraft.bulletsText, 'k', 'v'),
+      metrics: parsePairs(projectDraft.metricsText, 'label', 'value'),
+      accent: projectDraft.accent.trim() || 'rgb(var(--c-lime))',
+      motif: projectDraft.motif,
+      featured: projectDraft.featured,
+      cover: projectDraft.cover.trim(),
+      demo: projectDraft.demo.trim(),
+      github: projectDraft.github.trim(),
+    }
+    const targetStatus = toServerStatus(projectDraft.status)
+    const targetId = editingProject?.id ?? newId('project')
     setSaving(true)
     setFormError('')
     try {
+      if (targetStatus === 'published') {
+        const pre = await contents.validate('projects', targetId, payload)
+        if (!pre.ok) {
+          const issue = pre.issues[0]
+          setFormError(`发布校验未通过：${issue ? `${issue.field} — ${issue.message}` : '请检查标题与标签'}`)
+          return
+        }
+      }
       if (editingProject) {
-        await contents.upsert(
-          'projects',
-          editingProject.id,
-          { title: projectDraft.title.trim(), category: projectDraft.category },
-          editingProject.version,
-        )
+        await contents.upsert('projects', editingProject.id, payload, editingProject.version)
         if (projectDraft.status !== editingProject.status) {
-          await contents.setStatus('projects', editingProject.id, toServerStatus(projectDraft.status))
+          await contents.setStatus('projects', editingProject.id, targetStatus)
         }
         show('项目已保存')
       } else {
-        await contents.create('projects', newId('project'), {
-          title: projectDraft.title.trim(),
-          category: projectDraft.category,
-          status: toServerStatus(projectDraft.status),
-          stack: [],
-          featured: false,
+        await contents.create('projects', targetId, {
+          ...payload,
+          status: targetStatus,
           views: 0,
           stars: 0,
         })
@@ -512,7 +651,6 @@ export default function ContentPage({
       }
       setProjectOpen(false)
       setEditingProject(null)
-      setSaving(false)
       await load(false)
     } catch (err) {
       setFormError(`保存失败：${(err as Error).message}`)
@@ -663,7 +801,7 @@ export default function ContentPage({
                 icon={<Plus size={13} />}
                 onClick={() => {
                   setEditingProject(null)
-                  setProjectDraft({ title: '', category: '项目', status: '草稿' })
+                  setProjectDraft(blankProjectDraft())
                   setFormError('')
                   setProjectOpen(true)
                 }}
@@ -862,7 +1000,7 @@ export default function ContentPage({
                             title={real ? '' : '未配置服务端：不可编辑'}
                             onClick={() => {
                               setEditingProject(p)
-                              setProjectDraft({ title: p.title, category: p.category, status: p.status })
+                              setProjectDraft(projectToDraft(p))
                               setFormError('')
                               setProjectOpen(true)
                             }}
@@ -1095,13 +1233,13 @@ export default function ContentPage({
             <Panel kicker="Sync" title="同步状态">
               <div className="space-y-2 text-[11px]">
                 {[
-                  ['GitHub README', '未接入'],
-                  ['RSS 订阅源', real ? '随发布更新' : '未接入'],
-                  ['公众号草稿箱', '未连接'],
+                  ['GitHub README', '未接入（需 GitHub Token）'],
+                  ['RSS 订阅源', real ? '服务端 /rss.xml 实时生成' : '未接入'],
+                  ['公众号草稿箱', '未连接（需公众号 API）'],
                 ].map(([k, v]) => (
-                  <div key={k} className="flex items-center justify-between">
+                  <div key={k} className="flex items-center justify-between gap-2">
                     <span className="text-admin-muted">{k}</span>
-                    <Badge tone={v === '随发布更新' ? 'teal' : 'neutral'}>{v}</Badge>
+                    <Badge tone={v.includes('实时生成') ? 'teal' : 'neutral'}>{v}</Badge>
                   </div>
                 ))}
               </div>
@@ -1193,6 +1331,14 @@ export default function ContentPage({
               placeholder="一两句话说明这篇在讲什么"
             />
           </Field>
+          <Field label="标签" hint="逗号 / 顿号分隔；发布前必填" className="sm:col-span-2">
+            <Input
+              value={draft.tagsText}
+              disabled={saving}
+              onChange={(e) => setDraft({ ...draft, tagsText: e.target.value })}
+              placeholder="RAG、Agent、评测"
+            />
+          </Field>
           <Field
             label="正文（结构化 JSON）"
             hint="前台文章正文为 Section[]：每项 { id, title, lead?, subs: [{ id, title, blocks: [{ t, v, … }] }] }。直接编辑 JSON，保存时校验并写入服务端 /api/content/articles/:id"
@@ -1265,17 +1411,57 @@ export default function ContentPage({
               ))}
             </Select>
           </Field>
-          <Field label="分类" className="sm:col-span-2">
-            <Input
-              value={projectDraft.category}
-              disabled={saving}
-              onChange={(e) => setProjectDraft({ ...projectDraft, category: e.target.value })}
-              placeholder="AI 全栈 / Agent 开发 / 开源"
-            />
+          <Field label="英文名">
+            <Input value={projectDraft.en} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, en: e.target.value })} placeholder="EVAL LAB" />
           </Field>
-          <p className="text-[10.5px] leading-relaxed text-admin-muted sm:col-span-2">
-            技术栈、指标与详情仍在前台数据文件中维护；这里管理标题、分类与发布状态。
-          </p>
+          <Field label="角色">
+            <Input value={projectDraft.role} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, role: e.target.value })} placeholder="AI 全栈开发" />
+          </Field>
+          <Field label="周期">
+            <Input value={projectDraft.period} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, period: e.target.value })} placeholder="2026.01 — 至今" />
+          </Field>
+          <Field label="分类">
+            <Input value={projectDraft.category} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, category: e.target.value })} placeholder="AI 全栈 / Agent 开发 / 开源" />
+          </Field>
+          <Field label="奖项 / 背书" className="sm:col-span-2">
+            <Input value={projectDraft.award} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, award: e.target.value })} placeholder="黑客松决赛第一名 · 最佳商业价值奖" />
+          </Field>
+          <Field label="项目简介" className="sm:col-span-2">
+            <Textarea value={projectDraft.summary} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, summary: e.target.value })} rows={3} placeholder="一句话说明项目解决的问题与核心闭环" />
+          </Field>
+          <Field label="技术栈" hint="逗号 / 顿号分隔">
+            <Input value={projectDraft.stackText} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, stackText: e.target.value })} placeholder="React、FastAPI、LangGraph" />
+          </Field>
+          <Field label="标签" hint="发布必填，逗号 / 顿号分隔">
+            <Input value={projectDraft.tagsText} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, tagsText: e.target.value })} placeholder="RAG、评测、商业化" />
+          </Field>
+          <Field label="项目亮点" hint="每行：标题|内容" className="sm:col-span-2">
+            <Textarea value={projectDraft.bulletsText} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, bulletsText: e.target.value })} rows={4} placeholder={'指标体系|预置 3 类场景模板…\\n付费闭环|会员订阅 + 积分…'} className="text-[11px]" />
+          </Field>
+          <Field label="量化指标" hint="每行：指标|数值" className="sm:col-span-2">
+            <Textarea value={projectDraft.metricsText} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, metricsText: e.target.value })} rows={3} placeholder={'内置指标|22\\nREST 接口|16'} className="text-[11px]" />
+          </Field>
+          <Field label="封面地址">
+            <Input value={projectDraft.cover} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, cover: e.target.value })} placeholder="/images/项目/xxx.png" />
+          </Field>
+          <Field label="Demo 地址">
+            <Input value={projectDraft.demo} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, demo: e.target.value })} placeholder="https://…" />
+          </Field>
+          <Field label="GitHub 地址" className="sm:col-span-2">
+            <Input value={projectDraft.github} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, github: e.target.value })} placeholder="https://github.com/…" />
+          </Field>
+          <Field label="主题色">
+            <Input value={projectDraft.accent} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, accent: e.target.value })} placeholder="rgb(var(--c-coral))" />
+          </Field>
+          <Field label="封面图形">
+            <Select value={projectDraft.motif} disabled={saving} onChange={(e) => setProjectDraft({ ...projectDraft, motif: e.target.value })}>
+              {['grid', 'orbit', 'wave', 'bars', 'stack', 'rings'].map((m) => <option key={m}>{m}</option>)}
+            </Select>
+          </Field>
+          <div className="flex items-center justify-between rounded-lg border border-ink/15 px-3 py-2.5 sm:col-span-2">
+            <span className="text-[11.5px]">首页推荐</span>
+            <Toggle on={projectDraft.featured} label="首页推荐" onChange={(v) => setProjectDraft({ ...projectDraft, featured: v })} />
+          </div>
           {formError && (
             <p role="alert" className="text-[11px] text-admin-danger sm:col-span-2">
               {formError}

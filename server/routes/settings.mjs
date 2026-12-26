@@ -20,7 +20,7 @@ import { invalidate } from '../ai/indexer.mjs'
 route('GET', '/api/publication', async ({ res }) => sendJson(res, 200, await publicationSnapshot()))
 
 const PROFILE_FIELDS = ['name', 'latin', 'handle', 'role', 'tagline', 'location', 'hometown', 'age', 'status', 'availability', 'email', 'wechat', 'phone', 'bio', 'keywords', 'avatar', 'links', 'socialLinks', 'socials']
-const SITE_FIELDS = ['url', 'title', 'description', 'keywords', 'ogImage', 'ogTitle', 'canonical', 'robots', 'twitter', 'defaultTheme', 'sitemap', 'structuredData', 'analytics']
+const SITE_FIELDS = ['url', 'title', 'description', 'keywords', 'ogImage', 'ogTitle', 'canonical', 'robots', 'twitter', 'defaultTheme', 'sitemap', 'structuredData', 'analytics', 'indexNowKey']
 
 const pick = (source, fields) => Object.fromEntries(fields.filter((k) => source[k] !== undefined).map((k) => [k, source[k]]))
 
@@ -145,4 +145,19 @@ route('PATCH', '/api/admin/friend-requests/:id', async ({ req, res, reqId, param
   })
   await audit(session.user, 'friend.review', params.id, null, { status })
   sendJson(res, 200, { id: item.id, status: item.status })
+})
+route('DELETE', '/api/admin/friend-requests/:id', async ({ req, res, reqId, params }) => {
+  const session = requireRole(await getSession(req))
+  const { content } = await getStores()
+  let removed = null
+  await content.update((data) => {
+    const list = data.friends ?? []
+    const index = list.findIndex((x) => x.id === params.id)
+    if (index < 0) throw Object.assign(new Error('友链记录不存在'), { status: 404, code: 'NOT_FOUND' })
+    removed = list[index]
+    list.splice(index, 1)
+  })
+  await audit(session.user, 'friend.delete', params.id, null, { name: removed?.name ?? '', status: removed?.status ?? '' })
+  invalidate()
+  sendJson(res, 200, { ok: true })
 })

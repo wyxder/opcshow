@@ -12,6 +12,7 @@ export type EditorForm = {
     category: string
     status: string
     abstract: string
+    tagsText: string
     markdown: string
 }
 
@@ -24,6 +25,7 @@ export const DEFAULT_FORM: EditorForm = {
     category: '工程手记',
     status: '草稿',
     abstract: '',
+    tagsText: '',
     markdown: '',
 }
 
@@ -77,6 +79,7 @@ export function useArticleEditor(articleId: string | null, options: { onSaved?: 
                 category: article.category || '工程手记',
                 status: STATUS_LABELS[article.status as PublishStatus] ?? '草稿',
                 abstract: article.abstract ?? '',
+                tagsText: Array.isArray(article.tags) ? article.tags.join('、') : '',
                 markdown: serialized.markdown,
             }
             setForm(next)
@@ -147,6 +150,7 @@ export function useArticleEditor(articleId: string | null, options: { onSaved?: 
                         title: form.title.trim(),
                         category: form.category,
                         abstract: form.abstract,
+                        tags: (form.tagsText ?? '').split(/[,，、\n]/).map((s) => s.trim()).filter(Boolean),
                         sections: latest.sections,
                         words: estimateWords(latest.sections),
                     },
@@ -197,7 +201,7 @@ export function useArticleEditor(articleId: string | null, options: { onSaved?: 
 
     const restoreDraft = useCallback(() => {
         if (!draftAvailable) return
-        setForm(draftAvailable.form)
+        setForm({ ...DEFAULT_FORM, ...draftAvailable.form })
         setBaselineStatus(draftAvailable.form.status)
         setDraftAvailable(null)
         setMessage('已恢复未保存草稿')

@@ -140,13 +140,26 @@ route('POST', '/api/admin/password', async ({ req, res, reqId }) => {
 
 route('GET', '/api/admin/security', async ({ req, res }) => {
   const session = requireRole(await getSession(req))
-  const { sessions } = await getStores()
-  const data = await sessions.read()
+  const { sessions, users } = await getStores()
+  const [data, userData] = await Promise.all([sessions.read(), users.read()])
+  const account = (userData.users ?? []).find((u) => u.id === session.userId || u.user === session.user)
+  const enabled = Boolean(account?.totp?.enabled)
+  const pending = Boolean(account?.totpPending?.secret)
   sendJson(res, 200, {
     user: session.user,
     role: session.role,
     sessions: data.sessions.filter((s) => s.user === session.user).length,
-    twoFactor: { enabled: false, available: false, reason: '未接 TOTP 认证器与密钥托管；替代方案：强口令 + 会话撤销 + 登录限流' },
+    twoFactor: {
+      enabled,
+      pending,
+      available: true,
+      recoveryCodesLeft: Array.isArray(account?.totp?.recoveryCodes) ? account.totp.recoveryCodes.length : 0,
+      reason: enabled
+        ? '已启用 TOTP 两步验证（验证器 App）'
+        : pending
+          ? '密钥已生成，输入验证器动态码即可启用'
+          : '支持 TOTP 验证器 App，启用后登录需输入 6 位动态码',
+    },
     passwordPolicy: { minLength: 8, maxLength: 128 },
   })
 })

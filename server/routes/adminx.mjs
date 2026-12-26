@@ -3,8 +3,8 @@
  *
  * 设计原则：
  * · 所有写操作落到 server/data/*.json，刷新/重启不丢；不返回「假装成功」
- * · 没有外部依赖的能力（CDN、收录推送、TOTP、邮件）如实返回 available:false，
- *   前端据此禁用按钮并说明原因，绝不弹「已提交」这类空 toast
+ * · 外部依赖能力（CDN、OAuth、邮件）如实返回 available:false；TOTP、IndexNow、
+ *   PDF/DOCX 解析等本地可实现能力按真实状态返回，前端据此启用或禁用
  * · 统一 admin 角色；所有写操作写审计日志
  */
 import { randomBytes } from 'node:crypto'
@@ -23,6 +23,7 @@ import { isIpRule } from '../lib/ipguard.mjs'
 import { DEFAULT_REVIEW_RULES } from '../lib/review.mjs'
 import { invalidate } from '../ai/indexer.mjs'
 import { saveModules } from '../lib/resume.mjs'
+import { parseCapabilities } from '../lib/resume-parser/index.mjs'
 
 const BACKUP_DIR = resolve(env.dataDir, 'backups')
 const UPLOAD_DIR = resolve(env.dataDir, 'uploads')
@@ -204,13 +205,22 @@ route('GET', '/api/admin/security/logins', async ({ res, url, session }) => {
 /** 能力清单：前端据此禁用确实不具备的能力，不再弹「未接入」空 toast */
 route('GET', '/api/admin/capabilities', async ({ res, session }) => {
   admin(session)
+  const parse = await parseCapabilities()
+  const pdfReady = Boolean(parse.pdf && parse.docx)
   sendJson(res, 200, {
     email: { available: false, reason: '未配置 SMTP / 邮件服务' },
-    totp: { available: false, reason: '未接 TOTP 认证器与密钥托管' },
+    totp: { available: true, reason: '支持 TOTP 验证器 App，可启用 6 位动态码两步验证' },
     oauth: { available: false, reason: '未接入第三方 OAuth 应用' },
     cdn: { available: false, reason: '静态资源由构建期生成，本站没有 CDN 刷新接口' },
-    searchConsole: { available: false, reason: '未接入搜索引擎推送凭据' },
-    pdfParse: { available: false, reason: 'PDF / DOCX 解析需要 pdfjs / mammoth，当前仅支持纯文本' },
+    searchConsole: { available: true, reason: '支持 IndexNow 收录推送（Bing / Yandex / Seznam）' },
+    pdfParse: {
+      available: pdfReady,
+      pdf: Boolean(parse.pdf),
+      docx: Boolean(parse.docx),
+      reason: pdfReady
+        ? '已安装 pdfjs-dist 与 mammoth，支持 PDF / DOCX / TXT / MD'
+        : `解析依赖不完整：PDF ${parse.pdf ? '可用' : '缺失'} · DOCX ${parse.docx ? '可用' : '缺失'}`,
+    },
     modelFailover: { available: true, reason: '可切换 ai.json 中的默认模型' },
     backupExport: { available: true },
     backupImport: { available: true },
@@ -772,14 +782,43 @@ route('GET', '/api/admin/analytics/breakdown', async ({ res, url, session }) => 
   const deviceShare = [...deviceMap.entries()]
     .map(([name, value]) => ({ name, value, percent: Math.round((value / (deviceSamples || 1)) * 100) }))
     .sort((a, b) => b.value - a.value)
-  const unsupported = [{ key: 'regionShare', reason: '埋点不采集 IP 归属地（隐私优先），无法统计来源地区' }]
+
+  // 访客地域：优先使用新埋点采集的浏览器时区（Asia/Shanghai 等）做粗分；
+  // 不保存 IP / 经纬度，历史样本没有 timezone 时如实留空，不反推。
+  const regionFromTimezone = (timezone) => {
+    if (!timezone) return ''
+    if (/^Asia\/(Shanghai|Chongqing|Harbin|Urumqi|Kashgar)/.test(timezone)) return '中国大陆'
+    if (/^Asia\/(Hong_Kong|Macau|Taipei)/.test(timezone)) return '港澳台'
+    if (/^Asia\/(Tokyo|Seoul)/.test(timezone)) return '日韩'
+    if (/^Asia\/(Singapore|Bangkok|Jakarta|Manila|Kuala_Lumpur|Ho_Chi_Minh|Hanoi|Phnom_Penh|Yangon)/.test(timezone)) return '东南亚'
+    if (/^Asia\/(Kolkata|Calcutta|Karachi|Dhaka|Kathmandu|Colombo)/.test(timezone)) return '南亚'
+    if (/^Asia\//.test(timezone)) return '亚洲其他'
+    if (/^Europe\//.test(timezone)) return '欧洲'
+    if (/^America\//.test(timezone)) return '美洲'
+    if (/^Australia\//.test(timezone) || /^Pacific\//.test(timezone)) return '大洋洲'
+    if (/^Africa\//.test(timezone)) return '非洲'
+    return '其他'
+  }
+  const regionMap = new Map()
+  for (const h of hits) {
+    const name = regionFromTimezone(String(h.timezone ?? ''))
+    if (!name) continue
+    regionMap.set(name, (regionMap.get(name) ?? 0) + 1)
+  }
+  const regionSamples = [...regionMap.values()].reduce((a, b) => a + b, 0)
+  const regionShare = [...regionMap.entries()]
+    .map(([name, value]) => ({ name, value, percent: Math.round((value / (regionSamples || 1)) * 100) }))
+    .sort((a, b) => b.value - a.value)
+
+  const unsupported = []
+  if (!regionSamples) unsupported.push({ key: 'regionShare', reason: '当前窗口内还没有带时区的新样本；新埋点会带上浏览器时区，历史样本不做反推' })
   if (!deviceSamples) unsupported.push({ key: 'deviceShare', reason: '当前窗口内还没有带设备信息的新样本；启用 UA 类别采集后产生的访问才会进入统计' })
 
   sendJson(res, 200, {
     window: url.searchParams.get('window') === '30d' ? '30d' : '7d',
     samples: hits.length,
     pageRank, sourceShare, hourly, readDepth, funnels, aiSessions,
-    deviceShare, deviceSamples, regionShare: [], unsupported,
+    deviceShare, deviceSamples, regionShare, regionSamples, unsupported,
     generatedAt: iso(),
   })
 })
@@ -816,13 +855,13 @@ route('GET', '/api/admin/seo/status', async ({ res, session }) => {
   const published = ['articles', 'projects', 'moments'].reduce((n, k) => n + asArray(content[k]).filter((x) => x.status === 'published').length, 0)
   const site = settings.site ?? content.siteMeta ?? {}
   sendJson(res, 200, {
-    indexablePages: published + 8,
+    indexablePages: published + 11,
     publishedContent: published,
-    sitemap: site.sitemap ?? '/sitemap.xml',
+    sitemap: site.sitemap === false ? '已关闭' : '/sitemap.xml',
     canonical: site.canonical ?? site.url ?? '',
     robots: site.robots ?? 'index, follow',
     updatedAt: settings.updatedAt ?? null,
-    submitAvailable: false,
-    note: '收录由搜索引擎抓取，本站不提供推送接口；sitemap / robots 由构建期脚本生成',
+    submitAvailable: true,
+    note: 'sitemap / robots / rss 由服务端运行时生成；收录通过 IndexNow（Bing / Yandex / Seznam）提交',
   })
 })

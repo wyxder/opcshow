@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#ddd;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three'
+import { GLTFLoader } from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js'
+const scene = new THREE.Scene()
+scene.background = new THREE.Color('#ddd')
+const camera = new THREE.PerspectiveCamera(28, innerWidth/innerHeight, .01, 100)
+const renderer = new THREE.WebGLRenderer({antialias:true})
+renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); document.body.appendChild(renderer.domElement)
+scene.add(new THREE.HemisphereLight('#fff','#889',2))
+const dir = new THREE.DirectionalLight('#fff',2); dir.position.set(2,3,4); scene.add(dir)
+new GLTFLoader().load('/room-3d/head.glb', (gltf) => {
+  const obj = gltf.scene; scene.add(obj)
+  const box = new THREE.Box3().setFromObject(obj); const size = box.getSize(new THREE.Vector3()); const center = box.getCenter(new THREE.Vector3())
+  obj.position.sub(center)
+  camera.position.set(0, 0, Math.max(size.x,size.y)*1.65)
+  camera.lookAt(0,0,0)
+  console.log('size', size.toArray())
+  window.__ready = true
+}, undefined, (e) => console.error(e))
+function animate(){ requestAnimationFrame(animate); renderer.render(scene,camera) } animate()
+</script></body></html>

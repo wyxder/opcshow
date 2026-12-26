@@ -11,6 +11,7 @@ import { env } from './env.mjs'
 import { getStores } from './store.mjs'
 import { clientIp, parseCookies, rateLimit, sha256 } from './http.mjs'
 import { permissionsOf, isRole } from './rbac.mjs'
+import { matchRecoveryCode, verifyTotp } from './totp.mjs'
 
 export const SESSION_COOKIE = 'wyx_session'
 
@@ -118,7 +119,7 @@ async function tokenSession(req) {
   }
 }
 
-export async function login({ user, password }, req) {
+export async function login({ user, password, totp }, req) {
   const ip = clientIp(req)
   const limit = rateLimit(`login:${ip}`, 8, 10 * 60 * 1000)
   if (!limit.ok) throw Object.assign(new Error('尝试次数过多，请稍后再试'), { status: 429, code: 'RATE_LIMITED' })
@@ -129,6 +130,31 @@ export async function login({ user, password }, req) {
   if (!account || account.active === false || !verifyPassword(password, account.passwordHash)) {
     await audit(user || 'anonymous', 'auth.login.failed', 'session', null, { ip: sha256(ip).slice(0, 16) })
     throw Object.assign(new Error('账号或密码不正确'), { status: 401, code: 'INVALID_CREDENTIALS' })
+  }
+
+  // TOTP 两步验证：启用后必须同时提供动态码或一次性恢复码；
+  // 恢复码校验成功后立即删除，避免同一个码被重复使用。
+  if (account.totp?.enabled) {
+    const inputCode = typeof totp === 'string' ? totp.trim() : ''
+    let passed = inputCode ? verifyTotp(account.totp.secret, inputCode) : false
+    let recoveryIndex = -1
+    if (!passed && inputCode) {
+      recoveryIndex = matchRecoveryCode(account.totp.recoveryCodes, inputCode)
+      if (recoveryIndex >= 0) passed = true
+    }
+    if (!passed) {
+      await audit(account.user, 'auth.login.totp.failed', 'session', null, { ip: sha256(ip).slice(0, 16) })
+      throw Object.assign(new Error(inputCode ? '两步验证码不正确或已过期' : '请输入两步验证码'), {
+        status: 401,
+        code: inputCode ? 'INVALID_TOTP' : 'TOTP_REQUIRED',
+      })
+    }
+    if (recoveryIndex >= 0) {
+      await users.update((d) => {
+        const row = d.users.find((u) => u.id === account.id)
+        if (row?.totp?.recoveryCodes) row.totp.recoveryCodes.splice(recoveryIndex, 1)
+      })
+    }
   }
 
   const sid = randomBytes(32).toString('hex')

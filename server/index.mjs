@@ -29,6 +29,7 @@ import './routes/system.mjs'
 import './routes/settings.mjs'
 import './routes/admin.mjs'
 import './routes/adminx.mjs'
+import './routes/security.mjs'
 import './routes/seo.mjs'
 import './routes/diagnostics.mjs'
 

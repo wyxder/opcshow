@@ -35,7 +35,7 @@ export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElemen
       const target =
         container.querySelector<HTMLElement>('[data-autofocus]') ??
         Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).find(isFocusable)
-      target?.focus()
+      target?.focus({ preventScroll: true })
     })
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -63,7 +63,7 @@ export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElemen
       cancelAnimationFrame(raf)
       document.removeEventListener('keydown', onKeyDown, true)
       // 归还焦点：只在触发元素还活着的时候做，否则会把焦点丢到 detached 节点上
-      if (previouslyFocused && document.contains(previouslyFocused)) previouslyFocused.focus()
+      if (previouslyFocused && document.contains(previouslyFocused)) previouslyFocused.focus({ preventScroll: true })
     }
   }, [active, containerRef])
 }

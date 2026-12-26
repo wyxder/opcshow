@@ -72,7 +72,7 @@ export async function getSession(): Promise<AdminSession | null> {
   return apiJsonSafe<AdminSession>('/api/auth/session')
 }
 
-export async function login(input: { user: string; password: string }): Promise<AdminSession> {
+export async function login(input: { user: string; password: string; totp?: string }): Promise<AdminSession> {
   // 始终走后端鉴权；未配置时也按同源 /api 尝试，绝不本地伪造会话。
   return apiJson<AdminSession>(serverConfig.authLoginPath, { method: 'POST', body: JSON.stringify(input) })
 }

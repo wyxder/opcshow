@@ -37,7 +37,7 @@ import {
   rejectPending,
   type GuestMessage,
 } from '@/services/guestbook'
-import { reviewFriendRequest } from '@/services/settings'
+import { deleteFriendRequest, reviewFriendRequest } from '@/services/settings'
 
 type Tab = 'danmaku' | 'guestbook' | 'friends'
 type Raw = Record<string, unknown>
@@ -45,6 +45,7 @@ type Raw = Record<string, unknown>
 type DanmakuRow = { id: string; user: string; text: string; page: string; time: string; status: string }
 type GuestRow = { id: string; user: string; email: string; text: string; time: string; status: string; raw?: string }
 type FriendRow = { id: string; name: string; url: string; desc: string; email: string; time: string; status: string }
+type OnlineFriend = { id: string; name: string; url: string; desc: string; tag: string; color: string; avatar: string }
 
 const real = serverConfig.enabled
 const DEMO_NOTE = '当前未配置服务端（VITE_API_BASE），通过 / 驳回 / 删除等审核操作已禁用。'
@@ -75,6 +76,9 @@ export default function ModerationPage({
   const [danmaku, setDanmaku] = useState<DanmakuRow[]>(real ? [] : demoDanmaku)
   const [guest, setGuest] = useState<GuestRow[]>(real ? [] : demoGuest)
   const [requests, setRequests] = useState<FriendRow[]>(real ? [] : demoFriends)
+  const [onlineFriends, setOnlineFriends] = useState<OnlineFriend[]>(
+    friends.map((f) => ({ id: f.id, name: f.name, url: f.url ?? '', desc: f.desc, tag: f.tag, color: f.color, avatar: f.avatar })),
+  )
   const [localQueue, setLocalQueue] = useState<GuestMessage[]>([])
   const [loading, setLoading] = useState(real)
   const [error, setError] = useState('')
@@ -101,11 +105,23 @@ export default function ModerationPage({
     if (spinner) setLoading(true)
     setError('')
     try {
-      const [dmList, gbList, frList] = await Promise.all([
+      const [dmList, gbList, frList, friendList] = await Promise.all([
         contents.listAdmin('danmaku'),
         listModerationQueue(),
         listAllFriendRequests(),
+        contents.list('friends'),
       ])
+      setOnlineFriends(
+        friendList.map((f) => ({
+          id: f.id,
+          name: f.name,
+          url: f.url ?? '',
+          desc: f.desc,
+          tag: f.tag,
+          color: f.color,
+          avatar: f.avatar,
+        })),
+      )
       setDanmaku(
         (dmList as unknown as Raw[]).map((r) => ({
           id: str(r.id),
@@ -279,6 +295,12 @@ export default function ModerationPage({
       action === 'approve' ? `已通过「${row.name}」的友链申请` : `已拒绝「${row.name}」的友链申请`,
       '审核失败',
     )
+
+  const removeFriend = (row: FriendRow | OnlineFriend) => {
+    if (!real) return show('未配置服务端，友链删除不可用')
+    if (!window.confirm(`删除友链「${row.name}」？删除后前台立即不再展示。`)) return
+    void run(`friend-del-${row.id}`, () => deleteFriendRequest(row.id), `已删除友链「${row.name}」`, '删除失败')
+  }
 
   const toggleOneDanmaku = (id: string) => {
     setSelectedDanmaku((prev) => {
@@ -723,6 +745,9 @@ export default function ModerationPage({
                             <IconButton label="驳回" disabled={!real || busy !== null || f.status === '已拒绝'} className="hover:border-coral/60 hover:text-admin-danger" onClick={() => void reviewFriend(f, 'reject')}>
                               {busy === rejectKey ? <Loader2 size={11} className="animate-spin" /> : <X size={11} />}
                             </IconButton>
+                            <IconButton label="删除" disabled={!real || busy !== null} className="hover:border-coral/60 hover:text-admin-danger" onClick={() => void removeFriend(f)}>
+                              {busy === `friend-del-${f.id}` ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}
+                            </IconButton>
                           </div>
                         </div>
                       )
@@ -737,18 +762,18 @@ export default function ModerationPage({
               </LoadState>
             </Panel>
 
-            <Panel kicker="Online" title="当前友链" desc={`${friends.length} 个站点（静态展示）`} flush>
+            <Panel kicker="Online" title="当前友链" desc={`${onlineFriends.length} 个已发布站点（来自 content.friends）`} flush>
               <div className="grid gap-2 p-4 sm:grid-cols-2">
-                {friends.map((f) => (
+                {onlineFriends.map((f) => (
                   <div key={f.id} className="flex items-center gap-2.5 rounded-lg border border-ink/15 px-3 py-2">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold" style={{ background: `color-mix(in srgb, ${f.color} 40%, transparent)` }}>
-                      {f.avatar}
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold" style={{ background: `color-mix(in srgb, ${f.color || 'rgb(var(--c-lime))'} 40%, transparent)` }}>
+                      {f.avatar || f.name.slice(0, 1)}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[11.5px] font-medium">{f.name}</p>
                       <p className="truncate text-[9.5px] text-admin-muted">{f.desc}</p>
                     </div>
-                    <Badge tone="neutral">{f.tag}</Badge>
+                    {f.tag && <Badge tone="neutral">{f.tag}</Badge>}
                     <IconButton
                       label="打开站点"
                       disabled={!f.url}
@@ -756,8 +781,12 @@ export default function ModerationPage({
                     >
                       <ExternalLink size={11} />
                     </IconButton>
+                    <IconButton label="删除友链" disabled={!real || busy !== null} className="hover:border-coral/60 hover:text-admin-danger" onClick={() => void removeFriend(f)}>
+                      {busy === `friend-del-${f.id}` ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}
+                    </IconButton>
                   </div>
                 ))}
+                {onlineFriends.length === 0 && <div className="sm:col-span-2"><EmptyState title="暂无已发布友链" desc="审核通过友链申请后会出现在这里" /></div>}
               </div>
             </Panel>
           </div>
@@ -787,7 +816,7 @@ export default function ModerationPage({
             </Panel>
             <Panel kicker="Source" title="数据来源">
               <p className="text-[10.5px] leading-relaxed text-admin-muted">
-                {real ? 'GET /api/admin/friend-requests/all（全量，含已通过 / 已拒绝）→ PATCH /api/admin/friend-requests/:id 通过或拒绝；暂未提供删除接口。' : '预置演示值来自 src/admin/data.ts，写操作禁用。'}
+                {real ? 'GET /api/admin/friend-requests/all（全量，含已通过 / 已拒绝）→ PATCH 审核通过/拒绝 → DELETE /api/admin/friend-requests/:id 删除；当前友链来自 GET /api/content/friends。' : '预置演示值来自 src/admin/data.ts，写操作禁用。'}
               </p>
             </Panel>
           </div>

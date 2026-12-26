@@ -345,8 +345,8 @@ try {
   }
 
   const sec = await call('/api/admin/security')
-  if (sec.status !== 200 || sec.body.twoFactor?.available !== false) fail('安全信息缺少 2FA 降级说明')
-  else pass('安全信息（2FA 如实标注不可用）')
+  if (sec.status !== 200 || sec.body.twoFactor?.available !== true || sec.body.twoFactor?.enabled !== false) fail('安全信息缺少 2FA 可用状态')
+  else pass('安全信息（2FA 可用，默认未启用）')
 
   const danmakuList = await call('/api/content/danmaku?scope=admin')
   const firstDanmaku = danmakuList.body.items?.[0] ?? danmakuList.body[0]

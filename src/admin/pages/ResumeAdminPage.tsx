@@ -222,9 +222,9 @@ export default function ResumeAdminPage({
     setDirty(true)
   }
 
-  const submitParse = async (text: string, name: string) => {
+  const submitParse = async (input: { text?: string; fileBase64?: string }, name: string) => {
     if (!real) return show('未配置服务端，解析不可用')
-    if (text.trim().length < 10) return show('文本太短，至少 10 个字符')
+    if (!input.fileBase64 && (input.text ?? '').trim().length < 10) return show('文本太短，至少 10 个字符')
     parsePoll.current?.abort()
     const controller = new AbortController()
     parsePoll.current = controller
@@ -233,7 +233,7 @@ export default function ResumeAdminPage({
     try {
       const job = await apiJson<Job>('/api/resume/parse', {
         method: 'POST',
-        body: JSON.stringify({ text, fileName: name }),
+        body: JSON.stringify({ ...input, fileName: name }),
       })
       for (let i = 0; i < 20; i += 1) {
         if (controller.signal.aborted) return
@@ -267,18 +267,38 @@ export default function ResumeAdminPage({
 
   const runParse = () => {
     if (!real) return show('未配置服务端，解析不可用')
-    if (lastText.current) return void submitParse(lastText.current, fileName ?? 'resume.txt')
+    if (lastText.current) return void submitParse({ text: lastText.current }, fileName ?? 'resume.txt')
     fileRef.current?.click()
+  }
+
+  /** File → base64：PDF/DOCX 需要原始字节交给服务端 pdfjs / mammoth 抽取文本。 */
+  const fileToBase64 = async (file: File): Promise<string> => {
+    const buffer = await file.arrayBuffer()
+    let binary = ''
+    const bytes = new Uint8Array(buffer)
+    const chunk = 0x8000
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
+    }
+    return btoa(binary)
   }
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return
-    const isText = /\.(txt|md|markdown)$/i.test(file.name)
-    if (!isText) return
-    const text = await file.text()
-    lastText.current = text
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+    if (!['txt', 'md', 'markdown', 'pdf', 'docx'].includes(ext)) return show('仅支持 .txt / .md / .pdf / .docx 简历')
+    // 服务端 JSON 请求上限 6 MB；base64 膨胀约 1/3，原文件限制 4 MB 留出余量
+    if (file.size > 4 * 1024 * 1024) return show('文件不能超过 4 MB')
     setFileName(file.name)
-    await submitParse(text, file.name)
+    if (['txt', 'md', 'markdown'].includes(ext)) {
+      const text = await file.text()
+      lastText.current = text
+      await submitParse({ text }, file.name)
+      return
+    }
+    lastText.current = ''
+    const fileBase64 = await fileToBase64(file)
+    await submitParse({ fileBase64 }, file.name)
   }
 
   const saveModules = async () => {
@@ -453,7 +473,7 @@ export default function ResumeAdminPage({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[12px] font-medium">{currentFile}</p>
                   <p className="mt-0.5 font-mono text-[9.5px] text-admin-muted">
-                    {real ? '服务端仅解析 .txt / .md 纯文本' : `${resumeParse.size} · ${resumeParse.pages} 页 · 预置演示值`}
+                    {real ? '支持 .pdf / .docx / .txt / .md（PDF 需含文本层，不做 OCR）' : `${resumeParse.size} · ${resumeParse.pages} 页 · 预置演示值`}
                   </p>
                 </div>
                 <Status>{parsing ? '解析中' : hasParse ? '已解析' : real ? '未解析' : resumeParse.state}</Status>
@@ -462,7 +482,7 @@ export default function ResumeAdminPage({
               <input
                 ref={fileRef}
                 type="file"
-                accept=".txt,.md,.markdown"
+                accept=".txt,.md,.markdown,.pdf,.docx"
                 className="hidden"
                 onChange={(e) => {
                   void pickFile(e.target.files?.[0])
@@ -507,30 +527,30 @@ export default function ResumeAdminPage({
                 <AButton
                   onClick={() => fileRef.current?.click()}
                   disabled={!real || parsing}
-                  title={real ? '上传 .txt / .md 纯文本简历' : '未配置服务端：上传不可用'}
+                  title={real ? '上传 .pdf / .docx / .txt / .md 简历' : '未配置服务端：上传不可用'}
                 >
-                  上传纯文本简历
+                  上传简历文件
                 </AButton>
-                <AButton disabled={pdfDisabled} title={pdfReason}>
+                <AButton disabled={pdfDisabled || parsing} title={pdfReason} onClick={() => fileRef.current?.click()}>
                   上传 PDF / DOCX
                 </AButton>
                 <span className="w-full font-mono text-[9.5px] leading-snug text-admin-muted">{pdfReason}</span>
               </div>
             </Panel>
 
-            <Panel kicker="Pipeline" title="解析流水线（静态示意）" desc="版式示意：服务端当前实现为纯文本本地规则抽取，耗时、PDF 体积与分区数均为示意，不代表真实解析结果">
+            <Panel kicker="Pipeline" title="解析流水线" desc={real ? '真实链路：上传文件 → 文本抽取 → 规则字段识别 → 模块与版本写入服务端' : '预置演示值：未配置服务端时仅用于预览版式'}>
               <ol className="relative space-y-3 pl-5">
                 <span className="absolute left-[5px] top-1 h-[calc(100%-8px)] w-px bg-ink/15" />
                 {[
-                  ['文件上传与校验', '1.2s', 'PDF 1.2 MB，未加密'],
-                  ['版面分析 (Layout)', '0.9s', '识别 2 页、3 个分区'],
-                  ['结构化抽取', '1.6s', '18 个字段，7 个项目'],
-                  ['一致性与缺省校验', '0.5s', '无缺失字段'],
-                ].map(([title, time, note]) => (
+                  ['文件上传与格式校验', 'PDF / DOCX / TXT / MD · 单文件 ≤ 4 MB'],
+                  ['文本抽取', 'pdfjs（PDF 文本层）/ mammoth（DOCX）/ 本地 UTF-8'],
+                  ['结构化字段识别', `${real ? (latestParse ? `${latestParse.fields.length} 个字段` : '尚未解析') : '预置演示值'}`],
+                  ['模块与版本归档', `${real ? (latestParse ? `${latestParse.modulesCount} 个模块` : '尚未归档') : '预置演示值'}`],
+                ].map(([title, note], i) => (
                   <li key={title} className="relative">
                     <span className="absolute -left-5 top-1 flex h-2.5 w-2.5 items-center justify-center rounded-full border border-admin-teal bg-cream" />
                     <p className="flex items-center justify-between text-[11.5px] font-medium">
-                      {title} <span className="font-mono text-[9.5px] text-admin-muted">{time}</span>
+                      {title} <span className="font-mono text-[9.5px] text-admin-muted">{real && latestParse ? '已完成' : i < 2 ? '就绪' : '待执行'}</span>
                     </p>
                     <p className="mt-0.5 text-[10px] text-admin-muted">{note}</p>
                   </li>

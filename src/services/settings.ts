@@ -36,10 +36,13 @@ export type SiteSettings = {
   description?: string
   keywords?: string[]
   ogImage?: string
+  canonical?: string
+  robots?: string
   defaultTheme?: string
   sitemap?: boolean
   structuredData?: boolean
   analytics?: boolean
+  indexNowKey?: string
   updatedAt?: string
 }
 
@@ -86,4 +89,8 @@ export async function listFriendRequests(): Promise<FriendRequest[]> {
 export async function reviewFriendRequest(id: string, status: 'published' | 'hidden'): Promise<void> {
   if (!serverConfig.enabled) throw new NotSupportedError('友链审核')
   await apiJson(`/api/admin/friend-requests/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) })
+}
+export async function deleteFriendRequest(id: string): Promise<void> {
+  if (!serverConfig.enabled) throw new NotSupportedError('友链删除')
+  await apiJson(`/api/admin/friend-requests/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

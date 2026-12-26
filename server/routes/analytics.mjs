@@ -25,8 +25,20 @@ route('POST', '/api/track', async ({ req, res, reqId }) => {
   // BE-09：kind 显式区分页面与 AI 会话，不再靠 path 前缀猜
   const kind = oneOf(body.kind ?? 'page_view', ['page', 'ai', 'page_view', 'page_stay', 'ai_turn'], 'kind')
   const pageViewId = body.pageViewId ? text(body.pageViewId, { field: 'pageViewId', max: 100 }) : null
+  // 访客地域：只落浏览器时区（Asia/Shanghai 等）做粗分，不保存原始 IP / 经纬度
+  const timezone = body.timezone ? text(body.timezone, { field: 'timezone', max: 80 }) : null
   // 只落设备类别（手机/平板/桌面），不保存原始 UA
-  await pushHit({ path, kind, pageViewId, referrer, sessionHash, stayMs, ipHash: ipHash(req), device: deviceFromUA(req.headers['user-agent']) })
+  await pushHit({
+    path,
+    kind,
+    pageViewId,
+    referrer,
+    sessionHash,
+    stayMs,
+    ipHash: ipHash(req),
+    device: deviceFromUA(req.headers['user-agent']),
+    timezone,
+  })
   sendJson(res, 202, { ok: true })
 })
 

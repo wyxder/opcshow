@@ -1,0 +1,41 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#d9d9d9;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three'
+import { GLTFLoader } from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js'
+import { KTX2Loader } from '/node_modules/three/examples/jsm/loaders/KTX2Loader.js'
+import { MeshoptDecoder } from '/node_modules/three/examples/jsm/libs/meshopt_decoder.module.js'
+import { DRACOLoader } from '/node_modules/three/examples/jsm/loaders/DRACOLoader.js'
+const file = new URLSearchParams(location.search).get('m') || 'readyplayer.glb'
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#d9d9d9')
+const camera = new THREE.PerspectiveCamera(30, innerWidth/innerHeight, .01, 200)
+const renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(renderer.domElement)
+scene.add(new THREE.HemisphereLight('#fff','#889',2.2))
+const d1 = new THREE.DirectionalLight('#fff',2.6); d1.position.set(3,5,6); scene.add(d1)
+const d2 = new THREE.DirectionalLight('#bcd',1.1); d2.position.set(-4,2,-3); scene.add(d2)
+const ktx2 = new KTX2Loader().setTranscoderPath('/node_modules/three/examples/jsm/libs/basis/').detectSupport(renderer)
+const draco = new DRACOLoader().setDecoderPath('/node_modules/three/examples/jsm/libs/draco/')
+new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).setDRACOLoader(draco).load('/room-3d/'+file, (g) => {
+  const obj=g.scene; window.__model=obj; scene.add(obj)
+  const mode = new URLSearchParams(location.search).get('mode')
+  if (mode === 'head') {
+    const keep = new Set(['EyeLeft','EyeRight','Wolf3D_Head','Wolf3D_Teeth','Wolf3D_Headwear'])
+    obj.traverse(o => { if (o.isMesh && !keep.has(o.name)) o.visible = false })
+    obj.updateMatrixWorld(true)
+  }
+  if (mode === 'kira') {
+    obj.traverse(o => { if (o.isMesh) o.visible = o.name.startsWith('Kira_') })
+    obj.updateMatrixWorld(true)
+  }
+  const target = mode === 'head' ? obj.getObjectByName('Wolf3D_Head') : mode === 'kira' ? (obj.getObjectByName('Kira_Head_B') || obj.getObjectByName('Kira_Hair_A') || obj) : obj
+  const box=new THREE.Box3().setFromObject(target); const size=box.getSize(new THREE.Vector3()); const center=box.getCenter(new THREE.Vector3())
+  obj.position.sub(center)
+  const h=size.y
+  camera.position.set(0, h*.48, h*1.65); camera.lookAt(0, 0, 0)
+  console.log('size', size.toArray())
+  window.__ready=true
+}, undefined, e=>{ console.error(e); window.__err=String(e) })
+function loop(){requestAnimationFrame(loop);renderer.render(scene,camera)}; loop()
+</script></body></html>

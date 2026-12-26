@@ -3,7 +3,19 @@ import { useEffect, useState } from 'react'
 import { profile } from '@/data/site'
 import { serverConfig } from '@/services/config'
 import { getProfile, saveProfile, type ProfilePatch, type SocialLink } from '@/services/settings'
-import { changePassword, getSessions, getSecurity, revokeSession, type SecurityInfo, type SessionRow } from '@/services/admin'
+import {
+  changePassword,
+  disableTwoFactor,
+  enableTwoFactor,
+  getSessions,
+  getSecurity,
+  resetTwoFactorRecovery,
+  revokeSession,
+  setupTwoFactor,
+  type SecurityInfo,
+  type SessionRow,
+  type TwoFactorSetup,
+} from '@/services/admin'
 import {
   createToken,
   createUser,
@@ -124,6 +136,16 @@ export default function ProfilePage({
   const [ipGuard, setIpGuard] = useState<IpGuard>({ enabled: false, cidrs: [] })
   const [ipCidrText, setIpCidrText] = useState('')
   const [ipBusy, setIpBusy] = useState(false)
+  const [twoFactorModal, setTwoFactorModal] = useState<'setup' | 'reset' | null>(null)
+  const [twoFactorSetup, setTwoFactorSetup] = useState<TwoFactorSetup | null>(null)
+  const [twoFactorQr, setTwoFactorQr] = useState('')
+  const [twoFactorCode, setTwoFactorCode] = useState('')
+  const [twoFactorError, setTwoFactorError] = useState('')
+  const [twoFactorBusy, setTwoFactorBusy] = useState(false)
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null)
+  const [disableTwoFactorOpen, setDisableTwoFactorOpen] = useState(false)
+  const [disablePassword, setDisablePassword] = useState('')
+  const [disable2faBusy, setDisable2faBusy] = useState(false)
 
   const capReason = (key: string): string =>
     capabilities[key]?.reason ?? (serverConfig.enabled ? '能力清单暂不可用' : '未接服务端，无法使用该能力')
@@ -503,6 +525,77 @@ export default function ProfilePage({
       show(`保存失败：${errMsg(err)}`)
     } finally {
       setIpBusy(false)
+    }
+  }
+
+  /* ------------------------------ 两步验证 ------------------------------ */
+
+  const refreshSecurity = async () => {
+    const next = await getSecurity()
+    if (next) setSecurity(next)
+  }
+
+  const openTwoFactor = async (mode: 'setup' | 'reset') => {
+    if (!serverConfig.enabled) return show('未接服务端：两步验证不可用')
+    setTwoFactorError('')
+    setTwoFactorCode('')
+    setTwoFactorSetup(null)
+    setTwoFactorQr('')
+    setRecoveryCodes(null)
+    setTwoFactorBusy(true)
+    try {
+      if (mode === 'setup') {
+        const setup = await setupTwoFactor()
+        setTwoFactorSetup(setup)
+        const QRCode = (await import('qrcode')).default
+        setTwoFactorQr(await QRCode.toDataURL(setup.otpauthUri, { margin: 1, width: 220 }))
+      }
+      setTwoFactorModal(mode)
+    } catch (err) {
+      show(`两步验证初始化失败：${errMsg(err)}`)
+    } finally {
+      setTwoFactorBusy(false)
+    }
+  }
+
+  const confirmTwoFactor = async () => {
+    const code = twoFactorCode.trim()
+    if (!code) return setTwoFactorError('请输入验证码')
+    setTwoFactorBusy(true)
+    setTwoFactorError('')
+    try {
+      if (twoFactorModal === 'setup') {
+        const res = await enableTwoFactor(code)
+        setRecoveryCodes(res.recoveryCodes)
+        setTwoFactorModal(null)
+        show('两步验证已启用')
+      } else if (twoFactorModal === 'reset') {
+        const res = await resetTwoFactorRecovery(code)
+        setRecoveryCodes(res.recoveryCodes)
+        setTwoFactorModal(null)
+        show('恢复码已重新生成')
+      }
+      await refreshSecurity()
+    } catch (err) {
+      setTwoFactorError(errMsg(err))
+    } finally {
+      setTwoFactorBusy(false)
+    }
+  }
+
+  const confirmDisableTwoFactor = async () => {
+    if (!disablePassword) return show('请输入当前密码')
+    setDisable2faBusy(true)
+    try {
+      await disableTwoFactor(disablePassword)
+      setDisableTwoFactorOpen(false)
+      setDisablePassword('')
+      await refreshSecurity()
+      show('两步验证已关闭')
+    } catch (err) {
+      show(`关闭失败：${errMsg(err)}`)
+    } finally {
+      setDisable2faBusy(false)
     }
   }
 
@@ -937,18 +1030,37 @@ export default function ProfilePage({
           </div>
 
           <div className="space-y-3">
-            <Panel kicker="2FA" title="两步验证" desc={capReason('totp')}>
+            <Panel kicker="2FA" title="两步验证" desc={security?.twoFactor.reason ?? capReason('totp')}>
               <div className="flex items-start justify-between gap-3 rounded-xl bg-paper p-3">
                 <div>
                   <p className="flex items-center gap-1.5 text-[11.5px] font-medium">
                     <ShieldCheck size={13} className="text-admin-teal" /> 验证器 App
                   </p>
-                  <p className="mt-1 text-[10px] leading-relaxed text-ink/60">{capReason('totp')}</p>
+                  <p className="mt-1 text-[10px] leading-relaxed text-ink/60">
+                    {security?.twoFactor.enabled
+                      ? `已启用 · 剩余恢复码 ${security.twoFactor.recoveryCodesLeft ?? 0} 个`
+                      : '支持 Google Authenticator / 1Password 等 TOTP 验证器'}
+                  </p>
                 </div>
-                <Badge tone="amber">不可用</Badge>
+                <Badge tone={security?.twoFactor.enabled ? 'teal' : 'amber'}>
+                  {security?.twoFactor.enabled ? '已启用' : security?.twoFactor.pending ? '待确认' : '未启用'}
+                </Badge>
               </div>
-              <AButton className="mt-3 w-full" disabled={!capAvailable('totp')}>查看恢复码</AButton>
-              <p className="mt-2 text-[10px] leading-relaxed text-admin-muted">恢复码：{capReason('totp')}</p>
+              {security?.twoFactor.enabled ? (
+                <div className="mt-3 grid gap-2">
+                  <AButton onClick={() => void openTwoFactor('reset')} disabled={!serverConfig.enabled || twoFactorBusy}>
+                    重置恢复码
+                  </AButton>
+                  <AButton variant="soft" onClick={() => setDisableTwoFactorOpen(true)} disabled={!serverConfig.enabled || twoFactorBusy}>
+                    关闭两步验证
+                  </AButton>
+                </div>
+              ) : (
+                <AButton className="mt-3 w-full" onClick={() => void openTwoFactor('setup')} disabled={!serverConfig.enabled || !capAvailable('totp') || twoFactorBusy}>
+                  {twoFactorBusy ? '准备中…' : '启用两步验证'}
+                </AButton>
+              )}
+              <p className="mt-2 text-[10px] leading-relaxed text-admin-muted">启用后登录需输入 6 位动态码；恢复码只展示一次，请离线保存。</p>
             </Panel>
 
             <Panel kicker="Access" title="访问限制">
@@ -976,6 +1088,97 @@ export default function ProfilePage({
           </div>
         </div>
       )}
+
+      <AdminModal
+        open={twoFactorModal !== null}
+        onClose={() => {
+          if (twoFactorBusy) return
+          setTwoFactorModal(null)
+          setTwoFactorCode('')
+          setTwoFactorError('')
+        }}
+        title={twoFactorModal === 'setup' ? '启用两步验证' : '重置恢复码'}
+        desc={twoFactorModal === 'setup' ? '用验证器 App 扫描二维码，或手动输入密钥。' : '输入当前 6 位动态码或一枚仍有效的恢复码。'}
+        width="max-w-lg"
+        footer={
+          <>
+            <AButton disabled={twoFactorBusy} onClick={() => { setTwoFactorModal(null); setTwoFactorCode(''); setTwoFactorError('') }}>取消</AButton>
+            <AButton variant="primary" disabled={twoFactorBusy} onClick={() => void confirmTwoFactor()}>
+              {twoFactorBusy ? '提交中…' : twoFactorModal === 'setup' ? '确认启用' : '生成新恢复码'}
+            </AButton>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          {twoFactorModal === 'setup' && twoFactorSetup && (
+            <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+              {twoFactorQr ? (
+                <img src={twoFactorQr} alt="两步验证二维码" className="h-[180px] w-[180px] rounded-xl border border-ink/15 bg-white p-2" />
+              ) : (
+                <div className="flex h-[180px] w-[180px] items-center justify-center rounded-xl border border-dashed border-ink/20 bg-paper font-mono text-[10px] text-admin-muted">
+                  二维码生成中…
+                </div>
+              )}
+              <div>
+                <p className="text-[10.5px] text-admin-muted">手动密钥</p>
+                <p className="mt-1 break-all font-mono text-[12px]">{twoFactorSetup.secret}</p>
+                <p className="mt-3 text-[10px] leading-relaxed text-admin-muted">
+                  打开验证器 App → 添加账户 → 扫描二维码；输入当前显示的 6 位动态码完成启用。
+                </p>
+              </div>
+            </div>
+          )}
+          <Field label={twoFactorModal === 'setup' ? '验证器动态码' : '动态码 / 恢复码'}>
+            <Input
+              autoFocus
+              value={twoFactorCode}
+              onChange={(e) => { setTwoFactorCode(e.target.value); if (twoFactorError) setTwoFactorError('') }}
+              placeholder={twoFactorModal === 'setup' ? '123456' : '123456 或 XXXXX-XXXXX'}
+              spellCheck={false}
+            />
+          </Field>
+          {twoFactorError && <p role="alert" className="text-[11px] text-admin-danger">{twoFactorError}</p>}
+        </div>
+      </AdminModal>
+
+      <AdminModal
+        open={recoveryCodes !== null}
+        onClose={() => setRecoveryCodes(null)}
+        title="恢复码 · 只展示一次"
+        desc="验证器丢失时，可用任意一枚恢复码登录；每枚只能使用一次，请离线保存。"
+        width="max-w-lg"
+        footer={<AButton variant="primary" onClick={() => setRecoveryCodes(null)}>我已保存</AButton>}
+      >
+        <div className="grid grid-cols-2 gap-2">
+          {(recoveryCodes ?? []).map((code) => (
+            <span key={code} className="rounded-lg bg-sand/55 px-3 py-2 text-center font-mono text-[12px] tracking-wider">{code}</span>
+          ))}
+        </div>
+        <AButton className="mt-3 w-full" icon={<Copy size={12} />} onClick={() => {
+          if (!recoveryCodes) return
+          void navigator.clipboard?.writeText(recoveryCodes.join('\n'))
+          show('恢复码已复制')
+        }}>复制全部恢复码</AButton>
+      </AdminModal>
+
+      <AdminModal
+        open={disableTwoFactorOpen}
+        onClose={() => { if (disable2faBusy) return; setDisableTwoFactorOpen(false); setDisablePassword('') }}
+        title="关闭两步验证"
+        desc="关闭后登录只需密码；建议仅在更换验证器时临时关闭。"
+        footer={
+          <>
+            <AButton disabled={disable2faBusy} onClick={() => { setDisableTwoFactorOpen(false); setDisablePassword('') }}>取消</AButton>
+            <AButton variant="danger" disabled={disable2faBusy} onClick={() => void confirmDisableTwoFactor()}>
+              {disable2faBusy ? '关闭中…' : '确认关闭'}
+            </AButton>
+          </>
+        }
+      >
+        <Field label="当前密码">
+          <Input autoFocus type="password" value={disablePassword} onChange={(e) => setDisablePassword(e.target.value)} placeholder="请输入当前密码" />
+        </Field>
+      </AdminModal>
 
       <AdminModal
         open={newToken}
