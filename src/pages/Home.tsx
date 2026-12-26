@@ -80,6 +80,8 @@ const hobbyIcons = [Code2, Bike, Coffee, Camera, Film, BookOpen]
 /** 兴趣爱好卡片：优先真实照片，加载失败回退到彩色图标块，绝不出现破图 */
 function HobbyCard({ hobby, index }: { hobby: (typeof hobbies)[number]; index: number }) {
   const [failed, setFailed] = useState(false)
+  // 兴趣图同样优先用构建期 WebP 派生图（如 coding.png 791KB → 33KB），原图兜底
+  const media = hobby.image ? lookupMedia(hobby.image) : null
   const Icon = hobbyIcons[index % hobbyIcons.length]
   return (
     <div
@@ -89,7 +91,11 @@ function HobbyCard({ hobby, index }: { hobby: (typeof hobbies)[number]; index: n
       <div className="relative h-16 overflow-hidden rounded-t-md" style={{ background: `color-mix(in srgb, ${colorMap[hobby.color]} 50%, transparent)` }}>
         {hobby.image && !failed ? (
           <img
-            src={hobby.image}
+            src={media?.src ?? hobby.image}
+            srcSet={media?.srcSet}
+            sizes="(max-width: 640px) 30vw, 150px"
+            width={media?.width}
+            height={media?.height}
             alt={hobby.title}
             loading="lazy"
             decoding="async"
@@ -411,7 +417,8 @@ function ProjectCarousel({ onOpen, paused }: { onOpen: (p: Project) => void; pau
                         </div>
                         {/* 封面：按图片原始比例完整显示，宽度铺满、无左右上下空白 */}
                         <div className="relative mt-2.5 overflow-hidden rounded-[14px] border border-ink/12">
-                          <ProjectCover project={p} natural />
+                          {/* 当前主卡立即加载（派生图仅几十 KB），两侧卡仍懒加载，避免首屏 3D 资源被抢带宽 */}
+                          <ProjectCover project={p} natural eager={isMain} />
                           <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-cream/80 via-cream/10 to-transparent" />
                           <span className="pointer-events-none absolute inset-x-3 bottom-2 flex items-end justify-between gap-2">
                             <span className="truncate font-mono text-[9px] tracking-[0.16em] text-ink/80">{p.en}</span>
@@ -645,17 +652,156 @@ function SkillsBento() {
 }
 
 /* --------------------------------- honors --------------------------------- */
+const SCENE_BG_INTERVAL = 6400
+
+/** 从「现场瞬间」里随机取图：先预加载下一张再切换，避免换图时闪白 */
+function useRandomSceneShot(active = true) {
+  const [index, setIndex] = useState(() => Math.floor(Math.random() * matchShots.length))
+  const indexRef = useRef(index)
+
+  useEffect(() => {
+    if (!active) return
+    let disposed = false
+    let preloading: HTMLImageElement | null = null
+    const timer = window.setInterval(() => {
+      const cur = indexRef.current
+      let next = Math.floor(Math.random() * matchShots.length)
+      if (next === cur) next = (next + 1) % matchShots.length
+      const commit = () => {
+        if (disposed) return
+        indexRef.current = next
+        setIndex(next)
+      }
+      const candidate = matchShots[next]
+      if (!candidate?.image) {
+        commit()
+        return
+      }
+      preloading = new Image()
+      preloading.onload = commit
+      preloading.onerror = commit
+      preloading.src = candidate.image
+    }, SCENE_BG_INTERVAL)
+    return () => {
+      disposed = true
+      window.clearInterval(timer)
+      if (preloading) {
+        preloading.onload = null
+        preloading.onerror = null
+      }
+    }
+  }, [active])
+
+  return matchShots[index]
+}
+
+function SceneBackdrop({ shot, reduce }: { shot: SceneShot; reduce: boolean }) {
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <AnimatePresence initial={false}>
+        <motion.img
+          key={shot.id}
+          src={shot.image}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover"
+          initial={{ opacity: 0, scale: reduce ? 1 : 1.08 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reduce ? 0 : 1.2, ease: 'easeOut' }}
+        />
+      </AnimatePresence>
+      <div className="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/78 to-ink/50" />
+    </div>
+  )
+}
+
+/**
+ * 黑客松金句卡：桌面端用「现场瞬间」实拍照片做背景，每隔几秒随机切换一张，
+ * 照片上压深色渐变保证金句可读；移动端保持原来的 lime 纯色卡面。
+ */
+function HackathonCard() {
+  const reduce = usePrefersReducedMotion()
+  const [desktop, setDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches,
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => setDesktop(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  const shot = useRandomSceneShot(desktop && !reduce)
+  const showPhoto = desktop && !!shot?.image
+
+  return (
+    <div className="relative flex flex-col justify-center overflow-hidden rounded-2xl border-1.5 border-ink bg-lime p-5">
+      {showPhoto && <SceneBackdrop shot={shot} reduce={reduce} />}
+      <div className="relative">
+        <Quote size={22} className={showPhoto ? 'text-lime' : 'text-ink'} />
+        <p className={cn('mt-2 font-display text-[19px] font-extrabold leading-snug', showPhoto && 'text-paper')}>
+          黑客松不是比赛，
+          <br />
+          是 48 小时的
+          <br />
+          真实产品课。
+        </p>
+        <p className={cn('mt-3 text-[11px] leading-relaxed', showPhoto ? 'text-paper/75' : 'text-ink/60')}>
+          {figures.finals2026} 场决赛、5 次上台路演、3 个评委追问：你的付费模型怎么走通？
+        </p>
+      </div>
+      <div className={cn('absolute -bottom-3 -right-2 font-display text-[64px] font-extrabold', showPhoto ? 'text-paper/15' : 'text-ink/10')}>
+        2026
+      </div>
+    </div>
+  )
+}
+
+const annualRecord = [
+  { value: figures.hackathonOnsite2026, suffix: '场', label: '黑客松现场' },
+  { value: 9, suffix: '项', label: '国奖' },
+  { value: 15, suffix: '项', label: '省奖' },
+  { value: 10, suffix: 'w+', label: '奖金' },
+]
+
+/** 年度战绩卡：深色底 + 「现场瞬间」随机照片背景 + 计数动画 */
+function AnnualRecordCard() {
+  const reduce = usePrefersReducedMotion()
+  const shot = useRandomSceneShot(!reduce)
+
+  return (
+    <div className="relative flex flex-col overflow-hidden rounded-2xl border-1.5 border-ink bg-ink p-5 text-paper">
+      {shot?.image && <SceneBackdrop shot={shot} reduce={reduce} />}
+      <div className="relative flex flex-1 flex-col justify-center">
+        <div className="flex items-center justify-between">
+          <p className="font-mono text-[9px] tracking-[0.2em] text-lime">ANNUAL RECORD · 2026</p>
+          <Trophy size={13} className="text-lime" />
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
+          {annualRecord.map((r) => (
+            <div key={r.label}>
+              <div className="flex items-baseline gap-0.5 font-display text-[26px] font-extrabold leading-none text-lime">
+                <CountUp to={r.value} />
+                <span className="text-[13px] font-semibold">{r.suffix}</span>
+              </div>
+              <p className="mt-1 text-[11px] text-paper/70">{r.label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Honors() {
   const [filter, setFilter] = useState('all')
   const reduce = usePrefersReducedMotion()
   const filters = ['all', '国赛', '省赛', '黑客松', '决赛', '实践']
   const shown = filter === 'all' ? awards.slice(0, 7) : awards.filter((a) => a.type === filter)
-  const record = [
-    { value: figures.hackathonOnsite2026, suffix: '场', label: '黑客松现场' },
-    { value: 9, suffix: '项', label: '国奖' },
-    { value: 15, suffix: '项', label: '省奖' },
-    { value: 10, suffix: 'w+', label: '奖金' },
-  ]
+
   return (
     <section id="awards" className="scroll-mt-28">
       <SectionHead
@@ -716,40 +862,8 @@ function Honors() {
         <div className="order-1 lg:order-1 lg:col-span-4">
           {/* 两卡等高：左侧栏总高由右侧奖项列表撑开，1fr/1fr 均分避免一高一矮 */}
           <div className="grid h-full grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5">
-            {/* 年度战绩卡：深色底 + 计数动画，与其他区块样式区分 */}
-            <div className="relative flex flex-col overflow-hidden rounded-2xl border-1.5 border-ink bg-ink p-5 text-paper">
-              <div className="absolute inset-0 halftone opacity-[0.14]" />
-              <div className="relative flex flex-1 flex-col justify-center">
-                <div className="flex items-center justify-between">
-                  <p className="font-mono text-[9px] tracking-[0.2em] text-lime">ANNUAL RECORD · 2026</p>
-                  <Trophy size={13} className="text-lime" />
-                </div>
-                <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
-                  {record.map((r) => (
-                    <div key={r.label}>
-                      <div className="flex items-baseline gap-0.5 font-display text-[26px] font-extrabold leading-none text-lime">
-                        <CountUp to={r.value} />
-                        <span className="text-[13px] font-semibold">{r.suffix}</span>
-                      </div>
-                      <p className="mt-1 text-[11px] text-paper/70">{r.label}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="relative flex flex-col justify-center overflow-hidden rounded-2xl border-1.5 border-ink bg-lime p-5">
-              <Quote size={22} />
-              <p className="mt-2 font-display text-[19px] font-extrabold leading-snug">
-                黑客松不是比赛，
-                <br />
-                是 48 小时的
-                <br />
-                真实产品课。
-              </p>
-              <p className="mt-3 text-[11px] leading-relaxed text-ink/60">{figures.finals2026} 场决赛、5 次上台路演、3 个评委追问：你的付费模型怎么走通？</p>
-              <div className="absolute -bottom-3 -right-2 font-display text-[64px] font-extrabold text-ink/10">2026</div>
-            </div>
+            <AnnualRecordCard />
+            <HackathonCard />
           </div>
         </div>
       </div>
@@ -1291,7 +1405,7 @@ function HomeCTA() {
       <div className="absolute inset-0 halftone opacity-[0.15]" />
       <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-lime/20 blur-2xl" />
       <div className="relative flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="sm:pl-6 lg:pl-12">
           <p className="font-mono text-[9.5px] tracking-[0.22em] text-lime">NEXT STEP</p>
           <h2 className="contact-headline mt-3 max-w-xl text-[clamp(30px,5vw,56px)] leading-[1.05]">
             把 <span className="contact-agent">Agent</span> 做成产品，

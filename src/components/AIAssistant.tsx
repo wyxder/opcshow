@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUp, ExternalLink, Image as ImageIcon, Loader2, Mic, Minus, RotateCcw, Smile, Square, X } from 'lucide-react'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { useFocusTrap } from '@/lib/a11y'
 import { cn, newId, usePrefersReducedMotion } from '@/lib/utils'
@@ -58,6 +58,77 @@ function BotAvatar({ className }: { className?: string }) {
       loading="eager"
       className={cn('shrink-0 rounded-full border-1.5 border-ink object-cover', className)}
     />
+  )
+}
+
+/**
+ * 右下角浮标的玻璃球图标：按上传图复刻的半透明紫青渐变果冻球，
+ * 白色一对圆角「眼睛」+ 细弧线环绕 + 底部柔光投影，替代真人头像缩略图。
+ */
+function AssistantOrb({ className }: { className?: string }) {
+  const uid = useId().replace(/:/g, '')
+  return (
+    <svg viewBox="0 0 64 64" className={cn('block', className)} aria-hidden="true">
+      <defs>
+        <radialGradient id={`${uid}-body`} cx="33%" cy="24%" r="82%">
+          <stop offset="0%" stopColor="#c4b5fd" />
+          <stop offset="34%" stopColor="#8b5cf6" />
+          <stop offset="68%" stopColor="#6d7bf7" />
+          <stop offset="100%" stopColor="#3ec9f2" />
+        </radialGradient>
+        <radialGradient id={`${uid}-shine`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${uid}-shadow`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#7c6cf5" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#7c6cf5" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      {/* 地面柔光投影 */}
+      <ellipse cx="32" cy="56" rx="18" ry="5.5" fill={`url(#${uid}-shadow)`} />
+      {/* 果冻球体与内缘反光 */}
+      <circle cx="32" cy="30" r="21" fill={`url(#${uid}-body)`} />
+      <circle cx="32" cy="30" r="20.2" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="1" />
+      {/* 顶部玻璃高光 */}
+      <ellipse
+        cx="25"
+        cy="21"
+        rx="10.5"
+        ry="6.5"
+        fill={`url(#${uid}-shine)`}
+        transform="rotate(-26 25 21)"
+      />
+      <ellipse
+        cx="40"
+        cy="16.5"
+        rx="4"
+        ry="2.2"
+        fill="#ffffff"
+        fillOpacity="0.65"
+        transform="rotate(-22 40 16.5)"
+      />
+      {/* 环绕的细弧线（浅紫，白底上也可见） */}
+      <path
+        d="M4.5 38C7 24 17 12.5 31.5 9.5c9-1.9 15.8-.4 19.5 3.2"
+        fill="none"
+        stroke="#c7d2fe"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeOpacity="0.9"
+      />
+      <path
+        d="M59.5 36c-1.8 6.5-6.7 11.4-13.5 14"
+        fill="none"
+        stroke="#c7d2fe"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeOpacity="0.75"
+      />
+      {/* 一对白色圆角眼睛 */}
+      <rect x="23.6" y="27.2" width="6.4" height="9.6" rx="3.2" fill="#ffffff" />
+      <rect x="34" y="27.2" width="6.4" height="9.6" rx="3.2" fill="#ffffff" />
+    </svg>
   )
 }
 
@@ -406,33 +477,38 @@ export function AIAssistant({ defaultOpen = false }: { defaultOpen?: boolean }) 
 
   return (
     <>
-      {/* 单一 AnimatePresence + mode="wait"：浮标完全退场后面板才入场，一次点击只播一次入场动画，不会重叠闪现 */}
-      <AnimatePresence mode="wait">
+      {/*
+        单一 AnimatePresence + mode="sync"：浮标淡出与面板淡入重叠执行。
+        之前 mode="wait" 会在 150ms 退场期间出现一帧空气，桌面/移动端都会被看成闪屏。
+      */}
+      <AnimatePresence initial={false} mode="sync">
         {!open ? (
           <motion.button
             key="assistant-fab"
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.85, opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            initial={false}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.12 }}
             onClick={() => setOpen(true)}
-            className="group fixed bottom-[calc(150px_+_env(safe-area-inset-bottom))] right-4 z-[60] flex items-center gap-2.5 rounded-full border-1.5 border-ink bg-lime px-4 py-3 shadow-hard transition hover:-translate-y-0.5 lg:bottom-24 lg:right-5"
+            className="group fixed bottom-[calc(150px_+_env(safe-area-inset-bottom))] right-4 z-[60] flex items-center gap-2.5 overflow-hidden rounded-full border-1.5 border-ink px-4 py-3 text-white shadow-hard transition hover:-translate-y-0.5 lg:bottom-24 lg:right-5"
+            style={{ backgroundImage: 'linear-gradient(135deg, #7c3aed 0%, #5b5bf5 46%, #06b6d4 100%)' }}
           >
-            <span className="relative flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-1.5 border-ink bg-ink">
-              <BotAvatar className="h-full w-full border-0" />
+            <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_140%_at_12%_0%,rgba(255,255,255,0.42),transparent_48%)]" aria-hidden />
+            <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(109,92,250,0.35)]">
+              <AssistantOrb className="h-[30px] w-[30px]" />
               <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border border-ink bg-coral" />
             </span>
-            <span className="text-[12.5px] font-semibold">问问 AI 分身</span>
+            <span className="relative text-[12.5px] font-semibold">问问 AI 分身</span>
           </motion.button>
         ) : (
           <motion.div
             key="assistant-panel"
             ref={panelRef}
-            initial={{ opacity: 0, y: reduce ? 0 : 24, scale: reduce ? 1 : 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: reduce ? 0 : 16, scale: reduce ? 1 : 0.97 }}
-            transition={reduce ? { duration: 0.18 } : { type: 'spring', stiffness: 320, damping: 30 }}
-            className="fixed bottom-[calc(84px_+_env(safe-area-inset-bottom))] right-4 z-[65] flex h-[min(440px,64vh)] w-[min(316px,calc(100vw_-_3rem))] flex-col overflow-hidden rounded-[22px] border-1.5 border-ink bg-cream shadow-hard-lg lg:bottom-4 lg:h-[min(560px,78vh)] lg:w-[min(380px,calc(100vw_-_2rem))]"
+            initial={{ opacity: 0, y: reduce ? 0 : 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: reduce ? 0 : 8 }}
+            transition={reduce ? { duration: 0.16 } : { type: 'tween', duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed bottom-[calc(84px_+_env(safe-area-inset-bottom))] right-4 z-[65] flex h-[min(440px,64vh)] w-[min(316px,calc(100vw_-_3rem))] transform-gpu flex-col overflow-hidden rounded-[22px] border-1.5 border-ink bg-cream shadow-hard-lg [backface-visibility:hidden] lg:bottom-4 lg:h-[min(560px,78vh)] lg:w-[min(380px,calc(100vw_-_2rem))]"
             role="dialog"
             aria-modal="true"
             aria-label="AI 分身学习助手"

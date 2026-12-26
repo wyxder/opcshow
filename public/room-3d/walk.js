@@ -3,8 +3,9 @@
  *
  * 能力：
  *   1. 点击地板 → A* 寻路 + 视线平滑 → 沿路径行走；
- *   2. W/A/S/D → 相机相对方向移动，分轴碰撞检测；
- *   3. 移动端虚拟摇杆 → 死区 + 方向归一化。
+ *   2. W/A/S/D 与 ↑/↓/←/→ → 相机相对方向移动，分轴碰撞检测；
+ *   3. 移动端虚拟摇杆 → 死区 + 方向归一化；
+ *   4. 房间物体详情弹窗打开时 → 人物暂停，避免背景乱走。
  *
  * 依赖成品脚本暴露的 window.__ROOM_WALK_CTX（T / camera / canvas / av / avHit / hits / items / cam）。
  * 每帧由主循环调用 tick(dt, t)，所以不需要自己开 rAF。
@@ -270,18 +271,20 @@
     /* ------------------------------ 交互输入 ------------------------------ */
 
     function bindKeyboard() {
+        // WASD 与方向键等价：都映射成相机相对方向，W/↑ 前、S/↓ 后、A/← 左、D/→ 右
+        var KEYMAP = { w: 'w', a: 'a', s: 's', d: 'd', arrowup: 'w', arrowleft: 'a', arrowdown: 's', arrowright: 'd' }
         window.addEventListener('keydown', function (e) {
             var tag = (e.target && e.target.tagName || '').toLowerCase()
             if (tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable)) return
-            var k = e.key && e.key.toLowerCase()
-            if ('wasd'.indexOf(k) < 0) return
+            var k = KEYMAP[e.key && e.key.toLowerCase()]
+            if (!k) return
             keys[k] = true
             path = null
             e.preventDefault()
         })
         window.addEventListener('keyup', function (e) {
-            var k = e.key && e.key.toLowerCase()
-            if ('wasd'.indexOf(k) < 0) return
+            var k = KEYMAP[e.key && e.key.toLowerCase()]
+            if (!k) return
             keys[k] = false
         })
         window.addEventListener('blur', function () { keys = {} })
@@ -378,6 +381,14 @@
 
     function tick(dt, t) {
         if (!C || !C.av) return
+        // 房间物体详情弹窗打开时停住人物：读者看内容时背景人物不再走动
+        if (document.body.classList.contains('popen')) {
+            keys = {}
+            path = null
+            moving = false
+            relax(dt)
+            return
+        }
         var th = C.cam.th
         var fwdX = -Math.sin(th), fwdZ = -Math.cos(th)
         var rightX = Math.cos(th), rightZ = -Math.sin(th)

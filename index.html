@@ -18,6 +18,8 @@
     </style>
     <!-- 主题引导脚本同步执行，preload 减少一次往返（fx2 FE-15） -->
     <link rel="preload" as="script" href="/theme-boot.js" />
+    <!-- 首屏 3D 运行时：iframe 内动态加载同源 three，父页提前发起请求，缩短 3D loader 等待 -->
+    <link rel="preload" as="script" href="/room-3d/vendor/three.min.js" />
 
     <!-- SEO / 分享卡片（fx.md S1–S3）：页面级 title/description/canonical 由 useSeo 覆盖 -->
     <meta property="og:type" content="website" />

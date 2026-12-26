@@ -47,6 +47,7 @@ import { navItems, type NavChild } from '@/data/nav'
 import { projects } from '@/data/projects'
 import { articleSearchIndex } from '@/data/articles.index'
 import { links, profile, siteMeta } from '@/data/site'
+import { lookupMedia } from '@/data/media'
 import { cn, usePrefersReducedMotion } from '@/lib/utils'
 import { openAssistant, setAssistantContext } from '@/lib/assistant'
 import { highlightParts, matchScore, pushRecentSearch, readRecentSearches } from '@/lib/search'
@@ -882,6 +883,8 @@ function FooterQrCard({ label, caption, src, hint, icon: Icon }: {
   icon: LucideIcon
 }) {
   const [failed, setFailed] = useState(false)
+  // 二维码同样走 WebP 派生图（微信原图 251KB → 480 宽约 28KB），页脚不再拖慢首屏
+  const media = lookupMedia(src)
   return (
     <div className="w-[132px] rounded-2xl border-1.5 border-ink bg-cream p-2.5 shadow-hard-sm">
       <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-ink/12 bg-white">
@@ -893,7 +896,11 @@ function FooterQrCard({ label, caption, src, hint, icon: Icon }: {
           </div>
         ) : (
           <img
-            src={src}
+            src={media?.src ?? src}
+            srcSet={media?.srcSet}
+            sizes="132px"
+            width={media?.width}
+            height={media?.height}
             alt={`${label}二维码`}
             loading="lazy"
             decoding="async"

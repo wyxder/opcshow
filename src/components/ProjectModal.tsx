@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Project } from '@/data/projects'
 import { Modal } from '@/components/ui/Modal'
 import { Plate } from '@/components/ui/primitives'
+import { lookupMedia } from '@/data/media'
 import { cn } from '@/lib/utils'
 
 /** 项目封面：优先真实截图，加载失败时回退到 Plate 主题图形，避免破图 */
@@ -12,6 +13,7 @@ export function ProjectCover({
   imgClassName,
   fit = 'cover',
   natural = false,
+  eager = false,
 }: {
   project: Project
   className?: string
@@ -20,22 +22,47 @@ export function ProjectCover({
   fit?: 'cover' | 'contain'
   /** natural=true：图片按自身宽高比撑开容器，完整显示原图、无任何裁切或留白 */
   natural?: boolean
+  /** eager=true：当前主卡立即加载并提高优先级；其余保持 lazy，避免首屏图片抢 3D 资源带宽 */
+  eager?: boolean
 }) {
   const [failed, setFailed] = useState(false)
+  // 构建期已给大图生成 480/960 WebP 派生图：优先走派生图并交给浏览器按卡片宽度选型，
+  // 原图只作为兜底（未登记的历史图片仍可正常显示）。
+  const media = project.cover ? lookupMedia(project.cover) : null
+  const src = media?.src ?? project.cover
+  const sizes = media ? '(max-width: 640px) 92vw, 640px' : undefined
+  const loading = eager ? 'eager' : 'lazy'
+  // React 18 尚未内建 fetchPriority 属性，用原生小写属性透传，避免开发态告警
+  const priorityAttr = eager ? { fetchpriority: 'high' } : {}
 
-  // 自然比例模式：img 走正常文档流，高度由原图比例自动决定
+  // 自然比例模式：用派生图的原始宽高在容器上预留比例，图片未到时不塌成 0 高、不抖布局
   if (natural) {
     return (
-      <div className={cn('relative overflow-hidden', className)}>
+      <div
+        className={cn('relative overflow-hidden', className)}
+        style={
+          project.cover && !failed && media?.width && media?.height
+            ? { aspectRatio: `${media.width} / ${media.height}` }
+            : undefined
+        }
+      >
         {project.cover && !failed ? (
-          <img
-            src={project.cover}
-            alt={project.title}
-            loading="lazy"
-            decoding="async"
-            onError={() => setFailed(true)}
-            className={cn('block h-auto w-full', imgClassName)}
-          />
+          <>
+            <Plate motif={project.motif} accent={project.accent} className="absolute inset-0" />
+            <img
+              src={src}
+              srcSet={media?.srcSet}
+              sizes={sizes}
+              width={media?.width}
+              height={media?.height}
+              alt={project.title}
+              loading={loading}
+              {...priorityAttr}
+              decoding="async"
+              onError={() => setFailed(true)}
+              className={cn('relative block h-auto w-full', imgClassName)}
+            />
+          </>
         ) : (
           <Plate motif={project.motif} accent={project.accent} className="aspect-[16/9] w-full" />
         )}
@@ -45,11 +72,17 @@ export function ProjectCover({
 
   return (
     <div className={cn('relative overflow-hidden', className)}>
-      {project.cover && !failed ? (
+      <Plate motif={project.motif} accent={project.accent} className="absolute inset-0" />
+      {project.cover && !failed && (
         <img
-          src={project.cover}
+          src={src}
+          srcSet={media?.srcSet}
+          sizes={sizes}
+          width={media?.width}
+          height={media?.height}
           alt={project.title}
-          loading="lazy"
+          loading={loading}
+          {...priorityAttr}
           decoding="async"
           onError={() => setFailed(true)}
           className={cn(
@@ -58,8 +91,6 @@ export function ProjectCover({
             imgClassName,
           )}
         />
-      ) : (
-        <Plate motif={project.motif} accent={project.accent} className="absolute inset-0" />
       )}
     </div>
   )

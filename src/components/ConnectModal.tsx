@@ -3,12 +3,14 @@ import { ArrowUpRight, Check, Copy, Github, Heart, Mail, MessageCircle, Sparkles
 import { useEffect, useState } from 'react'
 import { Modal } from '@/components/ui/Modal'
 import { links, profile } from '@/data/site'
+import { lookupMedia } from '@/data/media'
 import { cn } from '@/lib/utils'
 
 /** 「交个朋友」弹窗：竖版窄卡片，二维码居中，从上到下一眼看完 */
 export function ConnectModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [copied, setCopied] = useState(false)
   const [qrFailed, setQrFailed] = useState(false)
+  const qrMedia = lookupMedia('/image/微信.png')
 
   useEffect(() => {
     if (!open) setCopied(false)
@@ -81,7 +83,9 @@ export function ConnectModal({ open, onClose }: { open: boolean; onClose: () => 
                   <QrFallback />
                 ) : (
                   <img
-                    src="/image/微信.png"
+                    src={qrMedia?.src ?? '/image/微信.png'}
+                    srcSet={qrMedia?.srcSet}
+                    sizes="190px"
                     alt={`微信二维码：${profile.wechat}`}
                     width={190}
                     height={190}
