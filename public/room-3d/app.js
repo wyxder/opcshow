@@ -921,7 +921,7 @@ const SCENES = {
     } }
 };
 
-/* ---------- 主角：蓝色卫衣 + 瓜子脸 + 整齐侧分短发的清爽男生（右手挥手 / 左手插兜） ---------- */
+/* ---------- 主角：蓝色卫衣 + 瓜子脸 + 短碎盖前发的清爽男生（耳朵/后脑留空，右手挥手 / 左手插兜） ---------- */
 function buildAvatar(K, cfg) {
   const { T, at, grp } = K;
   cfg = Object.assign({ skin: "#F0C9AC", hair: "#2E2622", bottom: "#3A4A6B", style: "pants", accessory: "none", shoes: "#F2F2EF" }, cfg || {});
@@ -1031,12 +1031,11 @@ function buildAvatar(K, cfg) {
   const face = new T.Mesh(faceGeo, skinM); face.castShadow = true; face.receiveShadow = true; face.scale.set(.92, 1.08, .9); head.add(face);
   [-1, 1].forEach(sd => head.add(at(K.sph(.042, skinM, 10), sd * .285, -.01, .015)));
 
-  /* 头发：整齐的侧分短发 —— 服帖发盖 + 统一方向的顶发片 + 顺滑斜刘海 + 干净短鬓角，没有乱翘尖刺 */
-  const back = new T.Mesh(new T.SphereGeometry(.332, 28, 20, Math.PI / 2 + .72, Math.PI * 2 - 1.44, 0, 1.05), hairM);
-  back.castShadow = true; head.add(back);
-  const cap = new T.Mesh(new T.SphereGeometry(.33, 32, 20, 0, Math.PI * 2, 0, .94), hairM);
-  cap.scale.set(1.0, .82, 1.0); at(cap, 0, .1, -.005); head.add(cap);
-  /* 顶部发片：一片压一片、全部朝同一方向（发流向后） */
+  /* 头发：短碎盖前发 —— 只保留头顶与前额发流；耳朵、后脑勺全部留空，不再加后脑发罩/鬓角 */
+  // phi 0→π 只覆盖 z≥0 的前半侧，theta 0→.82 停在耳线上方
+  const cap = new T.Mesh(new T.SphereGeometry(.33, 32, 20, 0, Math.PI, 0, .82), hairM);
+  cap.scale.set(1.0, .82, 1.0); at(cap, 0, .1, .01); head.add(cap);
+  /* 顶部发片：一片压一片、全部朝前，保持前额蓬松、后脑干净 */
   [[-.19, .265, .1, .95, .42, .9, -.14], [-.06, .29, .08, 1.0, .44, .95, -.12], [.08, .285, .07, .95, .42, .9, -.1], [.2, .26, .04, .8, .38, .8, -.08]].forEach(([x, y, z, sx, sy, sz, rz]) => {
     const layer = K.sph(.14, hairM, 14); layer.scale.set(sx, sy, sz); at(layer, x, y, z); layer.rotation.z = rz; head.add(layer);
   });
@@ -1047,9 +1046,6 @@ function buildAvatar(K, cfg) {
   });
   /* 分缝：右侧一条细窄的深色线，强调侧分 */
   const part = K.box(.012, .14, .02, "#1F1815"); at(part, .145, .27, .29); part.rotation.z = .1; head.add(part);
-  /* 鬓角：短而整齐，贴住耳前 */
-  [-1, 1].forEach(sd => { const side = K.sph(.055, hairM, 10); side.scale.set(.42, 1.05, .55); at(side, sd * .285, -.01, .05); side.rotation.z = sd * .04; head.add(side); });
-  const nape = K.sph(.14, hairM, 12); nape.scale.set(1.02, .5, .5); at(nape, 0, -.075, -.2); head.add(nape);
 
   /* 五官：眉尾微扬、棕色眼睛（双眼神光）、小鼻、浅笑露上牙 */
   [-1, 1].forEach(sd => { const b = K.box(.095, .02, .02, C.brow); at(b, sd * .1, .12, .288); b.rotation.z = sd * .09; head.add(b); });
