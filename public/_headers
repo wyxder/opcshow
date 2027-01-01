@@ -11,12 +11,8 @@
   ! Permissions-Policy
   Permissions-Policy: geolocation=(), microphone=(self), camera=()
 
-# 3D 房间是单文件成品（内容与程序都在内联 <script> 里），需要单独的 CSP；
-# 主站仍保持 script-src 'self'，仅该路径放行内联脚本。
 /room-3d/*
   Cache-Control: no-cache
-  ! Content-Security-Policy
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
 
 /sw.js
   Cache-Control: no-cache

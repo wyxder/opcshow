@@ -4,7 +4,8 @@
  * 约定：
  *   · 源头 `3D home/3d-room-website-main/我的网站/my-site` 只读，绝不修改；
  *   · 同步副本提交进仓库，源目录不存在（CI / 他人 clone）时跳过，直接用现有副本；
- *   · 成品是单文件 index.html + vendor/three.min.js，无构建步骤。
+ *   · 同步产物是 index.html + site-content.js + app.js + vendor/three.min.js，无构建步骤。
+ *     内联脚本会在此处抽成外链文件，以适配静态托管的 script-src 'self'。
  *
  * 注意：本环境 node 的 fs.cpSync 在含中文路径 + 递归目录时会让进程静默退出（127），
  * 因此统一用 copyFileSync + 手写递归，避免构建中断或误删 index.html。
@@ -712,6 +713,56 @@ const CAT_DRAG = [
 ]
 
 /**
+ * 把成品页的两段内联脚本抽成外链文件。
+ *
+ * 生产静态托管统一开启 `script-src 'self'`（fx2 FE-15），而 3D home 成品把
+ * 内容（window.SITE）和整个程序都放在内联 <script> 里；一旦托管平台不读取
+ * `_headers` / 没重新加载 nginx 配置，内联脚本会被 CSP 全部拦截，首屏永远停在
+ * 「正在布置房间…」0%。抽成 ./site-content.js / ./app.js 后，严格 CSP 下也能执行，
+ * 不再依赖任何单页放行配置。
+ */
+function patchDownloadHandler(code) {
+    const start = code.indexOf('$("#eddownload").onclick')
+    const end = code.indexOf('$("#edcurrent")', start)
+    if (start < 0 || end < 0) return code
+    const handler = [
+        '$("#eddownload").onclick = async () => { const o = parse(); if (!o) return; delete o.demo;',
+        '    const json = JSON.stringify(o, null, 2).replace(/</g, "\\\\u003c");',
+        '    let html = PRISTINE.replace(/<script id="site-content"[^>]*><\\/script>/, () => `<script id="site-content">\\nwindow.SITE = ${json};\\n<\\/script>`);',
+        '    try { const src = await (await fetch("./app.js")).text(); html = html.replace(/<script src="\\.\\/app\\.js"><\\/script>/, () => `<script>\\n${src}\\n<\\/script>`); } catch (e) {}',
+        '    html = html.replace(/<title>[\\s\\S]*?<\\/title>/, `<title>${esc((o.name ? o.name + " · " : "") + (o.brand || ""))}</title>`);',
+        '    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([html], { type: "text/html" })); a.download = "index.html"; a.click(); toast("已下载 index.html，和图片视频放在同一个文件夹就能用"); };',
+        '  ',
+    ].join('\n')
+    return code.slice(0, start) + handler + code.slice(end)
+}
+
+function externalizeInlineScripts(html) {
+    const siteRe = /<script id="site-content">([\s\S]*?)<\/script>/
+    const site = html.match(siteRe)
+    if (site) {
+        writeFileSync(join(dest, 'site-content.js'), site[1].trimStart())
+        html = html.replace(siteRe, '<script id="site-content" src="./site-content.js"></script>')
+    }
+
+    const appRe = /<script>\s*"use strict";([\s\S]*?)<\/script>/
+    const app = html.match(appRe)
+    if (app) {
+        writeFileSync(join(dest, 'app.js'), patchDownloadHandler(`"use strict";${app[1]}`))
+        html = html.replace(appRe, '<script src="./app.js"></script>')
+    } else if (existsSync(join(dest, 'app.js'))) {
+        // 源目录缺失时会对现有副本重复执行：给旧版 app.js 补上下载成品的外链内联逻辑
+        const code = readFileSync(join(dest, 'app.js'), 'utf8')
+        if (code.includes('$("#eddownload").onclick = () =>')) writeFileSync(join(dest, 'app.js'), patchDownloadHandler(code))
+    }
+
+    if (!html.includes('src="./site-content.js"') || !html.includes('src="./app.js"')) {
+        throw new Error('[sync-room3d] 内联脚本外链化失败，已中止')
+    }
+    return html
+}
+
+/**
  * 主角形象：严格参照「人物.png」的 3D 形象，整段函数源码放在 scripts/room3d-avatar.js，
  * 这里按注释头整体替换 buildAvatar（不依赖几十行精确文本，源目录缺失时对现有副本重复替换也幂等）。
  * 上面的 AVATAR_UPGRADE / CARTOON_AVATAR 仍需先执行：后续补丁（猫、行走、气泡）以它们的输出为锚点。
@@ -723,26 +774,31 @@ const AVATAR_RE = /\/\* ---------- 主角：[^\n]*\*\/\nfunction buildAvatar\(K,
 function customizeBuiltPage() {
     if (!existsSync(indexFile)) return
     let html = readFileSync(indexFile, 'utf8')
+    // 源目录缺失时（CI / 他人 clone）读到的就是已经外链化的副本，程序在 app.js 里，
+    // 不能再对 HTML 执行只在源码副本上生效的逐段 patch，否则会找不到 buildAvatar 锚点。
+    const externalPage = html.includes('src="./app.js"')
 
-    // 幂等还原：源目录缺失时会对 public/room-3d 现有副本反复 patch，
-    // 若不清掉上一次注入，sceneVisible 会重复声明 → 整段 3D 脚本 SyntaxError，
-    // 首屏 loader 永远停在 0%（部署环境「正在布置房间…」卡死的成因）。
-    html = html.replace(/if \(document\.hidden \|\| !sceneVisible\) return;/, 'if (document.hidden) return;')
-    html = html.replace(/\n[ \t]*(?:let|var) sceneVisible = true;[^\n]*/g, '')
+    if (!externalPage) {
+        // 幂等还原：源目录缺失时会对 public/room-3d 现有副本反复 patch，
+        // 若不清掉上一次注入，sceneVisible 会重复声明 → 整段 3D 脚本 SyntaxError，
+        // 首屏 loader 永远停在 0%（部署环境「正在布置房间…」卡死的成因）。
+        html = html.replace(/if \(document\.hidden \|\| !sceneVisible\) return;/, 'if (document.hidden) return;')
+        html = html.replace(/\n[ \t]*(?:let|var) sceneVisible = true;[^\n]*/g, '')
 
-    for (const [from, to] of [...SCENE_PATCHES, AVATAR_UPGRADE, ...CARTOON_AVATAR]) html = html.replace(from, to)
-    // 参照「人物.png」的形象：整段替换 buildAvatar；找不到锚点直接报错，宁可不发也不发旧形象
-    if (!AVATAR_RE.test(html)) throw new Error('[sync-room3d] 未找到 buildAvatar 锚点，已中止')
-    html = html.replace(AVATAR_RE, `${AVATAR_SOURCE}\n\n`)
-    // 猫的整段函数只注入一次；其余交互补丁每次尝试替换（已存在时 from 不再命中，天然幂等）
-    if (!html.includes('function buildSleepingCat(')) html = html.replace(CAT_ADDON[0][0], CAT_ADDON[0][1])
-    for (const [from, to] of CAT_ADDON.slice(1)) html = html.replace(from, to)
-    for (const [from, to] of CAT_DRAG) html = html.replace(from, to)
+        for (const [from, to] of [...SCENE_PATCHES, AVATAR_UPGRADE, ...CARTOON_AVATAR]) html = html.replace(from, to)
+        // 参照「人物.png」的形象：整段替换 buildAvatar；找不到锚点直接报错，宁可不发也不发旧形象
+        if (!AVATAR_RE.test(html)) throw new Error('[sync-room3d] 未找到 buildAvatar 锚点，已中止')
+        html = html.replace(AVATAR_RE, `${AVATAR_SOURCE}\n\n`)
+        // 猫的整段函数只注入一次；其余交互补丁每次尝试替换（已存在时 from 不再命中，天然幂等）
+        if (!html.includes('function buildSleepingCat(')) html = html.replace(CAT_ADDON[0][0], CAT_ADDON[0][1])
+        for (const [from, to] of CAT_ADDON.slice(1)) html = html.replace(from, to)
+        for (const [from, to] of CAT_DRAG) html = html.replace(from, to)
 
-    // 断言：可见性守卫只允许一处声明。宁可构建失败，也不把坏页面发出去。
-    const decls = html.match(/(?:let|var) sceneVisible\b/g) ?? []
-    if (decls.length > 1) {
-        throw new Error(`[sync-room3d] sceneVisible 重复声明 ${decls.length} 次，已中止（避免 3D 首屏卡 0%）`)
+        // 断言：可见性守卫只允许一处声明。宁可构建失败，也不把坏页面发出去。
+        const decls = html.match(/(?:let|var) sceneVisible\b/g) ?? []
+        if (decls.length > 1) {
+            throw new Error(`[sync-room3d] sceneVisible 重复声明 ${decls.length} 次，已中止（避免 3D 首屏卡 0%）`)
+        }
     }
 
     const scriptTag = '<script src="./walk.js" defer></script>'
@@ -752,6 +808,7 @@ function customizeBuiltPage() {
     for (const tag of ['<link rel="stylesheet" href="./pull-light.css">', '<script src="./pull-light.js" defer></script>']) {
         if (!html.includes(tag)) html = html.replace('</head>', `${tag}\n</head>`)
     }
+    html = externalizeInlineScripts(html)
     writeFileSync(indexFile, html)
 }
 

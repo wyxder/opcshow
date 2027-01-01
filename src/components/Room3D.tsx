@@ -10,6 +10,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
  * 性能：iframe 滑出视口后用 IntersectionObserver 通知内部暂停 WebGL 渲染循环，
  * 回到视口再恢复。避免离屏仍满负荷渲染拖慢首页滚动（下滑后上滑卡顿）。
  */
+// ?v=2 绕过部署前缓存的旧 3D HTML（旧版内联脚本会被生产 CSP 拦截）
+const ROOM_SRC = '/room-3d/index.html?v=2'
+
 export function Room3D({ children }: { children?: ReactNode }) {
     const [loaded, setLoaded] = useState(false)
     const [failed, setFailed] = useState(false)
@@ -63,7 +66,7 @@ export function Room3D({ children }: { children?: ReactNode }) {
                 <>
                     <iframe
                         ref={iframeRef}
-                        src="/room-3d/index.html"
+                        src={ROOM_SRC}
                         title="3D 房间 · 魏云潇的 AI 工作室"
                         className="h-full w-full border-0 bg-[#F6F0E8]"
                         onLoad={() => setLoaded(true)}
