@@ -102,28 +102,21 @@ function useNudge(active: boolean) {
     return NUDGES[i]
   }, [])
 
-  /** 鼠标悬停人物时换一条随机搞笑提示；桌面端默认提示保持常驻，不在移开时消失 */
+  /** 鼠标悬停人物时立即显示一条随机搞笑提示，移开后隐藏 */
   const show = useCallback(() => setText(pick()), [pick])
 
-  const hide = useCallback(() => {
-    // 桌面端默认气泡常驻；移动端由下面的定时逻辑负责隐藏
-    if (window.matchMedia('(min-width: 1024px)').matches) return
-    setText(null)
-  }, [])
+  const hide = useCallback(() => setText(null), [])
 
   useEffect(() => {
     if (!active) {
       setText(null)
       return
     }
-    if (window.matchMedia('(min-width: 1024px)').matches) {
-      // 桌面端：人物出现即默认显示一条搞笑提示；悬停时再由 show() 换一条
-      setText(pick())
-      return
-    }
+    // 桌面端有人物悬停触发，不再定时自动打扰；移动端保留原来的随机提示
+    if (window.matchMedia('(min-width: 1024px)').matches) return
     let alive = true
     let timer = 0
-    // 移动端保留原来的随机提示：首次 5–12 秒后弹出，之后每次隐藏后随机 10–22 秒再弹；显示约 5 秒
+    // 首次 5–12 秒后弹出，之后每次隐藏后随机 10–22 秒再弹；显示约 5 秒
     const schedule = (delay: number) => {
       timer = window.setTimeout(() => {
         if (!alive) return
