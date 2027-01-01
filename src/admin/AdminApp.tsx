@@ -20,6 +20,7 @@ const SettingsPage = lazy(() => import('@/admin/pages/SettingsPage'))
 const AiConfigPage = lazy(() => import('@/admin/pages/AiConfigPage'))
 const ResumeAdminPage = lazy(() => import('@/admin/pages/ResumeAdminPage'))
 const DiagnosticsPage = lazy(() => import('@/admin/pages/DiagnosticsPage'))
+const LifeAdminPage = lazy(() => import('@/admin/pages/LifeAdminPage'))
 
 export default function AdminApp() {
   const location = useLocation()
@@ -128,6 +129,8 @@ export default function AdminApp() {
         return <ProfilePage tab={tab as 'profile' | 'account' | 'security'} setTab={setTab} show={show} />
       case 'content':
         return <ContentPage tab={tab as 'articles' | 'projects' | 'moments'} setTab={setTab} show={show} />
+      case 'life':
+        return <LifeAdminPage tab={tab as 'trips' | 'tracks' | 'love' | 'media'} setTab={setTab} show={show} />
       case 'resume':
         return <ResumeAdminPage tab={tab as 'parse' | 'modules' | 'versions'} setTab={setTab} show={show} />
       case 'files':
@@ -144,7 +147,7 @@ export default function AdminApp() {
       case 'ai':
         return <AiConfigPage tab={tab as 'models' | 'prompts' | 'usage'} setTab={setTab} show={show} />
       case 'settings':
-        return <SettingsPage tab={tab as 'theme' | 'seo' | 'backup'} setTab={setTab} show={show} />
+        return <SettingsPage tab={tab as 'theme' | 'seo' | 'backup' | 'integrations'} setTab={setTab} show={show} />
       default:
         return null
     }

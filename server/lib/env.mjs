@@ -86,7 +86,7 @@ export const env = {
   },
   upload: {
     maxBytes: num(process.env.UPLOAD_MAX_BYTES, 50 * 1024 * 1024),
-    allowedExt: list(process.env.UPLOAD_ALLOWED_EXT, 'pdf,md,zip,xlsx,fig,py,csv,pptx,docx,html,txt,png,jpg,webp,avif,svg'),
+    allowedExt: list(process.env.UPLOAD_ALLOWED_EXT, 'pdf,md,zip,xlsx,fig,py,csv,pptx,docx,html,txt,png,jpg,webp,avif,svg,mp3,wav,m4a,ogg,flac'),
     driver: process.env.STORAGE_DRIVER || 'local',
   },
 }

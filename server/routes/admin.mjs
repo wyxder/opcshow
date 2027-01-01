@@ -22,6 +22,8 @@ import { text, arrayOf } from '../lib/validate.mjs'
 import { getResumeState, saveModules, createVersion, restoreVersion, deleteVersion, generateSummary } from '../lib/resume.mjs'
 import { retryJob, cancelJob, getJob } from '../lib/jobs.mjs'
 import { env } from '../lib/env.mjs'
+import { buildWeeklyReport } from '../lib/report.mjs'
+import { getIntegrations } from '../lib/integrations.mjs'
 
 const byStatus = (list = []) => {
   const map = { published: 0, draft: 0, pending: 0, hidden: 0 }
@@ -145,10 +147,26 @@ route('GET', '/api/admin/security', async ({ req, res }) => {
   const account = (userData.users ?? []).find((u) => u.id === session.userId || u.user === session.user)
   const enabled = Boolean(account?.totp?.enabled)
   const pending = Boolean(account?.totpPending?.secret)
+  const { oauth, wechat, smtp } = await getIntegrations()
   sendJson(res, 200, {
     user: session.user,
     role: session.role,
     sessions: data.sessions.filter((s) => s.user === session.user).length,
+    bindings: {
+      github: {
+        configured: oauth.github.ready,
+        bound: Boolean(account?.oauth?.github?.id),
+        login: account?.oauth?.github?.login ?? null,
+        boundAt: account?.oauth?.github?.boundAt ?? null,
+      },
+      wechat: { configured: wechat.ready, note: '公众号属于站点级集成，不绑定到个人账号' },
+      email: { configured: smtp.ready },
+    },
+    emailVerification: {
+      email: account?.emailVerified?.email ?? null,
+      verified: Boolean(account?.emailVerified?.at),
+      verifiedAt: account?.emailVerified?.at ?? null,
+    },
     twoFactor: {
       enabled,
       pending,
@@ -202,25 +220,7 @@ route('GET', '/api/admin/audit', async ({ req, res, url }) => {
 
 route('POST', '/api/admin/report', async ({ req, res }) => {
   requireRole(await getSession(req))
-  const stores = await getStores()
-  const [analytics, guestbook, content, ai] = await Promise.all([stores.analytics.read(), stores.guestbook.read(), stores.content.read(), stores.ai.read()])
-  const weekAgo = Date.now() - 7 * 86400000
-  const hits = analytics.hits.filter((h) => new Date(h.ts).getTime() >= weekAgo)
-  const pv = hits.length
-  const uv = new Set(hits.map((h) => h.sessionHash ?? h.ipHash)).size
-  const aiRounds = hits.filter((h) => h.kind === 'ai').length
-  const pending = guestbook.messages.filter((m) => m.status === 'pending').length
-  const drafts = ['articles', 'projects', 'moments'].reduce((s, d) => s + (content[d] ?? []).filter((x) => x.status !== 'published').length, 0)
-  const tokens = ai.usage.filter((u) => new Date(u.ts).getTime() >= weekAgo).reduce((s, u) => s + (u.tokens ?? 0), 0)
-  const textOut = [
-    `近 7 天：PV ${pv} / UV ${uv} / AI 轮次 ${aiRounds}。`,
-    `内容：待审 ${pending} 条留言、非公开内容 ${drafts} 条。`,
-    `AI：本周 token 估算 ${tokens}，日配额 ${env.ai.dailyQuota}。`,
-    pending > 0 ? '建议一：先清掉互动审核里的待审留言。' : '建议一：互动队列为空，可以按计划补一篇长文。',
-    drafts > 0 ? '建议二：把草稿里最近改过的一篇补完并发布，索引会自动重建。' : '建议二：内容都在已发布状态，适合做一次旧文回顾。',
-    aiRounds === 0 ? '建议三：近 7 天没有 AI 会话，检查 VITE_API_BASE 或助手入口。' : '建议三：用 AI 用量页确认缓存命中与降级比例。',
-  ].join('\n')
-  sendJson(res, 200, { generatedAt: new Date().toISOString(), source: 'rules', note: '规则生成（未调用模型）；发送邮件未接入', kpis: { pv, uv, ai: aiRounds, pending, drafts, tokens }, text: textOut })
+  sendJson(res, 200, await buildWeeklyReport())
 })
 
 route('GET', '/api/admin/resume', async ({ req, res }) => {

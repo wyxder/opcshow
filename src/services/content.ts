@@ -10,8 +10,8 @@
  * 由 UI 明确提示「演示模式：不会真的保存」。
  */
 import { articles, type Article } from '@/data/articles'
-import { moments, playlist, trips } from '@/data/life'
-import { friends } from '@/data/me'
+import { loveRecords, moments, playlist, trips } from '@/data/life'
+import { friends, platforms } from '@/data/me'
 import { danmakuSeeds } from '@/data/me'
 import { projects } from '@/data/projects'
 import { awards, education, research, skillGroups, stats } from '@/data/site'
@@ -30,6 +30,8 @@ export type ContentDomain =
   | 'skills'
   | 'resources'
   | 'danmaku'
+  | 'love'
+  | 'media'
 
 export type PublishStatus = 'draft' | 'pending' | 'published' | 'hidden'
 
@@ -64,6 +66,8 @@ export type DomainData = {
   skills: typeof skillGroups
   resources: typeof resourceFiles
   danmaku: typeof danmakuSeeds
+  love: typeof loveRecords
+  media: typeof platforms
 }
 
 const localSnapshot: DomainData = {
@@ -77,6 +81,8 @@ const localSnapshot: DomainData = {
   skills: skillGroups,
   resources: resourceFiles,
   danmaku: danmakuSeeds,
+  love: loveRecords,
+  media: platforms,
 }
 
 export const localContent: ContentRepository = {

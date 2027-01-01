@@ -98,8 +98,22 @@ export const localGuestbook: GuestbookRepository = {
 
 export type ModerationStatusRaw = 'pending' | 'published' | 'rejected' | 'deleted'
 
+export type AiReview = {
+  category?: string | null
+  confidence?: number
+  spam?: boolean
+  model?: string
+  error?: string
+}
+
 /** 后台审核队列条目：保留服务端原始状态，UI 据此决定可用操作 */
-export type AdminMessage = GuestMessage & { rawStatus: ModerationStatusRaw; email?: string | null }
+export type AdminMessage = GuestMessage & {
+  rawStatus: ModerationStatusRaw
+  email?: string | null
+  flagged?: boolean
+  reviewReasons?: string[]
+  aiReview?: AiReview | null
+}
 
 type ServerMessage = {
   id: string
@@ -110,6 +124,8 @@ type ServerMessage = {
   likes?: number
   status?: ModerationStatusRaw
   flagged?: boolean
+  reviewReasons?: string[]
+  aiReview?: AiReview | null
   email?: string | null
 }
 
@@ -183,7 +199,14 @@ export async function listModerationQueue(): Promise<AdminMessage[]> {
   const data = await apiJson<{ items: ServerMessage[] }>(`${serverConfig.guestbookPath}?scope=admin&status=all&limit=100`, { cache: 'no-store' })
   return data.items
     .filter((m) => m.status !== 'deleted')
-    .map((m) => ({ ...toMessage(m), rawStatus: m.status ?? 'pending', email: m.email ?? null }))
+    .map((m) => ({
+      ...toMessage(m),
+      rawStatus: m.status ?? 'pending',
+      email: m.email ?? null,
+      flagged: Boolean(m.flagged),
+      reviewReasons: m.reviewReasons ?? [],
+      aiReview: m.aiReview ?? null,
+    }))
 }
 
 /** 待审数量：后台 badge 用这个，不再写死 1 */

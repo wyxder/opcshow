@@ -20,11 +20,13 @@ export type ArticleMeta = {
   views: number
   accent: string
   abstract: string
+  cover?: string
 }
 
 export const articleMeta: ArticleMeta[] = [
   {
     id: 'rag-engineering',
+    cover: '/images/learn/rag-engineering.webp',
     title: 'RAG 工程化：从切片到溯源的 7 个决策',
     subtitle: '把 Demo 级检索做成能上生产的知识库，靠的从来不是换个更大的模型。',
     category: 'RAG 工程化',
@@ -37,6 +39,7 @@ export const articleMeta: ArticleMeta[] = [
   },
   {
     id: 'agent-eval',
+    cover: '/images/learn/agent-eval.webp',
     title: 'Agent 评测别玄学：22 个指标怎么选',
     subtitle: '从「感觉变好了」到「pass_rate 涨了 0.07」，中间隔着一整套指标体系。',
     category: 'Agent 评测',
@@ -49,6 +52,7 @@ export const articleMeta: ArticleMeta[] = [
   },
   {
     id: 'harness',
+    cover: '/images/learn/harness.webp',
     title: 'Harness：给 Agent 装上方向盘',
     subtitle: 'Agent 能力的天花板由模型决定，稳定性由 Harness 决定。',
     category: 'Agent 评测',
@@ -61,6 +65,7 @@ export const articleMeta: ArticleMeta[] = [
   },
   {
     id: 'rsi-loop',
+    cover: '/images/learn/rsi-loop.webp',
     title: 'RSI 自进化：让评测反向修改系统',
     subtitle: '评测不只是打分，它可以是产品的第二套训练回路。',
     category: 'RAG 工程化',
@@ -73,6 +78,7 @@ export const articleMeta: ArticleMeta[] = [
   },
   {
     id: 'vibe-coding',
+    cover: '/images/learn/vibe-coding.webp',
     title: 'Vibe Coding 的正确姿势：AI 编程的边界感',
     subtitle: '写得快不等于写得对。和模型协作，最重要的是知道什么时候自己上手。',
     category: '工程手记',
@@ -85,6 +91,7 @@ export const articleMeta: ArticleMeta[] = [
   },
   {
     id: 'multimodal-cost',
+    cover: '/images/learn/multimodal-cost.webp',
     title: '多模态应用的 3 个「看不见」的成本',
     subtitle: '图片、语音、视频接进来，账单和体验都会变。',
     category: '工程手记',

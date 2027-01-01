@@ -122,6 +122,10 @@ export type Platform = {
   note: string
   /** 公开主页地址（fx.md F4）。null = 站内展示，不渲染成链接，避免死链 */
   url: string | null
+  /** 平台头像 / 封面图：站内路径或后台直传地址；缺省时只显示平台图标 */
+  cover?: string
+  /** 后台发布的平台带服务端状态；预置数据无此字段 */
+  status?: string
 }
 
 /** 平台品牌色：来自 index.css 的 --c-brand-*（不参与换肤） */
@@ -167,6 +171,16 @@ export const mediaStats = [
   { label: '主阵地', value: `${figures.mainPlatformFollowers} 粉`, note: '小红书' },
   { label: '累计变现', value: figures.monetization, note: '付费闭环上线收益' },
   { label: '累计浏览', value: figures.totalViews, note: '图文 + 视频' },
+]
+
+export type MediaSeries = { name: string; count: number; note: string; color: string }
+
+/** 自媒体页「内容系列」：后台「生活频道 → 自媒体矩阵」可增删改（服务端 meta 覆盖） */
+export const mediaSeries: MediaSeries[] = [
+  { name: 'FDE 前沿教程', count: figures.fdeTutorials, note: '工具测评与工作流拆解，小红书收藏最多的一栏。', color: 'rgb(var(--c-lime))' },
+  { name: '项目复盘', count: 42, note: '每个项目一篇长文，写决策不写成绩。', color: 'rgb(var(--c-sky))' },
+  { name: 'Agent 评测笔记', count: 31, note: '指标、Judge、A/B 盲测，读者多为同行。', color: 'rgb(var(--c-rose))' },
+  { name: '生活切片', count: 18, note: '骑行、咖啡、胶片，用来平衡算法的密度。', color: 'rgb(var(--c-surface-2))' },
 ]
 
 export type FriendLink = {

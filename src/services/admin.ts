@@ -25,6 +25,12 @@ export type SecurityInfo = {
   role: string
   sessions: number
   twoFactor: { enabled: boolean; pending?: boolean; available: boolean; reason: string; recoveryCodesLeft?: number }
+  bindings?: {
+    github: { configured: boolean; bound: boolean; login: string | null; boundAt: string | null }
+    wechat: { configured: boolean; note: string }
+    email: { configured: boolean }
+  }
+  emailVerification?: { email: string | null; verified: boolean; verifiedAt: string | null }
   passwordPolicy: { minLength: number; maxLength: number }
 }
 export type TwoFactorSetup = { secret: string; account: string; issuer: string; otpauthUri: string }

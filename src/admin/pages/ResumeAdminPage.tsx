@@ -131,7 +131,14 @@ export default function ResumeAdminPage({
   const [saving, setSaving] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<ResumeVersion | null>(null)
-  const [summaryState, setSummaryState] = useState<{ name: string; summary: string; basis: string[] } | null>(null)
+  const [summaryState, setSummaryState] = useState<{
+    name: string
+    summary: string
+    basis: string[]
+    generator?: string
+    model?: string | null
+    reason?: string | null
+  } | null>(null)
   const [summaryBusy, setSummaryBusy] = useState<string | null>(null)
 
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null)
@@ -389,17 +396,30 @@ export default function ResumeAdminPage({
     }
   }
 
-  /** 按版本生成摘要（规则模板，来源字段写在 basis 中，不编造原文外内容） */
+  /** 按版本生成摘要：模型优先，失败降级规则模板；来源与降级原因由服务端如实返回 */
   const genSummary = async (v: ResumeVersion) => {
     if (!real) return show('未配置服务端，不能生成摘要')
     if (summaryBusy) return
     setSummaryBusy(v.id)
     try {
-      const res = await apiJson<{ summary: string; basis: string[] }>('/api/admin/resume/summary', {
+      const res = await apiJson<{
+        summary: string
+        basis: string[]
+        generator?: string
+        model?: string | null
+        reason?: string | null
+      }>('/api/admin/resume/summary', {
         method: 'POST',
         body: JSON.stringify({ versionId: v.id }),
       })
-      setSummaryState({ name: v.name, summary: res.summary, basis: res.basis ?? [] })
+      setSummaryState({
+        name: v.name,
+        summary: res.summary,
+        basis: res.basis ?? [],
+        generator: res.generator,
+        model: res.model ?? null,
+        reason: res.reason ?? null,
+      })
     } catch (err) {
       show(`摘要生成失败：${(err as Error).message}`)
     } finally {
@@ -1019,7 +1039,16 @@ export default function ResumeAdminPage({
         {summaryState && (
           <div className="space-y-3 text-[12px] leading-relaxed text-ink/85">
             <p className="whitespace-pre-line">{summaryState.summary}</p>
-            {summaryState.basis.length > 0 && <p className="font-mono text-[10px] text-admin-muted">依据字段：{summaryState.basis.join('、')}</p>}
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={summaryState.generator === 'model' ? 'teal' : 'neutral'}>
+                {summaryState.generator === 'model' ? '模型生成' : '规则模板'}
+              </Badge>
+              {summaryState.model && <span className="font-mono text-[10px] text-admin-muted">{summaryState.model}</span>}
+            </div>
+            {summaryState.basis.length > 0 && (
+              <p className="font-mono text-[10px] text-admin-muted">依据字段：{summaryState.basis.join('、')}</p>
+            )}
+            {summaryState.reason && <p className="text-[10px] text-admin-muted">说明：{summaryState.reason}</p>}
           </div>
         )}
       </AdminModal>

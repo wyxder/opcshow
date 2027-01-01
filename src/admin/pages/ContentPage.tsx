@@ -1,4 +1,4 @@
-import { ArrowUpCircle, Eye, EyeOff, FileText, ImagePlus, Loader2, MapPin, Pencil, Pin, Play, Plus, Star, Trash2, Video } from 'lucide-react'
+import { ArrowUpCircle, Eye, EyeOff, FileText, ImagePlus, ImageOff, Loader2, MapPin, Pencil, Pin, Play, Plus, Star, Trash2, Video } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { adminArticles, adminPosts, adminProjects } from '@/admin/data'
@@ -23,10 +23,12 @@ import {
   Toggle,
 } from '@/admin/ui'
 import { ConfirmDialog } from '@/admin/components/ConfirmDialog'
+import { MediaPicker } from '@/admin/components/MediaPicker'
 import { cn, newId } from '@/lib/utils'
 import { STORAGE_KEYS, readStored } from '@/lib/storage'
 import { STATUS_LABELS, contents, toServerStatus, type PublishStatus } from '@/services/content'
-import { serverConfig } from '@/services/config'
+import { apiUrl, serverConfig } from '@/services/config'
+import { getIntegrations, syncGithubReadme, syncWechatArticle, type IntegrationsState } from '@/services/adminx'
 
 /** L1 回滚入口：mode='json' 时保留旧的 JSON 弹窗（design P4-5）。 */
 const BlogEditorDrawer = lazy(() => import('@/admin/editor/BlogEditorDrawer'))
@@ -44,6 +46,8 @@ type ArticleRow = {
   words: number
   abstract: string
   tags?: string[]
+  /** 与标题对应的真实封面（站内路径或后台直传地址） */
+  cover?: string
   version?: number
   /** 结构化正文（sections）序列化结果，编辑弹窗里可直接改并回写服务端 */
   sectionsText?: string
@@ -239,9 +243,37 @@ export default function ContentPage({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [confirmState, setConfirmState] = useState<{ title: string; onConfirm: () => void | Promise<void> } | null>(null)
+  const [integrations, setIntegrations] = useState<IntegrationsState | null>(null)
+  const [syncBusy, setSyncBusy] = useState<string | null>(null)
+  const [wechatArticleId, setWechatArticleId] = useState('')
 
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<ArticleRow | null>(null)
+  /** 文章封面弹窗：上传 / 换图 / 粘贴地址 / 移除，保存时只回写 cover 字段（不动正文与版本以外的字段） */
+  const [coverTarget, setCoverTarget] = useState<ArticleRow | null>(null)
+  const [coverDraft, setCoverDraft] = useState('')
+  const [coverSaving, setCoverSaving] = useState(false)
+
+  const openCover = (a: ArticleRow) => {
+    setCoverDraft(a.cover ?? '')
+    setCoverTarget(a)
+  }
+
+  const saveCover = async () => {
+    if (!coverTarget) return
+    if (!real) return show('未配置服务端，写操作不可用')
+    setCoverSaving(true)
+    try {
+      await contents.upsert('articles', coverTarget.id, { cover: coverDraft.trim() }, coverTarget.version)
+      show(coverDraft.trim() ? '封面已更新' : '封面已移除')
+      setCoverTarget(null)
+      await load(false)
+    } catch (err) {
+      show(`封面保存失败：${(err as Error).message}`)
+    } finally {
+      setCoverSaving(false)
+    }
+  }
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [draft, setDraft] = useState({ title: '', category: '工程手记', status: '草稿', abstract: '', tagsText: '', sectionsText: '[]' })
@@ -308,6 +340,7 @@ export default function ContentPage({
           words: num(r.words),
           abstract: str(r.abstract),
           tags: arr(r.tags),
+          cover: str(r.cover),
           version: typeof r.version === 'number' ? r.version : undefined,
           sectionsText: Array.isArray(r.sections) ? JSON.stringify(r.sections, null, 2) : '[]',
         })),
@@ -389,6 +422,54 @@ export default function ContentPage({
     setQuery('')
     setStatus('全部')
   }, [tab])
+
+  // 同步状态：读取真实集成配置，未配置时按钮禁用并说明去「系统设置 → 集成」
+  useEffect(() => {
+    if (!real) return
+    let alive = true
+    getIntegrations()
+      .then((value) => {
+        if (alive && value) setIntegrations(value)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!wechatArticleId) {
+      const first = articles.find((a) => a.status === '已发布')
+      if (first) setWechatArticleId(first.id)
+    }
+  }, [articles, wechatArticleId])
+
+  const syncReadmeNow = async () => {
+    if (syncBusy) return
+    setSyncBusy('github')
+    try {
+      const result = await syncGithubReadme()
+      show(`README 已${result.action === 'updated' ? '更新' : '创建'}：${result.path} · ${result.articles} 篇文章 / ${result.projects} 个项目`)
+    } catch (err) {
+      show(`README 同步失败：${(err as Error).message}`)
+    } finally {
+      setSyncBusy(null)
+    }
+  }
+
+  const syncWechatNow = async () => {
+    if (syncBusy) return
+    if (!wechatArticleId) return show('请选择要同步的文章')
+    setSyncBusy('wechat')
+    try {
+      const result = await syncWechatArticle(wechatArticleId)
+      show(`已同步到公众号草稿箱：${result.title}${result.mediaId ? ` · ${result.mediaId}` : ''}`)
+    } catch (err) {
+      show(`公众号草稿同步失败：${(err as Error).message}`)
+    } finally {
+      setSyncBusy(null)
+    }
+  }
 
   const keyword = query.trim().toLowerCase()
   const filteredArticles = useMemo(
@@ -857,16 +938,30 @@ export default function ContentPage({
           <LoadState loading={loading} error={error} onRetry={() => void load()} label="正在加载文章…">
             <div className="overflow-x-auto no-scrollbar">
               <div className="admin-zebra min-w-[880px]">
-                <TableHead cols={['标题', '分类', '状态', '浏览', '评论', '更新', '操作']} template="minmax(0,1fr) 96px 78px 58px 52px 86px 150px" />
+                <TableHead cols={['封面', '标题', '分类', '状态', '浏览', '评论', '更新', '操作']} template="72px minmax(0,1fr) 96px 78px 58px 52px 86px 170px" />
                 {filteredArticles.map((a) => {
                   const statusKey = `articles-${a.id}-status`
                   const removeKey = `articles-${a.id}-remove`
                   const published = a.status === '已发布'
+                  const coverHref = a.cover ? (a.cover.startsWith('/api/') ? apiUrl(a.cover) : a.cover) : ''
                   return (
                     <div
                       key={a.id}
-                      className="grid grid-cols-[minmax(0,1fr)_96px_78px_58px_52px_86px_150px] items-center gap-3 border-b border-ink/10 px-4 py-2.5 text-[11.5px] last:border-0 hover:bg-lime/20"
+                      className="grid grid-cols-[72px_minmax(0,1fr)_96px_78px_58px_52px_86px_170px] items-center gap-3 border-b border-ink/10 px-4 py-2.5 text-[11.5px] last:border-0 hover:bg-lime/20"
                     >
+                      <button
+                        type="button"
+                        onClick={() => openCover(a)}
+                        title={a.cover ? '更换封面' : '设置封面'}
+                        aria-label={`${a.cover ? '更换' : '设置'}《${a.title}》的封面`}
+                        className="flex h-11 w-[60px] items-center justify-center overflow-hidden rounded-md border-1.5 border-ink/20 bg-paper text-admin-muted transition hover:border-ink hover:bg-lime"
+                      >
+                        {coverHref ? (
+                          <img src={coverHref} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <ImageOff size={14} />
+                        )}
+                      </button>
                       <div className="flex min-w-0 items-center gap-2">
                         <FileText size={13} className="shrink-0 text-admin-muted" />
                         <span className="truncate font-medium" title={a.title}>
@@ -1233,15 +1328,43 @@ export default function ContentPage({
             <Panel kicker="Sync" title="同步状态">
               <div className="space-y-2 text-[11px]">
                 {[
-                  ['GitHub README', '未接入（需 GitHub Token）'],
+                  ['GitHub README', integrations?.github.ready ? `已连接 ${integrations.github.owner}/${integrations.github.repo}` : '未配置（系统设置 → 集成）'],
                   ['RSS 订阅源', real ? '服务端 /rss.xml 实时生成' : '未接入'],
-                  ['公众号草稿箱', '未连接（需公众号 API）'],
+                  ['公众号草稿箱', integrations?.wechat.ready ? `已连接 ${integrations.wechat.appId}` : '未配置（系统设置 → 集成）'],
                 ].map(([k, v]) => (
                   <div key={k} className="flex items-center justify-between gap-2">
                     <span className="text-admin-muted">{k}</span>
-                    <Badge tone={v.includes('实时生成') ? 'teal' : 'neutral'}>{v}</Badge>
+                    <Badge tone={v.includes('已连接') || v.includes('实时生成') ? 'teal' : 'neutral'}>{v}</Badge>
                   </div>
                 ))}
+              </div>
+              <div className="mt-3 space-y-2 border-t border-ink/10 pt-3">
+                <AButton
+                  size="sm"
+                  className="w-full"
+                  disabled={!real || !integrations?.github.ready || syncBusy !== null}
+                  onClick={() => void syncReadmeNow()}
+                >
+                  {syncBusy === 'github' ? '同步中…' : '同步 GitHub README'}
+                </AButton>
+                <Select value={wechatArticleId} onChange={(e) => setWechatArticleId(e.target.value)} disabled={!real || articles.length === 0}>
+                  {articles.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.title}
+                    </option>
+                  ))}
+                </Select>
+                <AButton
+                  size="sm"
+                  className="w-full"
+                  disabled={!real || !integrations?.wechat.ready || syncBusy !== null || !wechatArticleId}
+                  onClick={() => void syncWechatNow()}
+                >
+                  {syncBusy === 'wechat' ? '同步中…' : '同步选中文章到公众号草稿'}
+                </AButton>
+                <p className="text-[9px] leading-relaxed text-admin-muted">
+                  连接凭据在「系统设置 → 集成」配置；公众号草稿要求填写封面 thumb_media_id。
+                </p>
               </div>
             </Panel>
           </div>
@@ -1547,6 +1670,45 @@ export default function ContentPage({
               {formError}
             </p>
           )}
+        </div>
+      </AdminModal>
+
+      {/* 文章封面：与标题对应的真实封面，上传后立即公开可见；移除后前台回落 Plate 图案 */}
+      <AdminModal
+        open={Boolean(coverTarget)}
+        onClose={() => setCoverTarget(null)}
+        title="文章封面"
+        desc={coverTarget ? `《${coverTarget.title}》 · 建议比例 16:9，列表卡片与阅读页头图共用` : undefined}
+        footer={
+          <>
+            <AButton onClick={() => setCoverTarget(null)}>取消</AButton>
+            <AButton variant="primary" disabled={coverSaving || !real} onClick={() => void saveCover()}>
+              {coverSaving ? '保存中…' : '保存封面'}
+            </AButton>
+          </>
+        }
+      >
+        <MediaPicker
+          value={coverDraft}
+          onChange={setCoverDraft}
+          label="上传封面图"
+          hint="支持 PNG / JPG / WebP / AVIF，超过 1MB 会自动压缩；也可以直接粘贴站内路径（如 /images/learn/xxx.webp）或外链。"
+          onError={(m) => show(m)}
+        />
+        <div className="mt-3 rounded-xl border border-ink/12 bg-paper p-3">
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-admin-muted">前台效果预览</p>
+          <div className="mt-2 overflow-hidden rounded-lg border border-ink/15">
+            <div className="relative aspect-[16/7] bg-sand">
+              {coverDraft ? (
+                <img src={coverDraft.startsWith('/api/') ? apiUrl(coverDraft) : coverDraft} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <div className="absolute inset-0 grid place-items-center text-[11px] text-admin-muted">未设置封面 · 前台显示默认图案</div>
+              )}
+            </div>
+            <div className="bg-cream p-2.5">
+              <p className="truncate text-[12px] font-bold">{coverTarget?.title}</p>
+            </div>
+          </div>
         </div>
       </AdminModal>
       <ConfirmDialog

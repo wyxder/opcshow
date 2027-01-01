@@ -348,6 +348,25 @@ try {
   if (sec.status !== 200 || sec.body.twoFactor?.available !== true || sec.body.twoFactor?.enabled !== false) fail('安全信息缺少 2FA 可用状态')
   else pass('安全信息（2FA 可用，默认未启用）')
 
+  const caps = await call('/api/admin/capabilities')
+  if (caps.status !== 200 || caps.body.email?.available !== false || caps.body.oauth?.available !== false || caps.body.cdn?.available !== false) {
+    fail('能力清单未如实标注未配置的邮件 / OAuth / CDN')
+  } else pass('能力清单：未配置外部服务时如实返回不可用')
+
+  const integrations = await call('/api/admin/integrations')
+  if (integrations.status !== 200 || integrations.body.smtp?.ready !== false || integrations.body.github?.ready !== false) {
+    fail('集成配置默认读取异常')
+  } else pass('集成配置默认可读且未就绪')
+
+  const uploadRules = await call('/api/admin/upload-rules')
+  if (uploadRules.status !== 200 || typeof uploadRules.body.maxBytes !== 'number' || !Array.isArray(uploadRules.body.allowedExt)) {
+    fail('上传限制读取异常')
+  } else pass('上传限制可读（热改接口已挂载）')
+
+  const publicOauth = await call('/api/oauth/status')
+  if (publicOauth.status !== 200 || publicOauth.body.github?.enabled !== false) fail('公开 OAuth 状态接口异常')
+  else pass('公开 OAuth 状态接口（默认未启用）')
+
   const danmakuList = await call('/api/content/danmaku?scope=admin')
   const firstDanmaku = danmakuList.body.items?.[0] ?? danmakuList.body[0]
   if (!firstDanmaku) fail('弹幕列表为空（先跑 npm run gen:content）')

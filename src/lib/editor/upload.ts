@@ -14,7 +14,7 @@ export type UploadedMedia = {
     name: string
     url: string
     size: string
-    kind: 'image' | 'file'
+    kind: 'image' | 'file' | 'audio'
 }
 
 export type UploadErrorCode =
@@ -51,8 +51,12 @@ export type UploadAdapter = {
     upload: (files: File[], onProgress?: (p: UploadProgress) => void) => Promise<UploadedMedia[]>
 }
 
-const ALLOWED_EXT = ['pdf', 'md', 'zip', 'xlsx', 'fig', 'py', 'csv', 'pptx', 'docx', 'html', 'txt', 'png', 'jpg', 'jpeg', 'webp', 'avif', 'svg']
+export const AUDIO_ACCEPT = 'audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,audio/ogg,audio/flac,.mp3,.wav,.m4a,.ogg,.flac'
+
+const ALLOWED_EXT = ['pdf', 'md', 'zip', 'xlsx', 'fig', 'py', 'csv', 'pptx', 'docx', 'html', 'txt', 'png', 'jpg', 'jpeg', 'webp', 'avif', 'svg', 'mp3', 'wav', 'm4a', 'ogg', 'flac']
 const IMAGE_EXT = ['png', 'jpg', 'webp', 'avif']
+/** 音乐盒等场景直传的音频；默认保持私密，只有 audioPublic 时才对访客可见 */
+const AUDIO_EXT = ['mp3', 'wav', 'm4a', 'ogg', 'flac']
 const FALLBACK_MAX_BYTES = 50 * 1024 * 1024
 const COMPRESS_THRESHOLD = 1024 * 1024
 const CONCURRENCY = 2
@@ -112,13 +116,14 @@ async function signAndUpload(file: File, category: string): Promise<{ ticket: Up
     }
 }
 
-async function prepare(file: File): Promise<{ file: File; kind: 'image' | 'file'; width?: number; height?: number }> {
+async function prepare(file: File): Promise<{ file: File; kind: 'image' | 'file' | 'audio'; width?: number; height?: number }> {
     const normalized = normalizeFile(file)
     const ext = extOf(normalized.name)
     if (!ALLOWED_EXT.includes(ext) || ext === 'gif') {
-        throw new UploadError(`不支持 .${ext || '未知'} 文件${ext === 'gif' ? '（GIF 请先转成 MP4 或 WebP）' : ''}`, 'UNSUPPORTED_TYPE')
+        throw new UploadError(`不支持 .${ext || '未知'}文件${ext === 'gif' ? '（GIF 请先转成 MP4 或 WebP）' : ''}`, 'UNSUPPORTED_TYPE')
     }
 
+    if (AUDIO_EXT.includes(ext)) return { file: normalized, kind: 'audio' }
     if (!IMAGE_EXT.includes(ext)) return { file: normalized, kind: 'file' }
 
     const isImage = normalized.type.startsWith('image/') || IMAGE_EXT.includes(ext)
@@ -136,10 +141,12 @@ async function prepare(file: File): Promise<{ file: File; kind: 'image' | 'file'
     }
 }
 
-async function processOne(file: File, category: string, makePublic: boolean): Promise<UploadedMedia> {
+async function processOne(file: File, category: string, makePublic: boolean, audioPublic = false): Promise<UploadedMedia> {
     const prepared = await prepare(file)
     const { uploaded } = await signAndUpload(prepared.file, category)
-    if (prepared.kind === 'image' && makePublic) {
+    // 图片跟随 makePublic；音频只在调用方明确要求时公开（附件类文件始终保持私密）
+    const shouldPublic = (prepared.kind === 'image' && makePublic) || (prepared.kind === 'audio' && audioPublic)
+    if (shouldPublic) {
         try {
             await setVisibility(uploaded.id, 'public')
         } catch {
@@ -155,9 +162,10 @@ async function processOne(file: File, category: string, makePublic: boolean): Pr
     }
 }
 
-export function createUploadAdapter(options: { category?: string; makePublic?: boolean } = {}): UploadAdapter {
+export function createUploadAdapter(options: { category?: string; makePublic?: boolean; audioPublic?: boolean } = {}): UploadAdapter {
     const category = options.category ?? '文章配图'
     const makePublic = options.makePublic !== false
+    const audioPublic = options.audioPublic === true
 
     return {
         accept: FILE_ACCEPT,
@@ -178,7 +186,7 @@ export function createUploadAdapter(options: { category?: string; makePublic?: b
                     const file = files[index]
                     onProgress?.({ file, index, total, status: 'uploading' })
                     try {
-                        const media = await processOne(file, category, makePublic)
+                        const media = await processOne(file, category, makePublic, audioPublic)
                         results[index] = media
                         onProgress?.({ file, index, total, status: 'done' })
                     } catch (err) {

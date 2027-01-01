@@ -10,6 +10,9 @@ import { apiJsonSafe } from './http'
 
 const replace = <T,>(target: T[], items: T[]) => {
   if (!Array.isArray(items)) return false
+  // 空数组不覆盖：域尚未初始化（老库未补种 / 接口异常）时保留本地快照，避免前台整页空白。
+  // 真正「全部下线」的记录仍以 hidden 状态留在数组里，不会被这里误判。
+  if (!items.length) return false
   target.splice(0, target.length, ...items)
   return true
 }
@@ -31,7 +34,7 @@ export async function hydrateSiteData(): Promise<void> {
     import('@/data/work'),
   ])
 
-  const [articlesData, projectsData, momentsData, tripsData, tracksData, friendsData, awardsData, skillsData, danmakuData, resourcesData, profileData] = await Promise.all([
+  const [articlesData, projectsData, momentsData, tripsData, tracksData, friendsData, awardsData, skillsData, danmakuData, resourcesData, profileData, loveData, mediaData, loveMetaData, mediaMetaData] = await Promise.all([
     get<typeof dataArticles.articles>('/api/content/articles'),
     get<typeof dataProjects.projects>('/api/content/projects'),
     get<typeof dataLife.moments>('/api/content/moments'),
@@ -43,13 +46,20 @@ export async function hydrateSiteData(): Promise<void> {
     get<typeof dataMe.danmakuSeeds>('/api/content/danmaku'),
     get<typeof dataWork.resourceFiles>('/api/content/resources'),
     get<Partial<typeof dataSite.profile>>('/api/profile'),
+    get<typeof dataLife.loveRecords>('/api/content/love'),
+    get<typeof dataMe.platforms>('/api/content/media'),
+    get<Partial<typeof dataLife.loveMeta> & { stats?: typeof dataLife.loveStats }>('/api/content/love/meta'),
+    get<{ series?: typeof dataMe.mediaSeries }>('/api/content/media/meta'),
   ])
 
   if (articlesData) {
-    replace(dataArticles.articles, articlesData)
+    // 服务端旧快照可能没有 cover：按 id 用本地封面补齐，避免水合后卡片丢失真实封面
+    const localCover = new Map(dataArticles.articles.map((a) => [a.id, a.cover]))
+    const mergedArticles = articlesData.map((a) => ({ ...a, cover: (a as { cover?: string }).cover || localCover.get(a.id) }))
+    replace(dataArticles.articles, mergedArticles)
     replace(
       dataIndex.articleMeta,
-      articlesData.map((a) => ({
+      mergedArticles.map((a) => ({
         id: a.id,
         title: a.title,
         subtitle: (a as { subtitle?: string }).subtitle ?? '',
@@ -59,8 +69,10 @@ export async function hydrateSiteData(): Promise<void> {
         views: a.views ?? 0,
         abstract: (a as { abstract?: string }).abstract ?? '',
         tags: (a as { tags?: string[] }).tags ?? [],
+        cover: (a as { cover?: string }).cover,
+        accent: (a as { accent?: string }).accent ?? 'rgb(var(--c-blue))',
       })) as unknown as typeof dataIndex.articleMeta,
-    )
+  )
   }
   if (projectsData) {
     // 服务端快照只覆盖可编辑字段；封面 / GitHub 属于静态展示配置，
@@ -73,10 +85,35 @@ export async function hydrateSiteData(): Promise<void> {
     replace(dataProjects.projects, merged)
   }
   if (momentsData) replace(dataLife.moments, momentsData)
-  if (tripsData) replace(dataLife.trips, tripsData)
+  if (tripsData) {
+    // 服务端快照可能缺 cover / photos：按 id 用本地照片补齐，前台不丢真实照片
+    const localTrip = new Map(dataLife.trips.map((t) => [t.id, t]))
+    replace(dataLife.trips, tripsData.map((t) => {
+      const local = localTrip.get(t.id)
+      return local ? { ...local, ...t, cover: t.cover || local.cover, photos: t.photos?.length ? t.photos : local.photos } : t
+    }))
+  }
   if (tracksData) replace(dataLife.playlist, tracksData)
   if (friendsData) replace(dataMe.friends, friendsData)
   if (awardsData) replace(dataSite.awards, awardsData)
+  if (loveData) replace(dataLife.loveRecords, loveData)
+  if (mediaData) {
+    // 平台品牌色 / 图标 key 属于静态展示配置，服务端旧快照可能没有：按 id 补齐
+    const localPlatform = new Map(dataMe.platforms.map((p) => [p.id, p]))
+    replace(dataMe.platforms, mediaData.map((p) => {
+      const local = localPlatform.get(p.id)
+      return local ? { ...local, ...p, brand: p.brand ?? local.brand, color: p.color || local.color } : p
+    }))
+  }
+  // 页面级设置：有值才覆盖；恋爱记录页倒计时 / 统计卡、自媒体页内容系列都走这里
+  if (loveMetaData && typeof loveMetaData === 'object') {
+    const meta = dataLife.loveMeta as unknown as Record<string, unknown>
+    for (const key of ['startDate', 'partner', 'city', 'motto']) {
+      if (typeof loveMetaData[key as keyof typeof loveMetaData] === 'string' && (loveMetaData[key as keyof typeof loveMetaData] as string).trim()) meta[key] = loveMetaData[key as keyof typeof loveMetaData]
+    }
+    if (Array.isArray(loveMetaData.stats) && loveMetaData.stats.length) replace(dataLife.loveStats, loveMetaData.stats)
+  }
+  if (mediaMetaData?.series?.length) replace(dataMe.mediaSeries, mediaMetaData.series)
   if (skillsData) {
     // 服务端旧快照可能缺新增字段（如 keywords）：按 key 用本地快照补齐，避免前台整页报错
     const merged = skillsData.map((s) => {

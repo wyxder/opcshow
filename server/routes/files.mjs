@@ -23,6 +23,7 @@ import { env } from '../lib/env.mjs'
 import { getStores } from '../lib/store.mjs'
 import { getSession, requireRole, audit } from '../lib/auth.mjs'
 import { text, integer, oneOf } from '../lib/validate.mjs'
+import { getUploadRules } from '../lib/integrations.mjs'
 
 const UPLOAD_DIR = resolve(env.dataDir, 'uploads')
 
@@ -69,7 +70,16 @@ function assertUploadContent(buf, ext) {
   if (ext === 'avif' && buf.toString('ascii', 4, 12) !== 'ftypavif' && buf.toString('ascii', 4, 12) !== 'ftypavis') bad('AVIF 文件头不匹配')
   if (['docx', 'xlsx', 'pptx', 'zip'].includes(ext) && !starts(buf, [0x50, 0x4b, 0x03, 0x04]) && !starts(buf, [0x50, 0x4b, 0x05, 0x06])) bad('.zip / OOXML 文件头不匹配')
   if (ext === 'fig' && !starts(buf, [0x50, 0x4b, 0x03, 0x04]) && buf.toString('ascii', 0, 8) !== 'fig-kiwi') bad('Figma 文件头不匹配')
+  // 音频：按容器签名校验，防止把可执行内容改名为 .mp3 绕过白名单
+  if (ext === 'mp3' && buf.toString('ascii', 0, 3) !== 'ID3' && !(buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0)) bad('MP3 文件头不匹配')
+  if (ext === 'wav' && !(buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WAVE')) bad('WAV 文件头不匹配')
+  if (ext === 'm4a' && buf.toString('ascii', 4, 8) !== 'ftyp') bad('M4A 文件头不匹配')
+  if (ext === 'ogg' && buf.toString('ascii', 0, 4) !== 'OggS') bad('OGG 文件头不匹配')
+  if (ext === 'flac' && buf.toString('ascii', 0, 4) !== 'fLaC') bad('FLAC 文件头不匹配')
 }
+
+const AUDIO_EXT = new Set(['mp3', 'wav', 'm4a', 'ogg', 'flac'])
+const AUDIO_MIME = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', flac: 'audio/flac' }
 
 /** 手工新建 / 编辑记录共用的状态白名单：pending = 只有元数据、还没上传真实文件 */
 const FILE_STATUS = ['published', 'pending', 'trashed']
@@ -87,10 +97,11 @@ const checkPassword = (pwd, stored) => {
 route('POST', '/api/files/sign', async ({ req, res, reqId }) => {
   const session = requireRole(await getSession(req))
   const body = await readJson(req, 64 * 1024)
+  const rules = await getUploadRules()
   const name = text(body.name, { field: '文件名', min: 1, max: 200 })
-  const size = integer(body.size, { field: '文件大小', min: 1, max: env.upload.maxBytes })
+  const size = integer(body.size, { field: '文件大小', min: 1, max: rules.maxBytes })
   const ext = extOf(name)
-  if (!env.upload.allowedExt.includes(ext)) return sendError(res, 422, 'MIME_NOT_ALLOWED', `不允许的类型 .${ext}`, reqId)
+  if (!rules.allowedExt.includes(ext)) return sendError(res, 422, 'MIME_NOT_ALLOWED', `不允许的类型 .${ext}`, reqId)
   const key = `${Date.now().toString(36)}-${randomBytes(6).toString('hex')}.${ext}`
   const ttl = 10 * 60 * 1000
   const expiresAt = Date.now() + ttl
@@ -103,7 +114,7 @@ route('POST', '/api/files/sign', async ({ req, res, reqId }) => {
     uploadUrl: `/api/files/upload/${key}`,
     method: 'PUT',
     expiresAt: new Date(expiresAt).toISOString(),
-    maxBytes: env.upload.maxBytes,
+    maxBytes: rules.maxBytes,
     headers: { 'Content-Type': 'application/octet-stream' },
     meta: { name, size, ext },
   })
@@ -119,7 +130,8 @@ route('PUT', '/api/files/upload/:key', async ({ req, res, reqId, params, url }) 
     return sendError(res, 410, 'SIGNATURE_EXPIRED', '上传签名已过期，请重新申请', reqId)
   }
   if (sig.user && sig.user !== session.user) return sendError(res, 403, 'SIGNATURE_OWNER_MISMATCH', '上传签名不属于当前账号', reqId)
-  const buf = await readBody(req, env.upload.maxBytes)
+  const rules = await getUploadRules()
+  const buf = await readBody(req, Math.max(rules.maxBytes, sig.size ?? 0))
   if (!buf.length) return sendError(res, 422, 'EMPTY_FILE', '文件为空', reqId)
   if (sig.size && buf.length > sig.size) return sendError(res, 422, 'SIZE_MISMATCH', '文件大小超过签名声明', reqId)
   try {
@@ -390,14 +402,17 @@ function streamFile(req, res, key, name) {
     zip: 'application/zip',
     rar: 'application/vnd.rar',
     exe: 'application/vnd.microsoft.portable-executable',
+    ...AUDIO_MIME,
   }[extOf(key)] ?? 'application/octet-stream'
+  // 图片 / 音频要被 <img> / <audio> 直接引用：附件头改为 inline；SVG 与其余类型保持下载语义
+  const inline = (/^image\//.test(mime) && mime !== 'image/svg+xml') || AUDIO_EXT.has(extOf(key))
 
   stat(full).then((s) => {
     const range = req.headers.range
     const headersBase = {
       'Content-Type': mime,
       'Accept-Ranges': 'bytes',
-      'Content-Disposition': `attachment; filename="${encodeURIComponent(name ?? key)}"`,
+      'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${encodeURIComponent(name ?? key)}"`,
       'Cache-Control': 'no-store',
     }
     if (range) {

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowUpRight,
+  Camera,
   ChevronRight,
   CircleUserRound,
   FileText,
@@ -42,6 +43,19 @@ export const sections = [
       { key: 'articles', label: '文章' },
       { key: 'projects', label: '项目' },
       { key: 'moments', label: '动态' },
+    ],
+  },
+  {
+    key: 'life',
+    label: '生活频道',
+    sub: '旅拍 / 音乐盒 / 恋爱 / 矩阵',
+    icon: Camera,
+    permission: 'content.read',
+    tabs: [
+      { key: 'trips', label: '旅拍相册' },
+      { key: 'tracks', label: '音乐盒' },
+      { key: 'love', label: '恋爱记录' },
+      { key: 'media', label: '自媒体矩阵' },
     ],
   },
   {
@@ -106,13 +120,14 @@ export const sections = [
   {
     key: 'settings',
     label: '系统设置',
-    sub: '主题 / SEO / 备份',
+    sub: '主题 / SEO / 备份 / 集成',
     icon: Settings,
     permission: 'settings.write',
     tabs: [
       { key: 'theme', label: '主题' },
       { key: 'seo', label: 'SEO' },
       { key: 'backup', label: '备份' },
+      { key: 'integrations', label: '集成' },
     ],
   },
 ] as const

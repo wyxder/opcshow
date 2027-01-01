@@ -45,7 +45,7 @@ route('POST', '/api/guestbook', async ({ req, res, reqId }) => {
   }
   // 后台「互动审核 → 审核规则」在这里真正生效：自定义黑名单、长度、需登录、自动通过
   const session = await getSession(req)
-  const verdict = await evaluateSubmission(payload.text, { authenticated: Boolean(session) })
+  const verdict = await evaluateSubmission(payload.text, { authenticated: Boolean(session), ip })
   if (verdict.reject) return sendError(res, 422, 'REVIEW_REJECTED', verdict.reasons.join('；'), reqId)
 
   const hash = ipHash(req)
@@ -65,6 +65,7 @@ route('POST', '/api/guestbook', async ({ req, res, reqId }) => {
         status: verdict.status,
         flagged: verdict.flagged,
         reviewReasons: verdict.reasons,
+        aiReview: verdict.aiReview ?? null,
         version: 1,
         createdAt: new Date().toISOString(),
         reviewedBy: null,
@@ -91,6 +92,7 @@ route('POST', '/api/guestbook', async ({ req, res, reqId }) => {
       flagged: verdict.flagged,
       autoApproved: verdict.autoApproved,
       reviewReasons: verdict.reasons,
+      aiReview: verdict.aiReview ?? null,
       digest,
       ipHash: hash,
       likes: 0,

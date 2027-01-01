@@ -626,7 +626,7 @@ export default function AnalyticsPage({ show }: { show: (m: string) => void }) {
           <p className="mt-3 border-t border-dashed border-ink/15 pt-2 text-[10px] text-admin-muted">{funnelNote}</p>
         </Panel>
 
-        <Panel kicker="Regions" title="访客地域" desc={bd ? '按浏览器时区粗分，不采集原始 IP' : demoMode ? '预置演示值 · 仅用于预览版式' : '服务端聚合接口不可用'}>
+        <Panel kicker="Regions" title="访客地域" desc={bd ? '优先代理/CDN 地域头，浏览器时区兜底；不采集原始 IP' : demoMode ? '预置演示值 · 仅用于预览版式' : '服务端聚合接口不可用'}>
           <div className="space-y-2.5">
             {regionRows.length ? (
               <div className="space-y-2">

@@ -16,8 +16,11 @@ import { audit } from '../lib/auth.mjs'
 import { text, object, oneOf, safeData } from '../lib/validate.mjs'
 import { invalidate } from '../ai/indexer.mjs'
 import { guardContent, guardVersion, collectIssues } from '../lib/content-guard.mjs'
+import { safeLinks } from '../lib/content-schema.mjs'
 
-const DOMAINS = ['articles', 'projects', 'moments', 'trips', 'tracks', 'friends', 'awards', 'skills', 'resources', 'danmaku']
+const DOMAINS = ['articles', 'projects', 'moments', 'trips', 'tracks', 'friends', 'awards', 'skills', 'resources', 'danmaku', 'love', 'media']
+/** 带「页面级设置」的域：记录之外还有一份 meta（如恋爱记录页的倒计时起点、自媒体页的内容系列） */
+const META_DOMAINS = ['love', 'media']
 const STATUSES = ['draft', 'pending', 'published', 'hidden']
 const TRANSITIONS = {
   draft: ['pending', 'published', 'hidden'],
@@ -29,6 +32,7 @@ const TRANSITIONS = {
 const assertDomain = (domain) => {
   if (!DOMAINS.includes(domain)) throw Object.assign(new Error(`未知内容域 ${domain}`), { status: 404, code: 'UNKNOWN_DOMAIN' })
 }
+const metaKey = (domain) => `${domain}Meta`
 
 const etagOf = (payload) => `"${createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 16)}"`
 
@@ -45,8 +49,35 @@ route('GET', '/api/content/meta', async ({ req, res, reqId }) => {
   sendJson(res, 200, { counts, drafts, toolboxGroups: data.toolboxGroups ?? [], education: data.education ?? [], research: data.research ?? [], stats: data.stats ?? null, version: content.version })
 })
 
-route('GET', '/api/content/:domain/:id', async ({ req, res, reqId, params }) => {
-  assertDomain(params.domain)
+/**
+ * 页面级设置（必须注册在 /:domain/:id 之前，否则会被当成 id="meta" 的单条读取）。
+ *   GET  /api/content/:domain/meta   公开读取（未设置时返回 {}，前台沿用本地快照）
+ *   PUT  /api/content/:domain/meta   整体覆盖保存（需登录）
+ */
+route('GET', '/api/content/:domain/meta', async ({ res, params }) => {
+  if (!META_DOMAINS.includes(params.domain)) return assertDomain(params.domain)
+  const { content } = await getStores()
+  const data = await content.read()
+  sendJson(res, 200, data[metaKey(params.domain)] ?? {})
+})
+
+route('PUT', '/api/content/:domain/meta', async ({ req, res, reqId, params }) => {
+  if (!META_DOMAINS.includes(params.domain)) return assertDomain(params.domain)
+  const session = requireRole(await getSession(req))
+  const body = object(await readJson(req, 256 * 1024))
+  safeLinks(body)
+  const { content } = await getStores()
+  const before = await content.update((data) => {
+    const prev = data[metaKey(params.domain)] ?? null
+    data[metaKey(params.domain)] = { ...body, updatedAt: new Date().toISOString() }
+    return prev
+  })
+  await audit(session.user, 'content.meta', params.domain, before, body)
+  invalidate()
+  sendJson(res, 200, { ok: true })
+})
+
+route('GET', '/api/content/:domain/:id', async ({ req, res, reqId, params }) => {  assertDomain(params.domain)
   const { content } = await getStores()
   const data = await content.read()
   const item = (data[params.domain] ?? []).find((x) => x.id === params.id)

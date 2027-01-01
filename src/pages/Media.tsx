@@ -1,18 +1,15 @@
 import { ArrowUpRight, BarChart3, BookOpen, ExternalLink, Mail, PlayCircle, Sparkles, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { ArticleCover } from '@/components/ArticleCover'
 import { PageHead, Reveal } from '@/components/ui/primitives'
-import { followersToNumber, formatWan, mediaStats, platforms, totalFollowers, totalPosts } from '@/data/me'
+import { followersToNumber, formatWan, mediaSeries as series, mediaStats, platforms, totalFollowers, totalPosts } from '@/data/me'
 import { figures, profile } from '@/data/site'
 import { useSeo } from '@/lib/seo'
-
-const series = [
-  { name: 'FDE 前沿教程', count: figures.fdeTutorials, note: '工具测评与工作流拆解，小红书收藏最多的一栏。', color: 'rgb(var(--c-lime))' },
-  { name: '项目复盘', count: 42, note: '每个项目一篇长文，写决策不写成绩。', color: 'rgb(var(--c-sky))' },
-  { name: 'Agent 评测笔记', count: 31, note: '指标、Judge、A/B 盲测，读者多为同行。', color: 'rgb(var(--c-rose))' },
-  { name: '生活切片', count: 18, note: '骑行、咖啡、胶片，用来平衡算法的密度。', color: 'rgb(var(--c-surface-2))' },
-]
+import { useContentState } from '@/services/content-state'
 
 export default function Media() {
+  // 后台改平台数据 / 上传头像后，水合事件会推进 version，这里订阅以便重新渲染
+  useContentState()
   const max = Math.max(...platforms.map((p) => followersToNumber(p.followers)))
 
   useSeo({
@@ -56,7 +53,15 @@ export default function Media() {
                   className="group relative flex h-full flex-col overflow-hidden rounded-2xl border-1.5 border-ink bg-cream p-2.5 transition-all duration-300 hover:-translate-y-1 hover:shadow-hard sm:p-4"
                   {...(p.url ? {} : { role: 'group', 'aria-label': `${p.name} 站内展示` })}
                 >
-                  <span className="absolute inset-x-0 top-0 h-1.5" style={{ background: p.color }} aria-hidden />
+                  <span className="absolute inset-x-0 top-0 z-10 h-1.5" style={{ background: p.color }} aria-hidden />
+                  {/* 平台头像 / 封面：后台上传后通栏显示，没有时保持原来的纯卡片 */}
+                  {p.cover && (
+                    <ArticleCover
+                      src={p.cover}
+                      alt={`${p.name} 主页封面`}
+                      className="-mx-2.5 -mt-2.5 mb-2.5 aspect-[16/7] border-b border-ink/10 sm:-mx-4 sm:-mt-4 sm:mb-3"
+                    />
+                  )}
                   <div className="flex items-start justify-between gap-1.5 sm:gap-2">
                     <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
                       {/* 平台真实图标：本地 SVG，不依赖外链 */}

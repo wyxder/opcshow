@@ -35,6 +35,7 @@ import {
   listModerationQueue,
   listPending,
   rejectPending,
+  type AiReview,
   type GuestMessage,
 } from '@/services/guestbook'
 import { deleteFriendRequest, reviewFriendRequest } from '@/services/settings'
@@ -42,8 +43,17 @@ import { deleteFriendRequest, reviewFriendRequest } from '@/services/settings'
 type Tab = 'danmaku' | 'guestbook' | 'friends'
 type Raw = Record<string, unknown>
 
-type DanmakuRow = { id: string; user: string; text: string; page: string; time: string; status: string }
-type GuestRow = { id: string; user: string; email: string; text: string; time: string; status: string; raw?: string }
+type DanmakuRow = { id: string; user: string; text: string; page: string; time: string; status: string; aiReview?: AiReview | null }
+type GuestRow = {
+  id: string
+  user: string
+  email: string
+  text: string
+  time: string
+  status: string
+  raw?: string
+  aiReview?: AiReview | null
+}
 type FriendRow = { id: string; name: string; url: string; desc: string; email: string; time: string; status: string }
 type OnlineFriend = { id: string; name: string; url: string; desc: string; tag: string; color: string; avatar: string }
 
@@ -130,6 +140,7 @@ export default function ModerationPage({
           page: str(r.page, '/'),
           time: str(r.createdAt).slice(0, 10) || str(r.time) || '—',
           status: rawStatusLabel(str(r.status)),
+          aiReview: (r.aiReview as AiReview | null | undefined) ?? null,
         })),
       )
       setGuest(
@@ -141,6 +152,7 @@ export default function ModerationPage({
           time: m.time,
           status: rawStatusLabel(m.rawStatus),
           raw: m.rawStatus,
+          aiReview: m.aiReview ?? null,
         })),
       )
       setRequests(
@@ -452,6 +464,14 @@ export default function ModerationPage({
                         <p className="mt-0.5 truncate text-[11.5px] text-admin-ink/80" title={d.text}>
                           {d.text}
                         </p>
+                        {d.aiReview?.category && (
+                          <p className="mt-1">
+                            <Badge tone={d.aiReview.spam ? 'amber' : 'neutral'}>
+                              AI 预审 · {d.aiReview.category}
+                              {typeof d.aiReview.confidence === 'number' ? ` ${Math.round(d.aiReview.confidence * 100)}%` : ''}
+                            </Badge>
+                          </p>
+                        )}
                       </div>
                       <Status>{d.status}</Status>
                       <div className="flex items-center gap-1">
@@ -629,6 +649,14 @@ export default function ModerationPage({
                             <Status>{g.status}</Status>
                           </p>
                           <p className="mt-1 text-[11.5px] leading-relaxed text-admin-ink/80">{g.text}</p>
+                          {g.aiReview?.category && (
+                            <p className="mt-1">
+                              <Badge tone={g.aiReview.spam ? 'amber' : 'neutral'}>
+                                AI 预审 · {g.aiReview.category}
+                                {typeof g.aiReview.confidence === 'number' ? ` ${Math.round(g.aiReview.confidence * 100)}%` : ''}
+                              </Badge>
+                            </p>
+                          )}
                         </div>
                         <div className="flex items-center gap-1">
                           <AButton

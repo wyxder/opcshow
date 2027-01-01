@@ -9,6 +9,8 @@ export type LoveRecord = {
   icon: 'heart' | 'coffee' | 'plane' | 'gift' | 'sun' | 'music'
   /** 每条记录的专属封面（public/images/love 下的本地图片，不依赖外链） */
   cover: string
+  /** 后台发布的记录带服务端状态；预置数据无此字段 */
+  status?: string
 }
 
 export const loveMeta = {
@@ -558,17 +560,23 @@ export type Trip = {
   tag: string
   color: string
   size: 'lg' | 'md' | 'sm'
+  /** 真实照片：站内 /images/travel/*.webp 或后台直传地址；缺省时前台回落同色系占位图形 */
+  cover?: string
+  /** 该城市相册的其余照片（放大弹窗内可切换查看） */
+  photos?: string[]
+  /** 后台发布的记录带服务端状态；预置数据无此字段 */
+  status?: string
 }
 
 export const trips: Trip[] = [
-  { id: 't1', city: '西安', spot: '大雁塔 · 大唐不夜城', lon: 108.96, lat: 34.22, date: '2026.09.02', days: 1, companion: '自己', note: '骑行 42km 的终点，日落把塔身染成橘色。', tag: '城市漫游', color: 'rgb(var(--c-coral))', size: 'lg' },
-  { id: 't2', city: '重庆', spot: '万州 · 长江边', lon: 108.4, lat: 30.8, date: '2025.05.01', days: 5, companion: '小羊', note: '带她回家吃外婆做的饭，江风把她的头发吹得很乱。', tag: '家乡', color: 'rgb(var(--c-lime))', size: 'lg' },
+  { id: 't1', city: '西安', spot: '大雁塔 · 大唐不夜城', lon: 108.96, lat: 34.22, date: '2026.09.02', days: 1, companion: '自己', note: '骑行 42km 的终点，日落把塔身染成橘色。', tag: '城市漫游', color: 'rgb(var(--c-coral))', size: 'lg', cover: '/images/travel/t1.webp', photos: ['/images/旅行/运动/微信图片_2026-11-17_223856_397.jpg', '/images/旅行/运动/微信图片_2026-11-17_223919_343.jpg', '/images/旅行/运动/微信图片_2026-11-17_223923_004.jpg'] },
+  { id: 't2', city: '重庆', spot: '万州 · 长江边', lon: 108.4, lat: 30.8, date: '2025.05.01', days: 5, companion: '小羊', note: '带她回家吃外婆做的饭，江风把她的头发吹得很乱。', tag: '家乡', color: 'rgb(var(--c-lime))', size: 'lg', cover: '/images/travel/t2.webp' },
   { id: 't3', city: '成都', spot: '东安湖体育公园', lon: 104.07, lat: 30.57, date: '2024.07.21', days: 3, companion: '小羊', note: '第一场演唱会，副歌的时候她哭了。', tag: '演唱会', color: 'rgb(var(--c-grape))', size: 'md' },
   { id: 't4', city: '杭州', spot: '西湖 · 断桥', lon: 120.05, lat: 30.35, date: '2026.09.17', days: 4, companion: 'OPC 同行', note: '分享完第二天早起绕湖跑了一圈，雾很大。', tag: '出差', color: 'rgb(var(--c-sky))', size: 'md' },
   { id: 't5', city: '长沙', spot: '马栏山视频文创园', lon: 113.03, lat: 28.22, date: '2026.08.08', days: 3, companion: '队友', note: '决赛前夜在便利店改 PPT 到两点。', tag: '黑客松', color: 'rgb(var(--c-rose))', size: 'md' },
   { id: 't6', city: '北京', spot: '798 艺术区', lon: 116.49, lat: 39.98, date: '2026.01.01', days: 4, companion: '小羊', note: '跨年黑客松拿了最佳实践奖，奖金请她吃了顿好的。', tag: '跨年', color: 'rgb(var(--c-blue))', size: 'md' },
-  { id: 't7', city: '南京', spot: '阿里中心 · 建邺', lon: 118.73, lat: 32.00, date: '2026.06.14', days: 3, companion: '队友', note: '路演完在秦淮河边走了很久。', tag: '黑客松', color: 'rgb(var(--c-lime))', size: 'sm' },
-  { id: 't8', city: '上海', spot: '张江科学城', lon: 121.4, lat: 31.15, date: '2026.05.25', days: 4, companion: '团队', note: '星火 OPC 决赛，第一次在投资人面前讲收费模型。', tag: '决赛', color: 'rgb(var(--c-coral))', size: 'md' },
+  { id: 't7', city: '南京', spot: '阿里中心 · 建邺', lon: 118.73, lat: 32.00, date: '2026.06.14', days: 3, companion: '队友', note: '路演完在秦淮河边走了很久。', tag: '黑客松', color: 'rgb(var(--c-lime))', size: 'sm', cover: '/images/travel/t7.webp' },
+  { id: 't8', city: '上海', spot: '张江科学城', lon: 121.4, lat: 31.15, date: '2026.05.25', days: 4, companion: '团队', note: '星火 OPC 决赛，第一次在投资人面前讲收费模型。', tag: '决赛', color: 'rgb(var(--c-coral))', size: 'md', cover: '/images/travel/t8.webp', photos: ['/images/旅行/上海/微信图片_2026-11-17_223606_834.jpg', '/images/旅行/上海/微信图片_2026-11-17_223616_368.jpg', '/images/旅行/上海/微信图片_2026-11-17_223813_635.jpg'] },
   { id: 't9', city: '深圳', spot: '南山区 · 深圳湾', lon: 113.93, lat: 22.53, date: '2025.12.12', days: 3, companion: '自己', note: '看海的时候想通了一个架构问题。', tag: '灵感', color: 'rgb(var(--c-sky))', size: 'sm' },
   { id: 't10', city: '厦门', spot: '鼓浪屿', lon: 117.95, lat: 24.5, date: '2024.08.02', days: 4, companion: '小羊', note: '岛上没有车，走了两万步，吃了三碗沙茶面。', tag: '旅行', color: 'rgb(var(--c-rose))', size: 'md' },
   { id: 't11', city: '乌鲁木齐', spot: '天山天池', lon: 88.13, lat: 43.88, date: '2023.08.10', days: 7, companion: '家人', note: '本科毕业旅行，海拔 1900 米的风很干净。', tag: '毕业旅行', color: 'rgb(var(--c-lime))', size: 'sm' },
@@ -584,6 +592,12 @@ export type Track = {
   color: string
   lyric: string[]
   bars: number[]
+  /** 真实音频：后台直传后的站内地址（/api/files/download-by-id/:id）；缺省时播放器标注「试听暂缺」 */
+  src?: string
+  /** 唱片封面：站内路径或后台直传地址；缺省时用 Plate 图案 */
+  cover?: string
+  /** 后台发布的曲目带服务端状态；预置数据无此字段 */
+  status?: string
 }
 
 export const playlist: Track[] = [

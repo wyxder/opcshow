@@ -83,6 +83,18 @@ export async function logout() {
   navigator.serviceWorker?.controller?.postMessage('CLEAR_PRIVATE_CACHE')
 }
 
+export type OauthAvailability = { github: { enabled: boolean } }
+
+/** 登录页用：公开接口，只返回 GitHub 登录是否启用。 */
+export async function getOauthAvailability(): Promise<OauthAvailability> {
+  if (!serverConfig.enabled) return { github: { enabled: false } }
+  return (await apiJsonSafe<OauthAvailability>('/api/oauth/status')) ?? { github: { enabled: false } }
+}
+
+export async function startGithubLogin(): Promise<{ url: string }> {
+  return apiJson<{ url: string }>('/api/admin/oauth/github/start?mode=login')
+}
+
 /** 写操作前的统一检查：真实模式下 role 必须是 owner/admin/editor */
 export function canWrite(session: AdminSession | null) {
   if (session?.mode === 'demo') return true // 演示模式不拦，但界面会标注未鉴权

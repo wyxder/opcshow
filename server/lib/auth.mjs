@@ -157,6 +157,17 @@ export async function login({ user, password, totp }, req) {
     }
   }
 
+  const issued = await issueSession(account)
+  await audit(account.user, 'auth.login', 'session', null, { ip: sha256(ip).slice(0, 16) })
+  return issued
+}
+
+/**
+ * 为已通过身份校验的账号签发会话（密码登录与 GitHub OAuth 登录共用）。
+ * 只写 sessions 存储，不写审计，调用方按各自登录方式记录。
+ */
+export async function issueSession(account) {
+  const { sessions } = await getStores()
   const sid = randomBytes(32).toString('hex')
   const expiresAt = Date.now() + env.sessionTtlMs
   await sessions.update((d) => {
@@ -164,7 +175,6 @@ export async function login({ user, password, totp }, req) {
     d.sessions = d.sessions.filter((s) => s.expiresAt > Date.now()).slice(-500)
     d.sessions.push({ id: sessionKey(sid), userId: account.id, authVersion: account.authVersion ?? 0, user: account.user, role: account.role, createdAt: Date.now(), expiresAt })
   })
-  await audit(account.user, 'auth.login', 'session', null, { ip: sha256(ip).slice(0, 16) })
   return {
     sid,
     session: {

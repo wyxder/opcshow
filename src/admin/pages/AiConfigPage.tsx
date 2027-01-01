@@ -1018,7 +1018,10 @@ export default function AiConfigPage({ tab, setTab, show }: { tab: Tab; setTab: 
         }
       >
         <ReadOnlyNotice show={!real}>未接服务端：提示词保存 / 回滚已禁用，这里仅可查看内容。</ReadOnlyNotice>
-        <p className="mt-2 text-xs text-admin-muted">当前只执行「全站对话」与「文章解读」提示词；简历和审核场景保留为草稿配置，尚未接模型。模型名称用于展示，实际调用遵循服务端默认模型与同网关配置。</p>
+        <p className="mt-2 text-xs text-admin-muted">
+          「全站对话 / 文章解读 / 简历解析 / 互动审核」均会按场景读取启用提示词；简历摘要与互动审核需在「系统设置 →
+          集成 → AI 场景接入」开启。模型名称用于展示，实际调用遵循服务端默认模型与同网关配置。
+        </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="名称">
             <Input value={promptDraft.name} onChange={(e) => setPromptDraft({ ...promptDraft, name: e.target.value })} disabled={!real} />

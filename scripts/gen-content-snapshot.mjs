@@ -18,8 +18,8 @@ const tmp = join(root, 'node_modules', '.gen-content')
 
 const entry = [
   `export { articles } from '${join(srcDir, 'articles.ts').replace(/\\/g, '/')}'`,
-  `export { moments, playlist, trips } from '${join(srcDir, 'life.ts').replace(/\\/g, '/')}'`,
-  `export { friends, growthTimeline, danmakuSeeds } from '${join(srcDir, 'me.ts').replace(/\\/g, '/')}'`,
+  `export { moments, playlist, trips, loveRecords, loveMeta, loveStats } from '${join(srcDir, 'life.ts').replace(/\\/g, '/')}'`,
+  `export { friends, growthTimeline, danmakuSeeds, platforms, mediaSeries } from '${join(srcDir, 'me.ts').replace(/\\/g, '/')}'`,
   `export { projects } from '${join(srcDir, 'projects.ts').replace(/\\/g, '/')}'`,
   `export { awards, education, research, skillGroups, stats, profile, siteMeta } from '${join(srcDir, 'site.ts').replace(/\\/g, '/')}'`,
   `export { resourceFiles, toolboxGroups } from '${join(srcDir, 'work.ts').replace(/\\/g, '/')}'`,
@@ -62,6 +62,11 @@ const snapshot = {
   skills: normalize('skills', data.skillGroups),
   resources: normalize('resources', data.resourceFiles),
   danmaku: normalize('danmaku', data.danmakuSeeds),
+  love: normalize('love', data.loveRecords),
+  media: normalize('media', data.platforms),
+  /** 页面级设置：恋爱记录页倒计时 / 统计卡，自媒体页内容系列 */
+  loveMeta: { ...(data.loveMeta ?? {}), stats: data.loveStats ?? [] },
+  mediaMeta: { series: data.mediaSeries ?? [] },
   toolboxGroups: data.toolboxGroups ?? [],
   education: data.education ?? [],
   research: data.research ?? [],

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHead, Plate, Reveal } from '@/components/ui/primitives'
 import { Modal } from '@/components/ui/Modal'
-import { SmartImage } from '@/components/SmartImage'
+import { ArticleCover } from '@/components/ArticleCover'
 import { trips, type Trip } from '@/data/life'
 import { lookupMedia } from '@/data/media'
 import { cn, projectLonLat } from '@/lib/utils'
@@ -11,6 +11,11 @@ import { useSeo } from '@/lib/seo'
 import { useContentState } from '@/services/content-state'
 
 const box = { lon: [73, 135] as [number, number], lat: [16, 54] as [number, number] }
+
+/** 旅拍主图：后台直传 / 站内路径优先，其次媒体清单登记；都没有才走占位图形 */
+const tripCover = (t: Trip) => t.cover || lookupMedia(`trip:${t.id}`)?.src || ''
+/** 放大弹窗里的相册：主图 + 其余照片（去重） */
+const tripPhotos = (t: Trip) => Array.from(new Set([tripCover(t), ...(t.photos ?? [])].filter(Boolean)))
 
 /** A deliberately abstract, hand-drawn China silhouette — a design element, not a precise map. */
 const outline: [number, number][] = [
@@ -59,8 +64,16 @@ export default function Travel() {
   const ordered = [...trips].sort((a, b) => a.date.localeCompare(b.date))
   const [activeId, setActiveId] = useState(trips[0]?.id)
   const [zoomId, setZoomId] = useState<string | null>(null)
+  /** 放大弹窗里正在看相册的第几张（主图 + 其余照片） */
+  const [photoIdx, setPhotoIdx] = useState(0)
   const active = trips.find((t) => t.id === activeId) ?? trips[0]
   const zoomTrip = zoomId ? trips.find((t) => t.id === zoomId) ?? null : null
+  const zoomPhotos = zoomTrip ? tripPhotos(zoomTrip) : []
+  const zoomSrc = zoomPhotos[Math.min(photoIdx, zoomPhotos.length - 1)] ?? ''
+  const openZoom = (id: string) => {
+    setPhotoIdx(0)
+    setZoomId(id)
+  }
 
   useSeo({
     title: '旅拍相册 · 晓叶',
@@ -68,7 +81,7 @@ export default function Travel() {
     path: '/life/travel',
   })
 
-  const photoCount = trips.filter((t) => lookupMedia(`trip:${t.id}`)).length
+  const photoCount = trips.filter((t) => tripCover(t)).length
   const routePoints = useMemo(
     () =>
       ordered
@@ -179,7 +192,20 @@ export default function Travel() {
         {/* detail：移动端隐藏信息卡 / QUICK JUMP / 跳转按钮，桌面端保留 */}
         <div className="hidden flex-col gap-3 lg:flex">
           <div className="overflow-hidden rounded-[24px] border-1.5 border-ink bg-cream">
-            <Plate motif="rings" accent={active.color} label={`${active.lat.toFixed(2)}°N / ${active.lon.toFixed(2)}°E`} className="h-28" />
+            {/* 城市主图：有真实照片时直接铺满，坐标标签压在图上；否则沿用 Plate 图案 */}
+            <div className="relative h-28">
+              <ArticleCover
+                src={tripCover(active)}
+                alt={`${active.city} · ${active.spot}`}
+                eager
+                fallback={<Plate motif="rings" accent={active.color} className="absolute inset-0" />}
+                className="absolute inset-0"
+                imgClassName="brightness-[.92]"
+              />
+              <span className="absolute bottom-2 right-3 rounded-md border border-ink/20 bg-cream/90 px-1.5 py-0.5 font-mono text-[9px] text-ink/60 backdrop-blur">
+                {active.lat.toFixed(2)}°N / {active.lon.toFixed(2)}°E
+              </span>
+            </div>
             <div className="p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -248,8 +274,9 @@ export default function Travel() {
             >
               <button onClick={() => setActiveId(t.id)} className="block w-full text-left" aria-label={`在地图查看 ${t.city}`}>
                 <div className="relative aspect-[4/3] overflow-hidden rounded-sm border border-ink/10">
-                  <SmartImage
-                    asset={lookupMedia(`trip:${t.id}`)}
+                  <ArticleCover
+                    src={tripCover(t)}
+                    alt={`${t.city} · ${t.spot}`}
                     className="absolute inset-0"
                     eager={t.id === activeId}
                     fallback={<TripArt t={t} />}
@@ -260,7 +287,7 @@ export default function Travel() {
                 <p className="mt-1.5 truncate px-0.5 font-hand text-[15px] leading-none text-ink/60">{t.spot.split('·')[0]}</p>
               </button>
               <button
-                onClick={() => setZoomId(t.id)}
+                onClick={() => openZoom(t.id)}
                 aria-label={`放大 ${t.city} 的照片`}
                 className="absolute right-3 top-3 z-20 flex h-7 w-7 items-center justify-center rounded-lg border border-ink/25 bg-cream/90 text-ink/60 opacity-0 transition hover:bg-lime hover:text-ink focus-visible:opacity-100 group-hover:opacity-100"
               >
@@ -276,8 +303,44 @@ export default function Travel() {
         {zoomTrip && (
           <div className="p-3 sm:p-4">
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-ink/15 bg-sand">
-              <SmartImage asset={lookupMedia(`trip:${zoomTrip.id}`)} className="absolute inset-0" eager fallback={<TripArt t={zoomTrip} />} />
+              <ArticleCover src={zoomSrc} alt={`${zoomTrip.city} · ${zoomTrip.spot}`} eager className="absolute inset-0" fallback={<TripArt t={zoomTrip} />} />
+              {zoomPhotos.length > 1 && (
+                <>
+                  <button
+                    onClick={() => setPhotoIdx((i) => (i - 1 + zoomPhotos.length) % zoomPhotos.length)}
+                    aria-label="上一张"
+                    className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-ink/20 bg-cream/90 text-ink/70 backdrop-blur transition hover:bg-lime hover:text-ink"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    onClick={() => setPhotoIdx((i) => (i + 1) % zoomPhotos.length)}
+                    aria-label="下一张"
+                    className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-ink/20 bg-cream/90 text-ink/70 backdrop-blur transition hover:bg-lime hover:text-ink"
+                  >
+                    ›
+                  </button>
+                  <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-ink/15 bg-ink/60 px-2.5 py-0.5 font-mono text-[10px] text-paper/85 backdrop-blur">
+                    {Math.min(photoIdx, zoomPhotos.length - 1) + 1} / {zoomPhotos.length}
+                  </span>
+                </>
+              )}
             </div>
+            {zoomPhotos.length > 1 && (
+              <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto pb-1">
+                {zoomPhotos.map((src, i) => (
+                  <button
+                    key={src}
+                    onClick={() => setPhotoIdx(i)}
+                    aria-label={`查看第 ${i + 1} 张`}
+                    aria-current={i === photoIdx}
+                    className={cn('h-14 w-20 shrink-0 overflow-hidden rounded-lg border-1.5 transition', i === photoIdx ? 'border-ink' : 'border-ink/15 opacity-70 hover:opacity-100')}
+                  >
+                    <ArticleCover src={src} alt="" className="h-full w-full" />
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="mt-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
               <div className="min-w-0">
                 <p className="font-mono text-[9px] tracking-[0.16em] text-ink/40">{zoomTrip.tag.toUpperCase()} · {zoomTrip.date}</p>
@@ -289,7 +352,7 @@ export default function Travel() {
                 <span className="flex items-center gap-1 rounded-full border border-ink/15 px-2 py-0.5"><Users size={10} /> {zoomTrip.companion}</span>
               </div>
             </div>
-            {lookupMedia(`trip:${zoomTrip.id}`) ? null : (
+            {!tripCover(zoomTrip) && (
               <p className="mt-2 flex items-center gap-1.5 font-mono text-[9px] text-ink/35">
                 <Images size={10} /> 真实照片待上传，当前为同色系占位图形（F1）
               </p>

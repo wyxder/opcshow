@@ -14,6 +14,25 @@ import { pushHit, summaryCache, deviceFromUA } from '../lib/hits.mjs'
 
 const CACHE_TTL_MS = 5 * 60 * 1000
 
+/** 代理 / CDN 注入的国家或地区头；只读取国家级粗粒度，不保存 IP。 */
+const COUNTRY_NAMES = {
+  CN: '中国大陆', HK: '港澳台', MO: '港澳台', TW: '港澳台',
+  JP: '日韩', KR: '日韩',
+  SG: '东南亚', MY: '东南亚', TH: '东南亚', VN: '东南亚', ID: '东南亚', PH: '东南亚', KH: '东南亚', MM: '东南亚',
+  IN: '南亚', PK: '南亚', BD: '南亚', NP: '南亚', LK: '南亚',
+  GB: '欧洲', DE: '欧洲', FR: '欧洲', NL: '欧洲', ES: '欧洲', IT: '欧洲', SE: '欧洲', CH: '欧洲', PL: '欧洲',
+  US: '美洲', CA: '美洲', BR: '美洲', MX: '美洲', AR: '美洲',
+  AU: '大洋洲', NZ: '大洋洲',
+  ZA: '非洲', EG: '非洲', NG: '非洲', KE: '非洲',
+}
+function regionFromHeaders(headers) {
+  const raw = String(headers['cf-ipcountry'] ?? headers['x-vercel-ip-country'] ?? headers['x-geo-country'] ?? '').trim()
+  if (!raw) return null
+  const code = raw.slice(0, 2).toUpperCase()
+  if (code === 'XX' || code === 'T1') return null
+  return COUNTRY_NAMES[code] ?? '其他'
+}
+
 route('POST', '/api/track', async ({ req, res, reqId }) => {
   if ((await (await getStores()).settings.read()).site?.analytics === false) return sendJson(res, 202, { ok: true, disabled: true })
   if (!rateLimit(`track:${clientIp(req)}`, 120, 60 * 1000).ok) return sendError(res, 429, 'RATE_LIMITED', '埋点过于频繁', reqId)
@@ -25,8 +44,9 @@ route('POST', '/api/track', async ({ req, res, reqId }) => {
   // BE-09：kind 显式区分页面与 AI 会话，不再靠 path 前缀猜
   const kind = oneOf(body.kind ?? 'page_view', ['page', 'ai', 'page_view', 'page_stay', 'ai_turn'], 'kind')
   const pageViewId = body.pageViewId ? text(body.pageViewId, { field: 'pageViewId', max: 100 }) : null
-  // 访客地域：只落浏览器时区（Asia/Shanghai 等）做粗分，不保存原始 IP / 经纬度
+  // 访客地域：优先代理/CDN 注入的国家级地域头，其次浏览器时区；不保存原始 IP / 经纬度
   const timezone = body.timezone ? text(body.timezone, { field: 'timezone', max: 80 }) : null
+  const region = regionFromHeaders(req.headers)
   // 只落设备类别（手机/平板/桌面），不保存原始 UA
   await pushHit({
     path,
@@ -38,6 +58,7 @@ route('POST', '/api/track', async ({ req, res, reqId }) => {
     ipHash: ipHash(req),
     device: deviceFromUA(req.headers['user-agent']),
     timezone,
+    region,
   })
   sendJson(res, 202, { ok: true })
 })

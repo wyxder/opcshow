@@ -29,8 +29,11 @@ import {
   emptyTrash,
   getDuplicates,
   getStorageReport,
+  getUploadRules,
+  saveUploadRules,
   type DuplicateGroup,
   type StorageReport,
+  type UploadRules,
 } from '@/services/adminx'
 import { apiUrl, serverConfig } from '@/services/config'
 import {
@@ -131,6 +134,10 @@ export default function FilesAdminPage({ tab, setTab, show }: { tab: Tab; setTab
   const [duplicates, setDuplicates] = useState<{ groups: DuplicateGroup[]; reclaimableBytes: number } | null>(null)
   const [reportLoading, setReportLoading] = useState(real)
   const [reportError, setReportError] = useState('')
+  const [uploadRules, setUploadRules] = useState<UploadRules | null>(null)
+  const [rulesMaxMb, setRulesMaxMb] = useState('50')
+  const [rulesExt, setRulesExt] = useState('pdf,md,zip,xlsx,fig,py,csv,pptx,docx,html,txt,png,jpg,webp,avif,svg')
+  const [rulesBusy, setRulesBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async (spinner = true) => {
@@ -192,6 +199,22 @@ export default function FilesAdminPage({ tab, setTab, show }: { tab: Tab; setTab
     void loadClean()
   }, [loadClean])
 
+  useEffect(() => {
+    if (!real) return
+    let alive = true
+    getUploadRules()
+      .then((rules) => {
+        if (!alive || !rules) return
+        setUploadRules(rules)
+        setRulesMaxMb(String(Math.round((rules.maxBytes / 1024 / 1024) * 10) / 10))
+        setRulesExt(rules.allowedExt.join(', '))
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+
   const filtered = files.filter((f) => `${f.name} ${f.category}`.toLowerCase().includes(query.trim().toLowerCase()))
   const usedPercent = Math.round((storage.used / storage.total) * 100)
   const expiresDays = ({ 永久: 0, '7 天': 7, '30 天': 30, '90 天': 90 } as Record<string, number>)[shareDraft.expires] ?? 0
@@ -214,6 +237,30 @@ export default function FilesAdminPage({ tab, setTab, show }: { tab: Tab; setTab
         pct: (b.value / storage.total) * 100,
         size: `${b.value} GB`,
       }))
+
+  const saveRulesNow = async () => {
+    if (!real || rulesBusy) return
+    const mb = Number(rulesMaxMb)
+    if (!Number.isFinite(mb) || mb <= 0) return show('单文件上限必须是正数（MB）')
+    const allowedExt = rulesExt
+      .split(/[,，\s]+/)
+      .map((x) => x.trim().replace(/^\./, '').toLowerCase())
+      .filter(Boolean)
+    if (!allowedExt.length) return show('允许类型至少填写一项')
+    setRulesBusy(true)
+    try {
+      const rules = await saveUploadRules({ maxBytes: Math.round(mb * 1024 * 1024), allowedExt })
+      setUploadRules(rules)
+      setRulesMaxMb(String(Math.round((rules.maxBytes / 1024 / 1024) * 10) / 10))
+      setRulesExt(rules.allowedExt.join(', '))
+      await loadClean()
+      show('上传限制已保存，下一次签名立即生效')
+    } catch (err) {
+      show(`保存上传限制失败：${(err as Error).message}`)
+    } finally {
+      setRulesBusy(false)
+    }
+  }
 
   const run = async (key: string, task: () => Promise<unknown>, ok: string, fail: string) => {
     if (!real) return show('未配置服务端，写操作不可用')
@@ -711,24 +758,43 @@ export default function FilesAdminPage({ tab, setTab, show }: { tab: Tab; setTab
               </div>
             </Panel>
 
-            <Panel kicker="Limits" title="上传限制（服务端环境变量）">
+            <Panel kicker="Limits" title="上传限制" desc={real ? '后台热改，保存后下一次签名立即生效' : '未接服务端：仅展示预置值'}>
               <div className="space-y-2.5 text-[11px]">
-                {[
-                  ['单文件大小', rep && real ? human(rep.limits.maxBytes) : '50 MB'],
-                  ['单次最多', '10 个文件'],
-                  ['允许类型', rep && real ? rep.limits.allowedExt.join(' / ') : 'PDF / MD / ZIP / XLSX / FIG / PY'],
-                  ['存储位置', rep && real ? `${rep.limits.driver} 驱动 · ${rep.limits.dir}` : 'server/data/uploads（local 驱动，预置演示值）'],
-                ].map(([k, v]) => (
-                  <div key={k} className="flex items-center justify-between gap-3">
-                    <span className="text-admin-muted">{k}</span>
-                    <span className="text-right font-mono text-[10px]">{v}</span>
-                  </div>
-                ))}
+                <Field label="单文件上限（MB）">
+                  <Input
+                    type="number"
+                    min={0.001}
+                    value={rulesMaxMb}
+                    disabled={!real || rulesBusy}
+                    onChange={(e) => setRulesMaxMb(e.target.value)}
+                  />
+                </Field>
+                <Field label="允许类型" hint="逗号分隔，不带点">
+                  <Input value={rulesExt} disabled={!real || rulesBusy} onChange={(e) => setRulesExt(e.target.value)} />
+                </Field>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-admin-muted">单次最多</span>
+                  <span className="text-right font-mono text-[10px]">10 个文件</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-admin-muted">存储位置</span>
+                  <span className="text-right font-mono text-[10px]">
+                    {rep && real ? `${rep.limits.driver} 驱动 · ${rep.limits.dir}` : 'server/data/uploads（local 驱动，预置演示值）'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-admin-muted">当前生效</span>
+                  <span className="text-right font-mono text-[10px]">
+                    {uploadRules ? human(uploadRules.maxBytes) : rep && real ? human(rep.limits.maxBytes) : '50 MB'} ·{' '}
+                    {uploadRules?.source === 'admin' ? '后台覆盖' : '环境变量'}
+                  </span>
+                </div>
               </div>
-              <p className="mt-3 font-mono text-[9px] leading-relaxed text-admin-muted">
-                {real
-                  ? '由 UPLOAD_MAX_BYTES / UPLOAD_ALLOWED_EXT 控制，此处回显 GET /api/admin/files/storage 的真实值；后台不支持热改'
-                  : '预置演示值：由 UPLOAD_MAX_BYTES / UPLOAD_ALLOWED_EXT 控制，后台不支持热改'}
+              <AButton className="mt-3 w-full" variant="primary" disabled={!real || rulesBusy} onClick={() => void saveRulesNow()}>
+                {rulesBusy ? '保存中…' : '保存上传限制'}
+              </AButton>
+              <p className="mt-2 font-mono text-[9px] leading-relaxed text-admin-muted">
+                默认来自 UPLOAD_MAX_BYTES / UPLOAD_ALLOWED_EXT；后台保存后写入 settings.uploadRules 并优先使用。
               </p>
             </Panel>
           </div>

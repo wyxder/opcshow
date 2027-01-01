@@ -25,6 +25,7 @@ import { serverConfig } from '@/services/config'
 import { apiJson } from '@/services/http'
 import { getSiteSettings, saveSiteSettings } from '@/services/settings'
 import { deleteBackup } from '@/services/admin'
+import IntegrationsPanel from '@/admin/pages/IntegrationsPanel'
 import {
   cleanupBackups,
   downloadBackup,
@@ -49,7 +50,7 @@ import { useTheme } from '@/theme/ThemeProvider'
 import { SWATCH_TOKENS } from '@/theme/theme'
 import { siteMeta } from '@/data/site'
 
-type Tab = 'theme' | 'seo' | 'backup'
+type Tab = 'theme' | 'seo' | 'backup' | 'integrations'
 type BackupRow = (typeof backupSeed)[number]
 
 const formatBytes = (n?: number) => {
@@ -274,7 +275,11 @@ export default function SettingsPage({ tab, setTab, show }: { tab: Tab; setTab: 
     try {
       const res = await refreshAssets()
       await loadAssets()
-      show(`已记录刷新时间${res.refreshedAt ? ` · ${new Date(res.refreshedAt).toLocaleString('zh-CN')}` : ''}`)
+      show(
+        res.purged
+          ? `CDN 已刷新 ${res.purged} 个地址 · ${new Date(res.refreshedAt).toLocaleString('zh-CN')}`
+          : `已记录刷新时间${res.refreshedAt ? ` · ${new Date(res.refreshedAt).toLocaleString('zh-CN')}` : ''}；CDN 未配置`,
+      )
     } catch (err) {
       show(`刷新失败：${(err as Error).message}`)
     } finally {
@@ -367,7 +372,7 @@ export default function SettingsPage({ tab, setTab, show }: { tab: Tab; setTab: 
       <PageTitle
         kicker="Settings"
         title="系统设置"
-        desc="主题决定前台观感，SEO 影响搜索结果，备份是最后的保险。"
+        desc="主题决定前台观感，SEO 影响搜索结果，备份是最后的保险，集成管理外部服务凭据。"
         right={<Badge tone="neutral">{systemInfo.version} · {systemInfo.stack}</Badge>}
       />
 
@@ -378,8 +383,11 @@ export default function SettingsPage({ tab, setTab, show }: { tab: Tab; setTab: 
           { key: 'theme', label: '主题' },
           { key: 'seo', label: 'SEO' },
           { key: 'backup', label: '备份' },
+          { key: 'integrations', label: '集成' },
         ]}
       />
+
+      {tab === 'integrations' && <IntegrationsPanel show={show} />}
 
       {tab === 'theme' && (
         <div className="grid gap-3 xl:grid-cols-[1.5fr_1fr]">

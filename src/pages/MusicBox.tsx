@@ -2,13 +2,24 @@ import { motion } from 'framer-motion'
 import { AlertCircle, ArrowRight, Heart, ListMusic, Music2, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PageHead, Plate } from '@/components/ui/primitives'
-import { playlist } from '@/data/life'
+import { ArticleCover } from '@/components/ArticleCover'
+import { playlist, type Track } from '@/data/life'
 import { cn, fmtDuration, useLocalStorage, usePrefersReducedMotion } from '@/lib/utils'
 import { STORAGE_KEYS, isStringArray } from '@/lib/storage'
 import { useSeo } from '@/lib/seo'
+import { apiUrl } from '@/services/config'
+import { useContentState } from '@/services/content-state'
 import { audioEnabled, audioNotice, loadAudioManifest, resolveAudio } from '@/services/audio'
 
+/** 曲目真实音源：后台直传（/api/files/... 自动补 baseUrl）优先，其次是 VITE_AUDIO_BASE 的 manifest */
+const trackSrc = (t: Track, manifestReady: boolean) => {
+  if (t.src) return t.src.startsWith('/api/') ? apiUrl(t.src) : t.src
+  return manifestReady ? resolveAudio(t.id)?.url ?? null : null
+}
+
 export default function MusicBox() {
+  // 后台改曲目 / 上传音频后，水合事件会推进 version，这里订阅以便重新读取音源
+  useContentState()
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -28,7 +39,7 @@ export default function MusicBox() {
   const track = { ...(rawTrack ?? { id: '', title: '暂无曲目', artist: '', album: '', mood: '', color: '#b5d854', duration: 1, bars: [] as number[] }), bars: Array.isArray(rawTrack?.bars) ? rawTrack.bars : [], duration: Number(rawTrack?.duration) > 0 ? rawTrack!.duration : 1, lyric: Array.isArray(rawTrack?.lyric) ? rawTrack.lyric : [] }
   const lyricLine = Math.min(track.lyric.length - 1, Math.floor((progress / track.duration) * track.lyric.length))
   /** F3：有真实音频就走 play/pause/seek，没有就继续用模拟时钟并标注「试听暂缺」 */
-  const src = manifestReady ? (resolveAudio(track.id)?.url ?? null) : null
+  const src = trackSrc(track, manifestReady)
 
   useSeo({
     title: '音乐盒 · 晓叶',
@@ -77,7 +88,7 @@ export default function MusicBox() {
     requestedTrack.current = playlist[nextIndex]?.id ?? null
     setIndex(nextIndex)
     // 只有实际音源存在时继续播放。
-    setPlaying(Boolean(resolveAudio(playlist[nextIndex]?.id ?? '')?.url))
+    setPlaying(Boolean(trackSrc(playlist[nextIndex] ?? ({} as Track), manifestReady)))
   }
 
   const totalDuration = playlist.reduce((s, t) => s + (Number(t.duration) || 0), 0)
@@ -93,7 +104,7 @@ export default function MusicBox() {
           <div className="flex items-center gap-3 font-mono text-[9.5px] text-ink/45">
             <span>{playlist.length} 首 · {Math.round(totalDuration / 60)} min</span>
             <span className="rounded-full border border-ink/15 px-2 py-0.5">
-              {src ? '本地试听片段' : '试听暂缺'}
+              {src ? (track.src ? '已接入音频' : '本地试听片段') : '试听暂缺'}
             </span>
           </div>
         }
@@ -124,7 +135,7 @@ export default function MusicBox() {
           {audioFailed && (
             <p role="alert" className="relative mt-2 flex items-start gap-1.5 rounded-lg border border-coral/40 bg-coral/10 px-3 py-2 text-[10.5px] leading-relaxed text-coral">
               <AlertCircle size={12} className="mt-0.5 shrink-0" />
-              试听加载失败：检查 VITE_AUDIO_BASE 是否可访问，或稍后重试。
+              试听加载失败：音源暂时无法读取，请稍后重试；若持续失败，可在后台「生活频道 → 音乐盒」重新上传该曲目的音频。
             </p>
           )}
 
@@ -154,11 +165,17 @@ export default function MusicBox() {
           <div className="relative mt-5 flex items-center gap-4">
             <div className="relative h-[112px] w-[112px] shrink-0 sm:h-[132px] sm:w-[132px]">
               <motion.div
-                className="h-full w-full overflow-hidden rounded-full border-1.5 border-paper/40"
+                className="relative h-full w-full overflow-hidden rounded-full border-1.5 border-paper/40"
                 animate={{ rotate: playing ? 360 : 0 }}
                 transition={playing ? { duration: 12, repeat: Infinity, ease: 'linear' } : { duration: 0.8 }}
               >
-                <Plate motif="rings" accent={track.color} className="h-full w-full" />
+                {/* 唱片封面：后台上传的真实封面优先，没有就用 Plate 图案 */}
+                <ArticleCover
+                  src={track.cover}
+                  alt={`${track.title} 封面`}
+                  fallback={<Plate motif="rings" accent={track.color} className="absolute inset-0" />}
+                  className="absolute inset-0 rounded-full"
+                />
               </motion.div>
               <div className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-1.5 border-paper/40 bg-ink" />
               <div className="absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime" />

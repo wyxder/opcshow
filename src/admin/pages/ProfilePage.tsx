@@ -17,22 +17,30 @@ import {
   type TwoFactorSetup,
 } from '@/services/admin'
 import {
+  confirmEmailVerification,
   createToken,
   createUser,
+  deleteOwnAccount,
   deleteUser,
   getCapabilities,
   getIpGuard,
   getLoginLogs,
+  getOauthStatus,
   listTokens,
   listUsers,
   resetUserPassword,
   revokeToken,
   saveIpGuard,
+  sendEmailVerification,
+  startGithubOauth,
+  transferOwnership,
+  unbindGithub,
   updateUser,
   type AdminUser,
   type ApiToken,
   type Capabilities,
   type IpGuard,
+  type OauthStatus,
 } from '@/services/adminx'
 import {
   AButton,
@@ -114,7 +122,7 @@ export default function ProfilePage({
   const [accountModal, setAccountModal] = useState<{ mode: 'create' } | { mode: 'edit'; user: AdminUser } | null>(null)
   const [formUser, setFormUser] = useState('')
   const [formPassword, setFormPassword] = useState('')
-  const [formRole, setFormRole] = useState<'admin' | 'editor'>('editor')
+  const [formRole, setFormRole] = useState<AdminUser['role']>('editor')
   const [formActive, setFormActive] = useState(true)
   const [accountBusy, setAccountBusy] = useState(false)
   const [resetModal, setResetModal] = useState<AdminUser | null>(null)
@@ -123,6 +131,23 @@ export default function ProfilePage({
   const [resetResult, setResetResult] = useState<{ user: string; password: string; note: string } | null>(null)
   const [deleteModal, setDeleteModal] = useState<AdminUser | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
+
+  // 第三方绑定与危险操作
+  const [oauthStatus, setOauthStatus] = useState<OauthStatus | null>(null)
+  const [bindingBusy, setBindingBusy] = useState(false)
+  const [transferOpen, setTransferOpen] = useState(false)
+  const [transferTargetId, setTransferTargetId] = useState('')
+  const [transferPassword, setTransferPassword] = useState('')
+  const [transferBusy, setTransferBusy] = useState(false)
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false)
+  const [deleteAccountPassword, setDeleteAccountPassword] = useState('')
+  const [deleteAccountBusy, setDeleteAccountBusy] = useState(false)
+
+  // 邮箱验证
+  const [emailVerifyOpen, setEmailVerifyOpen] = useState(false)
+  const [emailCode, setEmailCode] = useState('')
+  const [emailVerifyBusy, setEmailVerifyBusy] = useState(false)
+  const [emailSentTo, setEmailSentTo] = useState('')
 
   // 安全
   const [tokenList, setTokenList] = useState<ApiToken[]>([])
@@ -196,7 +221,7 @@ export default function ProfilePage({
     setDataLoading(true)
     void (async () => {
       try {
-        const [sess, sec, logs, caps, us, toks, guard] = await Promise.all([
+        const [sess, sec, logs, caps, us, toks, guard, oauth] = await Promise.all([
           getSessions(),
           getSecurity(),
           getLoginLogs(30),
@@ -204,6 +229,7 @@ export default function ProfilePage({
           listUsers(),
           listTokens(),
           getIpGuard(),
+          getOauthStatus(),
         ])
         if (!alive) return
         setSessions(sess)
@@ -212,6 +238,7 @@ export default function ProfilePage({
         setCapabilities(caps ?? {})
         setUsers(us)
         setTokenList(toks)
+        setOauthStatus(oauth)
         if (guard) {
           setIpGuard(guard)
           setIpCidrText(guard.cidrs.join('\n'))
@@ -224,6 +251,95 @@ export default function ProfilePage({
       alive = false
     }
   }, [])
+
+  /* -------------------------- 第三方绑定 / 危险操作 -------------------------- */
+
+  const bindGithub = async () => {
+    setBindingBusy(true)
+    try {
+      const result = await startGithubOauth('bind')
+      window.location.href = result.url
+    } catch (err) {
+      show(`发起 GitHub 绑定失败：${errMsg(err)}`)
+      setBindingBusy(false)
+    }
+  }
+
+  const unbindGithubNow = async () => {
+    if (!window.confirm('解除当前账号的 GitHub 绑定？解除后将不能使用 GitHub 登录。')) return
+    setBindingBusy(true)
+    try {
+      await unbindGithub()
+      setOauthStatus(await getOauthStatus())
+      show('GitHub 绑定已解除')
+    } catch (err) {
+      show(`解除绑定失败：${errMsg(err)}`)
+    } finally {
+      setBindingBusy(false)
+    }
+  }
+
+  const submitTransfer = async () => {
+    if (!transferTargetId) return show('请选择接收所有权的账号')
+    if (!transferPassword) return show('请输入当前密码')
+    setTransferBusy(true)
+    try {
+      const result = await transferOwnership(transferTargetId, transferPassword)
+      show(`所有权已转移给 ${result.owner}，请重新登录`)
+      setTransferOpen(false)
+      window.setTimeout(() => window.location.assign('/admin/'), 600)
+    } catch (err) {
+      show(`转移失败：${errMsg(err)}`)
+    } finally {
+      setTransferBusy(false)
+    }
+  }
+
+  const sendEmailCode = async () => {
+    if (!capAvailable('email')) return show(`邮件服务不可用：${capReason('email')}`)
+    setEmailVerifyBusy(true)
+    try {
+      const result = await sendEmailVerification()
+      setEmailSentTo(result.email)
+      setEmailCode('')
+      setEmailVerifyOpen(true)
+      show(`验证码已发送至 ${result.email}`)
+    } catch (err) {
+      show(`发送验证码失败：${errMsg(err)}`)
+    } finally {
+      setEmailVerifyBusy(false)
+    }
+  }
+
+  const confirmEmailCode = async () => {
+    if (!emailCode.trim()) return show('请输入验证码')
+    setEmailVerifyBusy(true)
+    try {
+      await confirmEmailVerification(emailCode.trim())
+      setSecurity(await getSecurity())
+      setEmailVerifyOpen(false)
+      show('邮箱已验证')
+    } catch (err) {
+      show(`验证失败：${errMsg(err)}`)
+    } finally {
+      setEmailVerifyBusy(false)
+    }
+  }
+
+  const submitDeleteAccount = async () => {
+    if (!deleteAccountPassword) return show('请输入当前密码')
+    setDeleteAccountBusy(true)
+    try {
+      await deleteOwnAccount(deleteAccountPassword)
+      show('账号已注销')
+      setDeleteAccountOpen(false)
+      window.setTimeout(() => window.location.assign('/admin/'), 600)
+    } catch (err) {
+      show(`注销失败：${errMsg(err)}`)
+    } finally {
+      setDeleteAccountBusy(false)
+    }
+  }
 
   /* ------------------------------- 资料 ------------------------------- */
 
@@ -399,6 +515,10 @@ export default function ProfilePage({
       if (accountModal.mode === 'create') {
         if (formPassword.length < 8) {
           show('初始密码至少 8 位')
+          return
+        }
+        if (formRole === 'owner') {
+          show('新建账号不能直接创建 owner；请先创建 admin，再使用「转移站点所有权」')
           return
         }
         await createUser({ user: formUser.trim(), password: formPassword, role: formRole })
@@ -869,7 +989,7 @@ export default function ProfilePage({
                     <p className="text-[12px] font-semibold">{profile.name}</p>
                     <p className="font-mono text-[10px] text-ink/60">@{security?.user ?? profile.handle} · {info.email}</p>
                   </div>
-                  <Badge tone="red">owner</Badge>
+                  <Badge tone={security?.role === 'owner' ? 'red' : 'neutral'}>{security?.role ?? '—'}</Badge>
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <Field label="用户名" hint="在「账号管理」中通过编辑修改">
@@ -885,11 +1005,24 @@ export default function ProfilePage({
                     <Input value="server/data/users.json" readOnly className="bg-paper text-ink/60" />
                   </Field>
                 </div>
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-wrap gap-2">
                   <AButton variant="primary" disabled={!serverConfig.enabled} onClick={() => void saveAccount()}>保存联系方式</AButton>
-                  <AButton disabled={!capAvailable('email')}>验证邮箱</AButton>
+                  <AButton
+                    disabled={!serverConfig.enabled || !capAvailable('email') || emailVerifyBusy}
+                    onClick={() => void sendEmailCode()}
+                    title={capAvailable('email') ? '' : capReason('email')}
+                  >
+                    {emailVerifyBusy ? '发送中…' : security?.emailVerification?.verified ? '重新验证邮箱' : '验证邮箱'}
+                  </AButton>
+                  <Badge tone={security?.emailVerification?.verified ? 'teal' : 'neutral'}>
+                    {security?.emailVerification?.verified ? `已验证 ${security.emailVerification.email ?? ''}` : '邮箱未验证'}
+                  </Badge>
                 </div>
-                <p className="mt-2 text-[10px] leading-relaxed text-admin-muted">验证邮箱：{capReason('email')}</p>
+                <p className="mt-2 text-[10px] leading-relaxed text-admin-muted">
+                  {security?.emailVerification?.verified
+                    ? `验证时间：${fmtTime(security.emailVerification.verifiedAt)}`
+                    : `邮件服务：${capAvailable('email') ? '已配置，可发送 6 位验证码' : capReason('email')}`}
+                </p>
               </Panel>
 
               <Panel kicker="Sessions" title="登录设备" desc={serverConfig.enabled ? `当前 ${sessions.length} 个会话，可直接撤销其它设备` : '未接服务端：仅展示本机演示数据'}>
@@ -922,31 +1055,62 @@ export default function ProfilePage({
 
             <div className="space-y-3">
               <Panel kicker="Bindings" title="第三方绑定">
-                <div className="space-y-2">
-                  {[
-                    ['GitHub', '@wyx-code', true],
-                    ['微信', 'wyx200265', true],
-                    ['Google', '未绑定', false],
-                  ].map(([name, handle, on]) => (
-                    <div key={name as string} className="flex items-center justify-between rounded-lg border border-ink/15 px-3 py-2.5">
+                {serverConfig.enabled ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between rounded-lg border border-ink/15 px-3 py-2.5">
                       <div>
-                        <p className="text-[11.5px] font-medium">{name}</p>
-                        <p className="font-mono text-[9.5px] text-ink/60">{handle}</p>
+                        <p className="text-[11.5px] font-medium">GitHub</p>
+                        <p className="font-mono text-[9.5px] text-ink/60">
+                          {oauthStatus?.bound ? `@${oauthStatus.login}` : oauthStatus?.configured ? '未绑定' : 'OAuth 未配置'}
+                        </p>
                       </div>
-                      <AButton size="sm" variant={on ? 'soft' : 'ghost'} disabled={!capAvailable('oauth')}>
-                        {on ? '解除' : '绑定'}
-                      </AButton>
+                      {oauthStatus?.bound ? (
+                        <AButton size="sm" variant="soft" disabled={bindingBusy} onClick={() => void unbindGithubNow()}>
+                          解除
+                        </AButton>
+                      ) : (
+                        <AButton size="sm" variant="ghost" disabled={!oauthStatus?.configured || bindingBusy} onClick={() => void bindGithub()}>
+                          {bindingBusy ? '跳转中…' : '绑定'}
+                        </AButton>
+                      )}
                     </div>
-                  ))}
-                </div>
-                <p className="mt-2 text-[10px] leading-relaxed text-admin-muted">{capReason('oauth')}</p>
+                    <p className="rounded-lg bg-paper px-3 py-2 text-[9.5px] leading-relaxed text-admin-muted">
+                      绑定后可使用 GitHub 登录后台。配置入口：系统设置 → 集成 → GitHub OAuth。
+                    </p>
+                  </div>
+                ) : (
+                  <ReadOnlyNotice show>未接服务端：无法读取或修改第三方绑定。</ReadOnlyNotice>
+                )}
               </Panel>
 
               <Panel kicker="Danger zone" title="危险操作" desc="这些操作会影响站点可用性">
                 <div className="space-y-2">
-                  <AButton variant="danger" className="w-full justify-between" disabled>转移站点所有权 <LogIn size={13} /></AButton>
-                  <AButton variant="danger" className="w-full justify-between" disabled>注销账号 <Trash2 size={13} /></AButton>
-                  <p className="text-[10px] leading-relaxed text-admin-muted">转移站点所有权与注销当前账号属于不可逆的归属变更，服务端未提供对应接口；账号的停用 / 删除请使用上方「账号管理」。</p>
+                  <AButton
+                    variant="danger"
+                    className="w-full justify-between"
+                    disabled={!serverConfig.enabled || security?.role !== 'owner'}
+                    onClick={() => {
+                      setTransferTargetId(users.find((u) => u.user !== security?.user && u.active && u.role !== 'owner')?.id ?? '')
+                      setTransferPassword('')
+                      setTransferOpen(true)
+                    }}
+                  >
+                    转移站点所有权 <LogIn size={13} />
+                  </AButton>
+                  <AButton
+                    variant="danger"
+                    className="w-full justify-between"
+                    disabled={!serverConfig.enabled}
+                    onClick={() => {
+                      setDeleteAccountPassword('')
+                      setDeleteAccountOpen(true)
+                    }}
+                  >
+                    注销账号 <Trash2 size={13} />
+                  </AButton>
+                  <p className="text-[10px] leading-relaxed text-admin-muted">
+                    转移所有权仅 owner 可操作，需输入当前密码，完成后双方重新登录；注销当前账号需密码确认，最后一个 owner 不可注销。
+                  </p>
                 </div>
               </Panel>
             </div>
@@ -1241,9 +1405,10 @@ export default function ProfilePage({
             </Field>
           )}
           <Field label="角色">
-            <Select value={formRole} onChange={(e) => setFormRole(e.target.value as 'admin' | 'editor')}>
+            <Select value={formRole} onChange={(e) => setFormRole(e.target.value as AdminUser['role'])}>
               <option value="editor">editor（编辑）</option>
               <option value="admin">admin（管理员）</option>
+              {formRole === 'owner' && <option value="owner">owner（所有者，仅转移流程）</option>}
             </Select>
           </Field>
           {accountModal?.mode === 'edit' && (
@@ -1311,6 +1476,93 @@ export default function ProfilePage({
         <p className="text-[12px] leading-relaxed text-admin-ink/80">
           确定删除账号 <span className="font-mono font-semibold">{deleteModal?.user}</span> 吗？服务端会阻止删除当前登录账号与最后一个启用的管理员。
         </p>
+      </AdminModal>
+
+      <AdminModal
+        open={transferOpen}
+        onClose={() => { if (!transferBusy) setTransferOpen(false) }}
+        title="转移站点所有权"
+        desc="转移后当前账号降为 admin，目标账号成为 owner；双方所有会话都会失效，需要重新登录。"
+        footer={
+          <>
+            <AButton disabled={transferBusy} onClick={() => setTransferOpen(false)}>取消</AButton>
+            <AButton variant="danger" disabled={transferBusy} onClick={() => void submitTransfer()}>
+              {transferBusy ? '转移中…' : '确认转移'}
+            </AButton>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <Field label="目标账号" hint="必须是已启用且角色为 admin / editor 的账号">
+            <Select value={transferTargetId} onChange={(e) => setTransferTargetId(e.target.value)}>
+              <option value="">选择账号</option>
+              {users
+                .filter((u) => u.user !== security?.user && u.active && u.role !== 'owner')
+                .map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.user}（{u.role}）
+                  </option>
+                ))}
+            </Select>
+          </Field>
+          <Field label="当前密码">
+            <Input type="password" value={transferPassword} onChange={(e) => setTransferPassword(e.target.value)} placeholder="确认身份" />
+          </Field>
+          <p className="rounded-lg bg-paper px-3 py-2 text-[10px] leading-relaxed text-admin-muted">
+            这是不可逆的归属变更：目标账号会获得系统设置、账号管理与所有 owner 权限。
+          </p>
+        </div>
+      </AdminModal>
+
+      <AdminModal
+        open={emailVerifyOpen}
+        onClose={() => { if (!emailVerifyBusy) setEmailVerifyOpen(false) }}
+        title="验证邮箱"
+        desc={`验证码已发送至 ${emailSentTo || info.email}，10 分钟内有效。`}
+        footer={
+          <>
+            <AButton disabled={emailVerifyBusy} onClick={() => setEmailVerifyOpen(false)}>取消</AButton>
+            <AButton variant="primary" disabled={emailVerifyBusy} onClick={() => void confirmEmailCode()}>
+              {emailVerifyBusy ? '验证中…' : '确认验证'}
+            </AButton>
+          </>
+        }
+      >
+        <Field label="6 位验证码">
+          <Input
+            autoFocus
+            inputMode="numeric"
+            value={emailCode}
+            onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            placeholder="000000"
+            className="tracking-[0.3em]"
+          />
+        </Field>
+        <p className="mt-2 text-[10px] text-admin-muted">收件邮箱来自「个人中心 → 资料」；修改后请先保存资料再验证。</p>
+      </AdminModal>
+
+      <AdminModal
+        open={deleteAccountOpen}
+        onClose={() => { if (!deleteAccountBusy) setDeleteAccountOpen(false) }}
+        title="注销当前账号"
+        desc="账号与所有会话将被永久删除；内容与站点数据不会删除。最后一个 owner 无法注销。"
+        footer={
+          <>
+            <AButton disabled={deleteAccountBusy} onClick={() => setDeleteAccountOpen(false)}>取消</AButton>
+            <AButton variant="danger" disabled={deleteAccountBusy} onClick={() => void submitDeleteAccount()}>
+              {deleteAccountBusy ? '注销中…' : '确认注销'}
+            </AButton>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <Field label="当前密码">
+            <Input type="password" value={deleteAccountPassword} onChange={(e) => setDeleteAccountPassword(e.target.value)} placeholder="请输入当前密码" />
+          </Field>
+          <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-[10px] leading-relaxed text-admin-ink/80">
+            注销后无法用该账号登录。若你是唯一 owner，请先在「转移站点所有权」中把所有权交给其它账号。
+          </p>
+        </div>
       </AdminModal>
     </div>
   )

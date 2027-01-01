@@ -7,6 +7,12 @@
  */
 import { getStores } from './store.mjs'
 import { containsBlocked } from './validate.mjs'
+import { getIntegrations } from './integrations.mjs'
+import { activePrompt } from '../ai/prompts.mjs'
+import { modelAvailable, streamModel } from '../ai/gateway.mjs'
+import { estimateTokens } from '../ai/rag.mjs'
+import { reservePaid, settlePaid } from '../ai/usage.mjs'
+import { env } from './env.mjs'
 
 export const DEFAULT_REVIEW_RULES = {
   autoApprove: false,
@@ -25,7 +31,7 @@ export async function getReviewRules() {
  * @param {{ authenticated?: boolean }} opts 访客是否已登录（requireLogin 用）
  * @returns {{ status, flagged, autoApproved, reject, reasons, matched, maxLength }}
  */
-export async function evaluateSubmission(value, { authenticated = false } = {}) {
+export async function evaluateSubmission(value, { authenticated = false, ip = '' } = {}) {
   const rules = await getReviewRules()
   const lower = String(value).toLowerCase()
   const custom = (Array.isArray(rules.keywordBlacklist) ? rules.keywordBlacklist : [])
@@ -47,7 +53,58 @@ export async function evaluateSubmission(value, { authenticated = false } = {}) 
 
   // 超限直接拒绝；命中黑名单一律不自动通过，即使开了自动审核
   const reject = tooLong || needLogin
-  const autoApproved = !reject && !flagged && Boolean(rules.autoApprove)
+  let autoApproved = !reject && !flagged && Boolean(rules.autoApprove)
+
+  // AI 辅助分类：默认在「系统设置 → 集成」关闭；开启后仅在模型可用时调用，
+  // 任何失败都不影响规则判定，只在返回值里如实标注 aiReview。
+  let aiReview = null
+  const integrations = await getIntegrations()
+  if (!reject && integrations.ai.moderation && modelAvailable()) {
+    let reservation = null
+    try {
+      const { ai } = await getStores()
+      const aiData = await ai.read()
+      const prompt = activePrompt(aiData.prompts, '互动审核')
+      const customModel = (aiData.models ?? []).find((m) => m.isDefault && m.enabled && m.source !== 'env')
+      const model = customModel?.model || env.ai.model
+      const messages = [
+        {
+          role: 'system',
+          content: `${prompt.body}\n只输出 JSON，格式：{"category":"咨询|合作|闲聊|垃圾信息","confidence":0到1,"spam":true或false}`,
+        },
+        { role: 'user', content: String(value).slice(0, 500) },
+      ]
+      const promptText = messages.map((m) => m.content).join(' ')
+      reservation = await reservePaid(ip || 'system:moderation', 'moderation', estimateTokens(promptText) + 120)
+      const run = await streamModel(messages, { model })
+      const matched = /\{[\s\S]*\}/.exec(run.text)
+      const parsed = matched ? JSON.parse(matched[0]) : null
+      const confidence = Math.min(1, Math.max(0, Number(parsed?.confidence) || 0))
+      aiReview = {
+        category: String(parsed?.category ?? '未知').slice(0, 20),
+        confidence,
+        spam: parsed?.spam === true || parsed?.category === '垃圾信息',
+        model,
+      }
+      if (aiReview.spam && confidence >= 0.6) {
+        flagged = true
+        autoApproved = false
+        reasons.push(`AI 判定疑似垃圾信息（${Math.round(confidence * 100)}%）`)
+      }
+      await settlePaid(reservation, {
+        model,
+        tokens: run.usage.promptTokens + run.usage.completionTokens,
+        cost: null,
+        units: { feature: 'moderation' },
+        ok: true,
+        estimated: true,
+      })
+      reservation = null
+    } catch (err) {
+      aiReview = { category: null, confidence: 0, spam: false, error: err?.message ?? 'AI 审核失败' }
+      if (reservation) await settlePaid(reservation, { ok: false, estimated: true }).catch(() => {})
+    }
+  }
 
   return {
     status: autoApproved ? 'published' : 'pending',
@@ -57,5 +114,6 @@ export async function evaluateSubmission(value, { authenticated = false } = {}) 
     reasons,
     matched: [...new Set(custom)],
     maxLength,
+    aiReview,
   }
 }

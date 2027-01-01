@@ -23,7 +23,18 @@ export function deviceFromUA(ua = '') {
   return '未知'
 }
 
-export async function pushHit({ path, referrer = '', sessionHash = null, stayMs = 0, ipHash = null, kind = 'page', device = null, pageViewId = null, timezone = null }) {
+export async function pushHit({
+  path,
+  referrer = '',
+  sessionHash = null,
+  stayMs = 0,
+  ipHash = null,
+  kind = 'page',
+  device = null,
+  pageViewId = null,
+  timezone = null,
+  region = null,
+}) {
   const { analytics } = await getStores()
   await analytics.update((data) => {
     const prior = pageViewId && data.hits.find((h) => h.pageViewId === pageViewId && h.sessionHash === sessionHash && h.ipHash === ipHash && h.path === path)
@@ -40,6 +51,7 @@ export async function pushHit({ path, referrer = '', sessionHash = null, stayMs 
       ipHash,
       device,
       timezone,
+      region,
       ts: new Date().toISOString(),
     })
     data.hits = data.hits.slice(0, 20000)

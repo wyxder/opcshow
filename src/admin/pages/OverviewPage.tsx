@@ -7,7 +7,7 @@ import { AButton, AdminModal, Badge, EmptyState, Meter, PageTitle, Panel, Segmen
 import { cn } from '@/lib/utils'
 import { serverConfig } from '@/services/config'
 import { generateReport, getOverview, type Overview, type Report } from '@/services/admin'
-import { getRealtime, type RealtimeStats } from '@/services/adminx'
+import { getCapabilities, getRealtime, sendWeeklyReport, type RealtimeStats } from '@/services/adminx'
 
 const kpiIcons = [Eye, Users, Sparkles, MessageSquare, BookOpen, Download]
 const errMsg = (err: unknown) => (err instanceof Error ? err.message : String(err))
@@ -57,6 +57,9 @@ export default function OverviewPage({
   const [loading, setLoading] = useState(false)
   const [report, setReport] = useState<Report | null>(null)
   const [generating, setGenerating] = useState(false)
+  const [mailTo, setMailTo] = useState('')
+  const [sendingMail, setSendingMail] = useState(false)
+  const [emailReady, setEmailReady] = useState<boolean | null>(null)
 
   const load = useCallback(async () => {
     if (!serverConfig.enabled) {
@@ -80,6 +83,21 @@ export default function OverviewPage({
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    if (!serverConfig.enabled) return
+    let alive = true
+    getCapabilities()
+      .then((caps) => {
+        if (alive) setEmailReady(caps?.email?.available === true)
+      })
+      .catch(() => {
+        if (alive) setEmailReady(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   // 以演示结构作为默认值深合并一层：后端字段缺失（如旧版接口未返回 files.downloads）时也不会崩溃
   const base = demoOverview(win)
@@ -146,6 +164,21 @@ export default function OverviewPage({
     a.remove()
     URL.revokeObjectURL(url)
     show('周报 Markdown 已下载')
+  }
+
+  const sendReportMail = async () => {
+    if (!report || sendingMail) return
+    if (!emailReady) return show('邮件服务未配置：请到「系统设置 → 集成 → 邮件服务」填写 SMTP')
+    setSendingMail(true)
+    try {
+      const result = await sendWeeklyReport(mailTo.trim() || undefined)
+      if (result.report) setReport(result.report as Report)
+      show(`周报邮件已发送至 ${result.to}`)
+    } catch (err) {
+      show(`发送失败：${errMsg(err)}`)
+    } finally {
+      setSendingMail(false)
+    }
   }
 
   /** 复制正文：await 成功后才提示，失败给出具体原因 */
@@ -320,8 +353,13 @@ export default function OverviewPage({
             <AButton icon={<Download size={12} />} onClick={downloadReport}>
               下载 Markdown
             </AButton>
-            <AButton variant="primary" onClick={() => void copyReport()}>
-              复制正文
+            <AButton
+              variant="primary"
+              disabled={sendingMail || !report || !emailReady}
+              onClick={() => void sendReportMail()}
+              title={emailReady ? '' : '未配置 SMTP：请到 系统设置 → 集成 → 邮件服务'}
+            >
+              {sendingMail ? '发送中…' : '发送邮件'}
             </AButton>
           </>
         }
@@ -340,7 +378,23 @@ export default function OverviewPage({
             </div>
             <p className="whitespace-pre-line">{report.text}</p>
             <Badge tone={report.source === 'rules' ? 'teal' : 'amber'}>{report.source === 'rules' ? '规则生成（未调用模型）' : '示例'}</Badge>
-            <p className="font-mono text-[9px] text-admin-muted">发送邮件未接入：需邮件服务与账号；可先复制正文手动发送。</p>
+            <div className="rounded-lg border border-ink/15 bg-paper px-3 py-2.5">
+              <p className="text-[10px] font-medium">邮件通知</p>
+              <div className="mt-1.5 flex gap-2">
+                <input
+                  value={mailTo}
+                  onChange={(e) => setMailTo(e.target.value)}
+                  placeholder="收件人（留空使用集成中的默认收件人）"
+                  className="min-w-0 flex-1 rounded-lg border border-ink/20 bg-cream px-2.5 py-1.5 text-[10.5px] outline-none focus:border-ink"
+                />
+                <AButton size="sm" variant="soft" disabled={sendingMail || !emailReady} onClick={() => void sendReportMail()}>
+                  {sendingMail ? '发送中…' : '发送'}
+                </AButton>
+              </div>
+              <p className="mt-1 font-mono text-[9px] text-admin-muted">
+                {emailReady === null ? '正在检查邮件服务…' : emailReady ? 'SMTP 已配置，发送走真实邮件服务' : 'SMTP 未配置：系统设置 → 集成 → 邮件服务'}
+              </p>
+            </div>
           </div>
         ) : null}
       </AdminModal>

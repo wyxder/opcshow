@@ -13,7 +13,7 @@ import { ensureUsers, getSession, audit, migrateOwner } from './lib/auth.mjs'
 import { recoverJobs } from './lib/jobs.mjs'
 import { acquireInstanceLock } from './lib/instance-lock.mjs'
 import { startScheduler } from './lib/scheduler.mjs'
-import { cleanupTmpFiles } from './lib/store.mjs'
+import { cleanupTmpFiles, migrateContentDomains } from './lib/store.mjs'
 import { evaluateIpGuard } from './lib/ipguard.mjs'
 import { getIndex } from './ai/indexer.mjs'
 
@@ -32,6 +32,8 @@ import './routes/adminx.mjs'
 import './routes/security.mjs'
 import './routes/seo.mjs'
 import './routes/diagnostics.mjs'
+import './routes/integrations.mjs'
+import './routes/oauth.mjs'
 
 const bootAt = Date.now()
 
@@ -98,6 +100,8 @@ async function boot() {
   const cleaned = await cleanupTmpFiles()
   if (cleaned) logEvent('info', 'store.tmp.cleaned', { count: cleaned })
   await ensureUsers()
+  // 新增内容域（恋爱记录 / 自媒体矩阵等）与封面字段：给老库补种，只补缺失项
+  if (await migrateContentDomains()) logEvent('info', 'store.content.migrated', { reason: 'new-domains-or-fields' })
   const migrated = await migrateOwner()
   if (migrated) logEvent('info', 'auth.owner.migrated', { user: migrated })
   const recovered = await recoverJobs()

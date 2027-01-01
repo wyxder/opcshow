@@ -6,6 +6,8 @@ import { PageHead, Reveal } from '@/components/ui/primitives'
 import { loveMeta, loveRecords, loveStats, type LoveRecord } from '@/data/life'
 import { cn, daysBetween } from '@/lib/utils'
 import { useSeo } from '@/lib/seo'
+import { apiUrl } from '@/services/config'
+import { useContentState } from '@/services/content-state'
 
 const iconMap = {
   heart: Heart,
@@ -20,6 +22,8 @@ const types = ['全部', '日常', '旅行', '惊喜', '成长'] as const
 
 export default function Love() {
   const [type, setType] = useState<string>('全部')
+  // 后台改记录 / 页面文案后，水合事件会推进 version，这里订阅以便重新渲染
+  useContentState()
   const days = daysBetween(loveMeta.startDate)
 
   useSeo({
@@ -175,6 +179,9 @@ export default function Love() {
 function RecordCover({ record }: { record: LoveRecord }) {
   const [failed, setFailed] = useState(false)
   const Icon = iconMap[record.icon]
+  // 后台直传的封面是 /api/files/... 相对路径，需要补上 baseUrl；站内路径与外链原样使用
+  const raw = lookupMedia(record.cover)?.src ?? record.cover
+  const src = raw.startsWith('/api/') ? apiUrl(raw) : raw
 
   if (failed) {
     return (
@@ -192,7 +199,7 @@ function RecordCover({ record }: { record: LoveRecord }) {
   return (
     <>
       <img
-        src={lookupMedia(record.cover)?.src ?? record.cover}
+        src={src}
         srcSet={lookupMedia(record.cover)?.srcSet}
         sizes="(max-width: 640px) 100vw, 480px"
         alt={record.title}

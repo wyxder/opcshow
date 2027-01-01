@@ -3,12 +3,12 @@
  * 后台始终要求登录：未取得有效会话就停留在本页面，不做任何免鉴权旁路。
  * 令牌由服务端写在 HttpOnly Cookie 里，这里不保存任何 token。
  */
-import { ArrowLeft, Eye, EyeOff, Loader2, LockKeyhole, ShieldCheck, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, Eye, EyeOff, Github, Loader2, LockKeyhole, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ThemeSwitcher } from '@/components/ThemeSwitcher'
 import { cn } from '@/lib/utils'
-import { login } from '@/services/auth'
+import { getOauthAvailability, login, startGithubLogin } from '@/services/auth'
 import { ApiError } from '@/services/http'
 
 type FieldErrors = { user?: string; password?: string }
@@ -24,8 +24,22 @@ export default function LoginPage({ onDone }: { onDone: () => void }) {
   const [showPassword, setShowPassword] = useState(false)
   const [capsLock, setCapsLock] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('oauth') !== 'error') return ''
+    const reason = params.get('reason') ?? ''
+    if (reason === 'unbound') return '该 GitHub 账号尚未绑定任何后台账号，请先用账号密码登录，再到「个人中心 → 账号」完成绑定。'
+    if (reason === 'invalid_state') return 'GitHub 登录会话已过期，请重试。'
+    return `GitHub 登录失败：${reason || '未知原因'}`
+  })
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [githubEnabled, setGithubEnabled] = useState(false)
+
+  useEffect(() => {
+    getOauthAvailability()
+      .then((status) => setGithubEnabled(status.github.enabled))
+      .catch(() => setGithubEnabled(false))
+  }, [])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -253,6 +267,31 @@ export default function LoginPage({ onDone }: { onDone: () => void }) {
               {busy ? <Loader2 size={14} className="animate-spin" /> : <LockKeyhole size={14} />}
               {busy ? '登录中…' : '登录后台'}
             </button>
+
+            {githubEnabled && (
+              <>
+                <div className="my-3 flex items-center gap-2 text-[9px] text-admin-muted">
+                  <span className="h-px flex-1 bg-ink/10" />
+                  或
+                  <span className="h-px flex-1 bg-ink/10" />
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setError('')
+                    startGithubLogin()
+                      .then((result) => {
+                        window.location.href = result.url
+                      })
+                      .catch((err: Error) => setError(`GitHub 登录失败：${err.message}`))
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border-1.5 border-ink/30 bg-cream px-3 py-2.5 text-[12px] font-medium text-ink transition hover:border-ink/60 disabled:cursor-not-allowed disabled:opacity-55"
+                >
+                  <Github size={14} /> 使用 GitHub 登录
+                </button>
+              </>
+            )}
 
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center font-mono text-[9px] leading-relaxed text-admin-muted">
               <ShieldCheck size={10} />

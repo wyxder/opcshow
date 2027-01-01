@@ -21,7 +21,7 @@ const send = <T>(path: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', body
 
 /* ------------------------------- 类型 ------------------------------- */
 
-export type AdminUser = { id: string; user: string; role: 'admin' | 'editor'; active: boolean; createdAt?: string; updatedAt?: string }
+export type AdminUser = { id: string; user: string; role: 'owner' | 'admin' | 'editor'; active: boolean; createdAt?: string; updatedAt?: string }
 export type ApiToken = { id: string; name: string; prefix: string; createdAt: string; lastUsedAt: string | null; revoked: boolean }
 export type Capability = { available: boolean; reason?: string }
 export type Capabilities = Record<string, Capability>
@@ -87,6 +87,71 @@ export type SeoStatus = {
   note: string
 }
 export type AssetsInfo = { version: string; builtAt: string | null; refreshedAt: string | null; cdnAvailable: boolean; note: string }
+export type SmtpIntegration = {
+  enabled: boolean
+  host: string
+  port: number
+  secure: boolean
+  user: string
+  from: string
+  to: string
+  hasPassword: boolean
+  updatedAt: string | null
+  ready: boolean
+}
+export type GithubIntegration = {
+  enabled: boolean
+  owner: string
+  repo: string
+  branch: string
+  path: string
+  hasToken: boolean
+  updatedAt: string | null
+  ready: boolean
+}
+export type WechatIntegration = {
+  enabled: boolean
+  appId: string
+  thumbMediaId: string
+  hasSecret: boolean
+  updatedAt: string | null
+  ready: boolean
+}
+export type CdnIntegration = {
+  enabled: boolean
+  provider: 'cloudflare' | 'generic'
+  zoneId: string
+  endpoint: string
+  hasToken: boolean
+  updatedAt: string | null
+  ready: boolean
+}
+export type OauthGithubIntegration = {
+  enabled: boolean
+  clientId: string
+  callbackUrl: string
+  hasSecret: boolean
+  updatedAt: string | null
+  ready: boolean
+}
+export type UploadRules = { maxBytes: number; allowedExt: string[]; source: 'admin' | 'env' }
+export type IntegrationsState = {
+  smtp: SmtpIntegration
+  github: GithubIntegration
+  wechat: WechatIntegration
+  cdn: CdnIntegration
+  oauth: { github: OauthGithubIntegration }
+  ai: { resumeSummary: boolean; moderation: boolean; updatedAt: string | null }
+  uploadRules: UploadRules
+}
+export type OauthStatus = {
+  configured: boolean
+  enabled: boolean
+  bound: boolean
+  login: string | null
+  avatar: string | null
+  boundAt: string | null
+}
 export type SiteConfigExport = {
   version: number
   exportedAt: string
@@ -106,7 +171,7 @@ export type SiteConfigExport = {
 export const listUsers = async () => (await get<AdminUser[]>('/api/admin/users')) ?? []
 export const createUser = (input: { user: string; password: string; role: 'admin' | 'editor' }) =>
   send<AdminUser>('/api/admin/users', 'POST', input)
-export const updateUser = (id: string, patch: { user?: string; role?: 'admin' | 'editor'; active?: boolean }) =>
+export const updateUser = (id: string, patch: { user?: string; role?: 'owner' | 'admin' | 'editor'; active?: boolean }) =>
   send<AdminUser>(`/api/admin/users/${encodeURIComponent(id)}`, 'PATCH', patch)
 export const deleteUser = (id: string) => send<{ ok: boolean }>(`/api/admin/users/${encodeURIComponent(id)}`, 'DELETE')
 export const resetUserPassword = (id: string, password?: string) =>
@@ -145,7 +210,7 @@ export const getBackupPlan = () => get<BackupPlan>('/api/admin/backup-plan')
 export const saveBackupPlan = (value: { enabled: boolean; time: string; retain: number }) => send<BackupPlan>('/api/admin/backup-plan', 'PUT', value)
 export const cleanupBackups = (keep: number) => send<{ ok: boolean; removed: number; kept: number }>('/api/admin/backup/cleanup', 'POST', { keep })
 export const getAssets = () => get<AssetsInfo>('/api/admin/assets')
-export const refreshAssets = () => send<{ ok: boolean; refreshedAt: string; note: string }>('/api/admin/assets/refresh', 'POST')
+export const refreshAssets = () => send<{ ok: boolean; refreshedAt: string; purged?: number; note: string }>('/api/admin/assets/refresh', 'POST')
 export const exportAnalyticsCsv = (limit = 5000) => downloadUrl(`/api/admin/analytics/export?limit=${limit}`)
 
 /* ------------------------------- AI ------------------------------- */
@@ -196,6 +261,42 @@ export const getSeoStatus = () => get<SeoStatus>('/api/admin/seo/status')
 export const getAiHealth = () => get<AiHealth>('/api/ai/health')
 export const submitIndexNow = () =>
   send<{ ok: boolean; submitted: number; upstreamStatus: number; keyLocation: string; note: string }>('/api/admin/seo/indexnow', 'POST')
+
+/* ---------------------------- 外部集成 ---------------------------- */
+
+export const getIntegrations = () => get<IntegrationsState>('/api/admin/integrations')
+export const saveIntegration = (kind: 'smtp' | 'github' | 'wechat' | 'cdn' | 'oauth' | 'ai', patch: Record<string, unknown>) =>
+  send<IntegrationsState>(`/api/admin/integrations/${kind}`, 'PUT', patch)
+export const testIntegration = (kind: 'smtp' | 'github' | 'wechat' | 'cdn' | 'oauth' | 'ai') =>
+  send<{ ok: boolean; note?: string; [key: string]: unknown }>(`/api/admin/integrations/${kind}/test`, 'POST')
+export const getUploadRules = () => get<UploadRules>('/api/admin/upload-rules')
+export const saveUploadRules = (input: { maxBytes: number; allowedExt: string[] }) =>
+  send<UploadRules>('/api/admin/upload-rules', 'PUT', input)
+export const sendWeeklyReport = (to?: string) =>
+  send<{ ok: boolean; to: string; messageId: string | null; accepted: string[]; report: unknown }>('/api/admin/report/send', 'POST', { to })
+export const syncGithubReadme = () =>
+  send<{ ok: boolean; path: string; branch: string; action: 'created' | 'updated'; commitUrl: string | null; bytes: number; articles: number; projects: number }>(
+    '/api/admin/sync/github/readme',
+    'POST',
+  )
+export const syncWechatArticle = (articleId: string) =>
+  send<{ ok: boolean; mediaId: string | null; title: string; digest: string }>(
+    `/api/admin/sync/wechat/${encodeURIComponent(articleId)}`,
+    'POST',
+  )
+export const getOauthStatus = () => get<OauthStatus>('/api/admin/oauth/github/status')
+export const startGithubOauth = (mode: 'bind' | 'login') => {
+  need('GitHub OAuth')
+  return apiJson<{ url: string; redirectUri: string; mode: string }>(`/api/admin/oauth/github/start?mode=${mode}`)
+}
+export const unbindGithub = () => send<{ ok: boolean }>('/api/admin/oauth/github/unbind', 'POST')
+export const sendEmailVerification = () => send<{ ok: boolean; email: string; expiresIn: number }>('/api/admin/email/verify/send', 'POST', {})
+export const confirmEmailVerification = (code: string) =>
+  send<{ ok: boolean; email: string; verifiedAt: string }>('/api/admin/email/verify/confirm', 'POST', { code })
+export const transferOwnership = (targetUserId: string, password: string) =>
+  send<{ ok: boolean; owner: string; note: string }>('/api/admin/account/transfer', 'POST', { targetUserId, password })
+export const deleteOwnAccount = (password: string) =>
+  send<{ ok: boolean; note: string }>('/api/admin/account', 'DELETE', { password })
 
 /** 读取用户选择的 JSON 文件，供配置导入 / 备份导入使用 */
 export async function readJsonFile(file: File): Promise<unknown> {

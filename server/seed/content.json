@@ -1,8 +1,9 @@
 {
-  "generatedAt": "2026-10-31T02:37:58.922Z",
+  "generatedAt": "2026-12-31T14:04:06.557Z",
   "articles": [
     {
       "id": "rag-engineering",
+      "cover": "/images/learn/rag-engineering.webp",
       "title": "RAG 工程化：从切片到溯源的 7 个决策",
       "subtitle": "把 Demo 级检索做成能上生产的知识库，靠的从来不是换个更大的模型。",
       "category": "RAG 工程化",
@@ -178,6 +179,7 @@
     },
     {
       "id": "agent-eval",
+      "cover": "/images/learn/agent-eval.webp",
       "title": "Agent 评测别玄学：22 个指标怎么选",
       "subtitle": "从「感觉变好了」到「pass_rate 涨了 0.07」，中间隔着一整套指标体系。",
       "category": "Agent 评测",
@@ -306,6 +308,7 @@
     },
     {
       "id": "harness",
+      "cover": "/images/learn/harness.webp",
       "title": "Harness：给 Agent 装上方向盘",
       "subtitle": "Agent 能力的天花板由模型决定，稳定性由 Harness 决定。",
       "category": "Agent 评测",
@@ -387,6 +390,7 @@
     },
     {
       "id": "rsi-loop",
+      "cover": "/images/learn/rsi-loop.webp",
       "title": "RSI 自进化：让评测反向修改系统",
       "subtitle": "评测不只是打分，它可以是产品的第二套训练回路。",
       "category": "RAG 工程化",
@@ -467,6 +471,7 @@
     },
     {
       "id": "vibe-coding",
+      "cover": "/images/learn/vibe-coding.webp",
       "title": "Vibe Coding 的正确姿势：AI 编程的边界感",
       "subtitle": "写得快不等于写得对。和模型协作，最重要的是知道什么时候自己上手。",
       "category": "工程手记",
@@ -548,6 +553,7 @@
     },
     {
       "id": "multimodal-cost",
+      "cover": "/images/learn/multimodal-cost.webp",
       "title": "多模态应用的 3 个「看不见」的成本",
       "subtitle": "图片、语音、视频接进来，账单和体验都会变。",
       "category": "工程手记",
@@ -676,7 +682,10 @@
       ],
       "accent": "rgb(var(--c-coral))",
       "motif": "wave",
+      "cover": "/images/项目/跨境电商 AIGC 带货视频创作平台.PNG",
+      "github": "https://github.com/wyxder",
       "featured": true,
+      "demo": "https://my.feishu.cn/wiki/DF3Bw1Vj2iaqqikdLHicAOb7nNg?from=from_copylink",
       "status": "published",
       "version": 1
     },
@@ -750,7 +759,10 @@
       ],
       "accent": "rgb(var(--c-blue))",
       "motif": "orbit",
+      "cover": "/images/项目/抖音电商 RAG 企业客服与智慧运营系统.png",
+      "github": "https://github.com/wyxder",
       "featured": true,
+      "demo": "https://my.feishu.cn/wiki/DF3Bw1Vj2iaqqikdLHicAOb7nNg?from=from_copylink",
       "status": "published",
       "version": 1
     },
@@ -825,7 +837,10 @@
       ],
       "accent": "rgb(var(--c-grape))",
       "motif": "bars",
+      "cover": "/images/项目/Agent 与 RSI 自进化评测中台.png",
+      "github": "https://github.com/wyxder",
       "featured": true,
+      "demo": "https://my.feishu.cn/wiki/DF3Bw1Vj2iaqqikdLHicAOb7nNg?from=from_copylink",
       "status": "published",
       "version": 1
     },
@@ -900,6 +915,9 @@
       ],
       "accent": "rgb(var(--c-amber))",
       "motif": "grid",
+      "cover": "/images/项目/Harness 驱动的多智能体科研 AI 工作台.PNG",
+      "github": "https://github.com/wyxder",
+      "demo": "https://my.feishu.cn/wiki/DF3Bw1Vj2iaqqikdLHicAOb7nNg?from=from_copylink",
       "status": "published",
       "version": 1
     },
@@ -972,6 +990,8 @@
       ],
       "accent": "rgb(var(--c-lime))",
       "motif": "stack",
+      "cover": "/images/项目/Coder零代码AI应用生成平台.png",
+      "github": "https://github.com/wyxder",
       "status": "published",
       "version": 1
     },
@@ -1045,6 +1065,8 @@
       ],
       "accent": "rgb(var(--c-sky))",
       "motif": "rings",
+      "cover": "/images/项目/基于五模态的无限画布 AIGC 导演台.png",
+      "github": "https://github.com/wyxder",
       "status": "published",
       "version": 1
     },
@@ -1115,178 +1137,449 @@
       ],
       "accent": "rgb(var(--c-rose))",
       "motif": "orbit",
+      "cover": "/images/项目/多模态 AI 数字人导游与智慧运营 Agent.PNG",
+      "github": "https://github.com/wyxder",
       "status": "published",
       "version": 1
     }
   ],
   "moments": [
     {
-      "id": "m1",
-      "time": "今天 01:42",
-      "text": "把评测中台的第 42 个用例写完了。RSI 闭环终于能自己跑完一整轮，看着 pass_rate 从 0.71 爬到 0.93，比喝咖啡还提神。",
-      "place": "西安 · 实验室",
+      "id": "moment-match-01",
+      "time": "2026-01-24",
+      "text": "选手证拿到手那一刻，路演稿还在改第 8 版。\n站在台下看别人讲的时候，脑子里全是「我们的 demo 能不能撑住」。轮到自己，反而安静了。\n把麦克风握稳，开始讲。",
+      "place": "成都 · 高新区",
       "likes": 128,
-      "accent": "rgb(var(--c-grape))",
-      "media": [
-        {
-          "label": "eval-report.png",
-          "kind": "photo"
-        }
-      ],
       "comments": [
-        {
-          "user": "老陈",
-          "text": "这个曲线可以发朋友圈了"
-        },
         {
           "user": "小羊",
-          "text": "又是凌晨一点，记得睡觉"
-        }
-      ],
-      "tags": [
-        "深夜 coding"
-      ],
-      "status": "published",
-      "version": 1
-    },
-    {
-      "id": "m2",
-      "time": "昨天 19:20",
-      "text": "长沙决赛结束，第二名。评委问「你的自进化会不会自己乱改生产」，我说有三层刹车。他笑了，我也笑了。",
-      "place": "长沙 · 马栏山",
-      "likes": 342,
-      "accent": "rgb(var(--c-coral))",
-      "media": [
-        {
-          "label": "csdn-final.jpg",
-          "kind": "photo"
+          "text": "海报前这张站得好直，紧张吧哈哈"
         },
         {
-          "label": "score-card",
-          "kind": "note"
-        }
-      ],
-      "comments": [
+          "user": "老陈",
+          "text": "第 8 版还改，你们是真卷"
+        },
         {
           "user": "阿哲",
-          "text": "下次带我们一起飞"
+          "text": "讲得稳！我在下面听着都没敢拍照"
+        }
+      ],
+      "accent": "rgb(var(--c-blue))",
+      "media": [
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-13-09.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 07 / 29"
+        },
+        {
+          "label": "/images/比赛/0.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 01 / 29"
+        },
+        {
+          "label": "/images/比赛/1.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 02 / 29"
         }
       ],
       "tags": [
         "黑客松",
-        "长沙"
+        "路演",
+        "现场"
       ],
       "status": "published",
       "version": 1
     },
     {
-      "id": "m3",
-      "time": "3 天前",
-      "text": "黑了一整天：多轨道时间轴的拖拽在 Safari 上位置差了 12px。最后发现是 transform-origin 和 rem 换算的问题。前端真的是一门玄学。",
+      "id": "moment-match-02",
+      "time": "2026-01-24",
+      "text": "路演区从白天排到晚上，AI 赛道的展板一块挨着一块。\n我们那块牌子立在过道口，来回路过的人比想象中多。有人停下来问了一句「你们这个真跑起来了？」——那一刻比拿到名次还开心。",
+      "place": "成都 · 路演区",
       "likes": 96,
+      "comments": [
+        {
+          "user": "小羊",
+          "text": "过道口那个位置人流确实大，选得好"
+        },
+        {
+          "user": "阿哲",
+          "text": "被问「真跑起来了」说明 demo 够直观"
+        }
+      ],
       "accent": "rgb(var(--c-sky))",
       "media": [
         {
-          "label": "timeline-bug.mov",
-          "kind": "photo"
-        }
-      ],
-      "comments": [
-        {
-          "user": "前端群友",
-          "text": "12px 我可以作证，是 rem"
+          "label": "/images/比赛/Snipaste_2026-11-17_22-29-50.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 08 / 29"
         },
         {
-          "user": "小羊",
-          "text": "注意眼睛"
+          "label": "/images/比赛/Snipaste_2026-11-17_22-29-57.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 09 / 29"
+        },
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-42-52.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 20 / 29"
         }
       ],
       "tags": [
-        "debug 日常"
+        "黑客松",
+        "路演",
+        "展台"
       ],
       "status": "published",
       "version": 1
     },
     {
-      "id": "m4",
-      "time": "2026.09.18",
-      "text": "第一次给线下 80 个人讲 Agent Harness。讲到「工具越权要返回 404」的时候，前排有个同学疯狂点头，那一刻觉得做内容是有意义的。",
-      "place": "杭州 · 初芯 OPC",
-      "likes": 512,
-      "accent": "rgb(var(--c-lime))",
-      "media": [
-        {
-          "label": "opc-talk.jpg",
-          "kind": "photo"
-        }
-      ],
+      "id": "moment-match-03",
+      "time": "2026-01-25",
+      "text": "AI × Connection Collection（叠加场）。\n全国总决赛的舞台比预想的大，屏幕上我们的名字滚过去的时候，队友在后台给我发了个「看见了」。\n有些瞬间，值得单独留一张。",
+      "place": "成都 · 主会场",
+      "likes": 214,
       "comments": [
         {
-          "user": "初芯小编",
-          "text": "回放已经剪好了，等你的教程"
+          "user": "小羊",
+          "text": "大屏上那行字我放大看了三遍"
         },
         {
-          "user": "Lily",
-          "text": "求 PPT"
+          "user": "老陈",
+          "text": "叠加场这个主题起得妙"
+        },
+        {
+          "user": "阿哲",
+          "text": "后台那句「看见了」才是重点"
+        }
+      ],
+      "accent": "rgb(var(--c-grape))",
+      "media": [
+        {
+          "label": "/images/比赛/20260124-155837.jpg",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 04 / 29"
+        },
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-33-55.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 10 / 29"
+        },
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-43-09.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 21 / 29"
         }
       ],
       "tags": [
-        "分享",
+        "黑客松",
+        "决赛",
+        "合影"
+      ],
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "moment-match-04",
+      "time": "2026-01-25",
+      "text": "最佳时间实践奖（软件赛道）。\n评委念到我们队名的时候愣了一下，然后才反应过来是奖金那个奖。四个人上台，奖杯举得歪歪扭扭。\n浙江大学计算机创新技术研究院的那面墙，也顺手拍了。",
+      "place": "成都 · 颁奖台",
+      "likes": 356,
+      "comments": [
+        {
+          "user": "小羊",
+          "text": "举杯那张别删，歪得很有纪念意义"
+        },
+        {
+          "user": "老陈",
+          "text": "恭喜！奖金够换个新键盘了"
+        },
+        {
+          "user": "阿哲",
+          "text": "软件赛道第一名，实至名归"
+        }
+      ],
+      "accent": "rgb(var(--c-coral))",
+      "media": [
+        {
+          "label": "/images/比赛/20260124-155819.jpg",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 03 / 29"
+        },
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-34-47.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 14 / 29"
+        },
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-06-04.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 05 / 29"
+        }
+      ],
+      "tags": [
+        "获奖",
+        "黑客松",
+        "合影"
+      ],
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "moment-match-05",
+      "time": "2026-01-25",
+      "text": "奖金池真的摆在屏幕上：五万、三万、一万。\n后台金额跳出来那一刻，我盯着看了几秒——不是因为数字，是因为想起半个月前还在为第一个能跑的 demo 熬到凌晨。\n慢一点也没关系，真的。",
+      "place": "成都 · 颁奖台",
+      "likes": 289,
+      "comments": [
+        {
+          "user": "小羊",
+          "text": "这句话比奖金更值钱"
+        },
+        {
+          "user": "老陈",
+          "text": "从第一个 demo 到现在，一路看着过来的"
+        },
+        {
+          "user": "阿哲",
+          "text": "慢一点也没关系，记下了"
+        }
+      ],
+      "accent": "rgb(var(--c-lime))",
+      "media": [
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-06-54.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 06 / 29"
+        },
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-41-20.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 19 / 29"
+        },
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-34-08.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 11 / 29"
+        }
+      ],
+      "tags": [
+        "复盘",
+        "黑客松",
+        "深夜"
+      ],
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "moment-match-06",
+      "time": "2026-11-17",
+      "text": "从浙大的石头走到科大讯飞的园区，中间隔着一整个下午。\nWaytoAGI 的门口贴着签到码，扫完才发现里面坐满了人。\n这座城市对 AI 的热情，不用介绍，走进去就知道了。",
+      "place": "杭州 · 浙江大学",
+      "likes": 142,
+      "comments": [
+        {
+          "user": "老陈",
+          "text": "浙大那块石头每次路过都想拍"
+        },
+        {
+          "user": "小羊",
+          "text": "科大讯飞园区看着好气派"
+        }
+      ],
+      "accent": "rgb(var(--c-sky))",
+      "media": [
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-34-36.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 13 / 29"
+        },
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-34-23.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 12 / 29"
+        },
+        {
+          "label": "/images/比赛/微信图片_2026-11-17_223343_421.jpg",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 25 / 29"
+        }
+      ],
+      "tags": [
+        "现场",
+        "AI",
         "杭州"
       ],
       "status": "published",
       "version": 1
     },
     {
-      "id": "m5",
-      "time": "2026.09.02",
-      "text": "骑车 42 公里环了西安一圈，从大唐不夜城到浐灞，在河边坐着看落日。写代码之外，城市也需要被阅读。",
-      "place": "西安 · 浐灞",
-      "likes": 208,
-      "accent": "rgb(var(--c-rose))",
-      "media": [
-        {
-          "label": "cycling-42km.jpg",
-          "kind": "photo"
-        },
-        {
-          "label": "sunset.heic",
-          "kind": "photo"
-        }
-      ],
+      "id": "moment-match-07",
+      "time": "2026-11-17",
+      "text": "初芯 OPC 的发布场，讲的是动漫赛事和 AI 的结合。\n横店学院那块 OPC 社区的牌子立在绿植后面，阿里中心的标识在另一头。\n一个下午走完两条街，笔记记了整整三页。",
+      "place": "杭州 · 未来科技城",
+      "likes": 88,
       "comments": [
         {
+          "user": "阿哲",
+          "text": "三页笔记，回去得整理成文章"
+        },
+        {
           "user": "小羊",
-          "text": "下次带我，我骑得慢你等我"
+          "text": "绿植那张构图好看"
+        }
+      ],
+      "accent": "rgb(var(--c-grape))",
+      "media": [
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-35-32.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 15 / 29"
+        },
+        {
+          "label": "/images/比赛/微信图片_2026-11-17_224840_371.jpg",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 29 / 29"
+        },
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-40-55.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 17 / 29"
         }
       ],
       "tags": [
-        "骑行",
-        "日落"
+        "现场",
+        "AI",
+        "分享"
       ],
       "status": "published",
       "version": 1
     },
     {
-      "id": "m6",
-      "time": "2026.08.11",
-      "text": "给开源项目补了 README 和 3 个 demo。凌晨收到第一个 star，比拿奖还开心一点。",
-      "likes": 174,
+      "id": "moment-match-08",
+      "time": "2026-11-17",
+      "text": "QCon 的展台扫了一圈，Aicon 的蓝色立牌在角落里很显眼。\n北京中关村科创区的那块牌子也拍了——AI 的故事，从南到北都在讲。\n杭州的城市大屏亮起来的时候，一天刚好结束。",
+      "place": "杭州 · 会展中心",
+      "likes": 76,
+      "comments": [
+        {
+          "user": "老陈",
+          "text": "QCon 那排立牌信息量很大"
+        },
+        {
+          "user": "小羊",
+          "text": "城市大屏这张当封面吧"
+        }
+      ],
       "accent": "rgb(var(--c-blue))",
       "media": [
         {
-          "label": "github-star.png",
-          "kind": "note"
-        }
-      ],
-      "comments": [
+          "label": "/images/比赛/Snipaste_2026-11-17_22-44-45.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 22 / 29"
+        },
         {
-          "user": "匿名网友",
-          "text": "demo 直接能跑，赞"
+          "label": "/images/比赛/Snipaste_2026-11-17_22-41-01.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 18 / 29"
+        },
+        {
+          "label": "/images/比赛/微信图片_2026-11-17_223551_473.jpg",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 26 / 29"
         }
       ],
       "tags": [
-        "开源"
+        "现场",
+        "技术",
+        "杭州"
+      ],
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "moment-match-09",
+      "time": "2026-11-18",
+      "text": "散场前的大合影，一百多号人挤在台前。\n看台上的灯还亮着，桌上的矿泉水喝了一半， venue 的地毯被踩得有点乱。\n喜欢这种时刻——所有人都在，谁都不用急着走。",
+      "place": "杭州 · 主会场",
+      "likes": 167,
+      "comments": [
+        {
+          "user": "阿哲",
+          "text": "能在人群里找到自己吗哈哈"
+        },
+        {
+          "user": "小羊",
+          "text": "这种大合影最有纪念感了"
+        }
+      ],
+      "accent": "rgb(var(--c-coral))",
+      "media": [
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-35-38.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 16 / 29"
+        },
+        {
+          "label": "/images/比赛/微信图片_2026-11-17_224211_452.jpg",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 28 / 29"
+        },
+        {
+          "label": "/images/比赛/Snipaste_2026-11-17_22-49-37.png",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 23 / 29"
+        }
+      ],
+      "tags": [
+        "现场",
+        "合影",
+        "黑客松"
+      ],
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "moment-match-10",
+      "time": "2026-11-19",
+      "text": "XI-HACK 2026，校物成器。\n开幕那天红色大屏亮起来，收官时又回到这张最佳的合影——一个圈刚好画完。\n把最好的一张再放一次，当作这一季的句号。下一场见。",
+      "place": "杭州 · 收官日",
+      "likes": 198,
+      "comments": [
+        {
+          "user": "小羊",
+          "text": "闭环了，这张确实值得再发一次"
+        },
+        {
+          "user": "老陈",
+          "text": "校物成器，这个主题记下了"
+        },
+        {
+          "user": "阿哲",
+          "text": "下一场继续组队"
+        }
+      ],
+      "accent": "rgb(var(--c-lime))",
+      "media": [
+        {
+          "label": "/images/比赛/微信图片_2026-11-17_221830_110.jpg",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 24 / 29"
+        },
+        {
+          "label": "/images/比赛/微信图片_2026-11-17_224032_903.jpg",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 27 / 29"
+        },
+        {
+          "label": "/images/比赛/20260124-155819.jpg",
+          "kind": "photo",
+          "caption": "比赛现场 SNAP 03 / 29"
+        }
+      ],
+      "tags": [
+        "收官",
+        "黑客松",
+        "复盘"
       ],
       "status": "published",
       "version": 1
@@ -1306,6 +1599,12 @@
       "tag": "城市漫游",
       "color": "rgb(var(--c-coral))",
       "size": "lg",
+      "cover": "/images/travel/t1.webp",
+      "photos": [
+        "/images/旅行/运动/微信图片_2026-11-17_223856_397.jpg",
+        "/images/旅行/运动/微信图片_2026-11-17_223919_343.jpg",
+        "/images/旅行/运动/微信图片_2026-11-17_223923_004.jpg"
+      ],
       "status": "published",
       "version": 1
     },
@@ -1322,6 +1621,7 @@
       "tag": "家乡",
       "color": "rgb(var(--c-lime))",
       "size": "lg",
+      "cover": "/images/travel/t2.webp",
       "status": "published",
       "version": 1
     },
@@ -1402,6 +1702,7 @@
       "tag": "黑客松",
       "color": "rgb(var(--c-lime))",
       "size": "sm",
+      "cover": "/images/travel/t7.webp",
       "status": "published",
       "version": 1
     },
@@ -1418,6 +1719,12 @@
       "tag": "决赛",
       "color": "rgb(var(--c-coral))",
       "size": "md",
+      "cover": "/images/travel/t8.webp",
+      "photos": [
+        "/images/旅行/上海/微信图片_2026-11-17_223606_834.jpg",
+        "/images/旅行/上海/微信图片_2026-11-17_223616_368.jpg",
+        "/images/旅行/上海/微信图片_2026-11-17_223813_635.jpg"
+      ],
       "status": "published",
       "version": 1
     },
@@ -1878,12 +2185,27 @@
       "title": "RAG 技术",
       "color": "lime",
       "level": 92,
-      "keywords": ["切片", "双路召回", "重排", "溯源", "RAGAS"],
+      "keywords": [
+        "切片",
+        "双路召回",
+        "重排",
+        "溯源",
+        "RAGAS"
+      ],
       "summary": "文档切片、双路召回与来源追溯，把知识库问答做到可评测、可排查。",
       "proofs": [
-        { "value": "92%", "label": "客服系统检索命中率" },
-        { "value": "0.93", "label": "Recall@5（200 条评测集）" },
-        { "value": "250+", "label": "PDF 文档自动入库" }
+        {
+          "value": "92%",
+          "label": "客服系统检索命中率"
+        },
+        {
+          "value": "0.93",
+          "label": "Recall@5（200 条评测集）"
+        },
+        {
+          "value": "250+",
+          "label": "PDF 文档自动入库"
+        }
       ],
       "id": "skills-1",
       "status": "published",
@@ -1894,12 +2216,27 @@
       "title": "Agent 开发",
       "color": "coral",
       "level": 94,
-      "keywords": ["ReAct", "MCP", "Multi-Agent", "RSI 自进化", "Skills"],
+      "keywords": [
+        "ReAct",
+        "MCP",
+        "Multi-Agent",
+        "RSI 自进化",
+        "Skills"
+      ],
       "summary": "Multi-Agent 协作、RSI 自进化与 MCP / Skills 模块化，做过完整闭环。",
       "proofs": [
-        { "value": "16", "label": "RSI 评测中台接口" },
-        { "value": "42", "label": "自进化回归用例" },
-        { "value": "5 类", "label": "多智能体专家评审" }
+        {
+          "value": "16",
+          "label": "RSI 评测中台接口"
+        },
+        {
+          "value": "42",
+          "label": "自进化回归用例"
+        },
+        {
+          "value": "5 类",
+          "label": "多智能体专家评审"
+        }
       ],
       "id": "skills-2",
       "status": "published",
@@ -1910,12 +2247,27 @@
       "title": "全栈开发",
       "color": "blue",
       "level": 88,
-      "keywords": ["React", "Vue", "Java", "FastAPI", "跨端"],
+      "keywords": [
+        "React",
+        "Vue",
+        "Java",
+        "FastAPI",
+        "跨端"
+      ],
       "summary": "React / Vue 双栈与 Java 微服务，H5、Android、Harmony、小程序都落过地。",
       "proofs": [
-        { "value": "4 个", "label": "微服务独立部署" },
-        { "value": "200→20ms", "label": "缓存优化后响应" },
-        { "value": "90%+", "label": "低代码生成生效率" }
+        {
+          "value": "4 个",
+          "label": "微服务独立部署"
+        },
+        {
+          "value": "200→20ms",
+          "label": "缓存优化后响应"
+        },
+        {
+          "value": "90%+",
+          "label": "低代码生成生效率"
+        }
       ],
       "id": "skills-3",
       "status": "published",
@@ -1926,12 +2278,26 @@
       "title": "评测迭代",
       "color": "grape",
       "level": 86,
-      "keywords": ["指标体系", "Badcase", "A/B 盲测", "LLM-as-Judge"],
+      "keywords": [
+        "指标体系",
+        "Badcase",
+        "A/B 盲测",
+        "LLM-as-Judge"
+      ],
       "summary": "用指标体系、评测集与盲测驱动迭代，让「变好」这件事可以被验证。",
       "proofs": [
-        { "value": "22", "label": "LLM-as-Judge 指标" },
-        { "value": "200 条", "label": "8 类场景评测集" },
-        { "value": "0.72→0.93", "label": "Recall@5 提升" }
+        {
+          "value": "22",
+          "label": "LLM-as-Judge 指标"
+        },
+        {
+          "value": "200 条",
+          "label": "8 类场景评测集"
+        },
+        {
+          "value": "0.72→0.93",
+          "label": "Recall@5 提升"
+        }
       ],
       "id": "skills-4",
       "status": "published",
@@ -1942,12 +2308,27 @@
       "title": "大模型原理",
       "color": "rose",
       "level": 82,
-      "keywords": ["Transformer", "MoE", "GRPO", "LoRA 微调", "VLM"],
+      "keywords": [
+        "Transformer",
+        "MoE",
+        "GRPO",
+        "LoRA 微调",
+        "VLM"
+      ],
       "summary": "Transformer / MoE / VLM 与 LoRA 微调，理解幻觉与能力边界再做产品。",
       "proofs": [
-        { "value": "90.25%", "label": "微表情 UF1（SOTA）" },
-        { "value": "89.45%", "label": "微表情识别 ACC" },
-        { "value": "1 篇", "label": "CCF-A 论文在投" }
+        {
+          "value": "90.25%",
+          "label": "微表情 UF1（SOTA）"
+        },
+        {
+          "value": "89.45%",
+          "label": "微表情识别 ACC"
+        },
+        {
+          "value": "1 篇",
+          "label": "CCF-A 论文在投"
+        }
       ],
       "id": "skills-5",
       "status": "published",
@@ -1958,12 +2339,26 @@
       "title": "AI 编程",
       "color": "sky",
       "level": 96,
-      "keywords": ["Codex", "WorkBuddy", "Vibe Coding", "Harness"],
+      "keywords": [
+        "Codex",
+        "WorkBuddy",
+        "Vibe Coding",
+        "Harness"
+      ],
       "summary": "用 Codex / WorkBuddy 把原型快速推到线上，同时守住代码风格与可维护性。",
       "proofs": [
-        { "value": "7 款", "label": "AI 付费产品上线" },
-        { "value": "20+", "label": "开源项目" },
-        { "value": "355 条", "label": "AI 教程 / 开源内容" }
+        {
+          "value": "7 款",
+          "label": "AI 付费产品上线"
+        },
+        {
+          "value": "20+",
+          "label": "开源项目"
+        },
+        {
+          "value": "355 条",
+          "label": "AI 教程 / 开源内容"
+        }
       ],
       "id": "skills-6",
       "status": "published",
@@ -2175,6 +2570,234 @@
       "version": 1
     }
   ],
+  "love": [
+    {
+      "id": "l2",
+      "cover": "/images/love/l2.jpg",
+      "date": "2023-09-17",
+      "title": "一个人吃重庆小面，点了特辣",
+      "desc": "老板问我几位，我说一位。辣到眼泪汪汪还是吃完了，没人监督的时候，反而更敢点特辣。",
+      "type": "日常",
+      "place": "西安 · 万州面馆",
+      "color": "rgb(var(--c-coral))",
+      "icon": "coffee",
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "l3",
+      "cover": "/images/love/l3.jpg",
+      "date": "2024-02-14",
+      "title": "给自己写了一箱「时间胶囊」",
+      "desc": "365 张纸条，每天抽一张。抽到的第一张写着「今天也要好好吃饭，好好等一个人」。",
+      "type": "惊喜",
+      "place": "西安 · 未央",
+      "color": "rgb(var(--c-lime))",
+      "icon": "gift",
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "l5",
+      "cover": "/images/love/l5.jpg",
+      "date": "2024-11-03",
+      "title": "和自己的拖延症较了一次劲",
+      "desc": "说好十一点睡，结果熬到两点。第二天在备忘录里写：「不熬夜，先吃饭，再写代码。」",
+      "type": "成长",
+      "place": "西安 · 实验室",
+      "color": "rgb(var(--c-sky))",
+      "icon": "sun",
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "l6",
+      "cover": "/images/love/l6.jpg",
+      "date": "2025-05-01",
+      "title": "重庆 · 回外婆家吃了一顿饭",
+      "desc": "外婆塞给我一大袋腊肉，我一路抱回西安，说这是「通关文牒」。",
+      "type": "旅行",
+      "place": "重庆 · 万州",
+      "color": "rgb(var(--c-coral))",
+      "icon": "plane",
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "l7",
+      "cover": "/images/love/l7.jpg",
+      "date": "2025-09-10",
+      "title": "读研开学，把工位贴满便签",
+      "desc": "每张便签一句「代码写不出来就先吃饭」。现在还在我显示器下面贴着。",
+      "type": "日常",
+      "place": "西安 · 陕科大",
+      "color": "rgb(var(--c-lime))",
+      "icon": "heart",
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "l8",
+      "cover": "/images/love/l8.jpg",
+      "date": "2026-05-20",
+      "title": "把这份作品集当成给自己的礼物",
+      "desc": "这个网站做出来了。比花好，因为它能一直更新，也替我记着那些还在等的事。",
+      "type": "惊喜",
+      "place": "西安",
+      "color": "rgb(var(--c-rose))",
+      "icon": "gift",
+      "status": "published",
+      "version": 1
+    }
+  ],
+  "media": [
+    {
+      "id": "xhs",
+      "name": "小红书",
+      "handle": "@晓叶的实验室",
+      "followers": "2.3w",
+      "posts": 168,
+      "focus": "AI 工具 / 教程图文",
+      "brand": "xhs",
+      "color": "rgb(var(--c-brand-xhs))",
+      "growth": "+38% / 90d",
+      "note": "主阵地，FDE 教程合集 89 篇",
+      "url": null,
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "bili",
+      "name": "B 站",
+      "handle": "@wyx_ai",
+      "followers": "6,200",
+      "posts": 42,
+      "focus": "项目复盘 / 长视频",
+      "brand": "bili",
+      "color": "rgb(var(--c-brand-bili))",
+      "growth": "+21% / 90d",
+      "note": "《手搓 Agent 评测中台》播放 7.9w",
+      "url": null,
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "douyin",
+      "name": "抖音",
+      "handle": "@晓叶AI",
+      "followers": "4,800",
+      "posts": 63,
+      "focus": "60s 工具测评",
+      "brand": "douyin",
+      "color": "rgb(var(--c-brand-douyin))",
+      "growth": "+46% / 90d",
+      "note": "最短的一条爆了 120w 曝光",
+      "url": null,
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "wechat",
+      "name": "公众号",
+      "handle": "晓叶的 AI 手记",
+      "followers": "3,100",
+      "posts": 37,
+      "focus": "深度长文",
+      "brand": "wechat",
+      "color": "rgb(var(--c-brand-wechat))",
+      "growth": "+12% / 90d",
+      "note": "RAG 工程化系列收藏率最高",
+      "url": null,
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "handle": "@wyx-code",
+      "followers": "980",
+      "posts": 26,
+      "focus": "开源项目 / Demo",
+      "brand": "github",
+      "color": "rgb(var(--c-brand-github))",
+      "growth": "+31% / 90d",
+      "note": "20+ 原创开源仓库",
+      "url": "https://github.com/wyx-code",
+      "status": "published",
+      "version": 1
+    },
+    {
+      "id": "zhihu",
+      "name": "知乎",
+      "handle": "晓叶",
+      "followers": "2,400",
+      "posts": 19,
+      "focus": "技术问答",
+      "brand": "zhihu",
+      "color": "rgb(var(--c-brand-zhihu))",
+      "growth": "+9% / 90d",
+      "note": "「Agent 评测怎么做」高赞回答",
+      "url": null,
+      "status": "published",
+      "version": 1
+    }
+  ],
+  "loveMeta": {
+    "startDate": "2023-05-20",
+    "partner": "待寻找",
+    "city": "西安 · 重庆",
+    "motto": "一个人也很好，一个人也在认真生活。",
+    "stats": [
+      {
+        "label": "等待相遇",
+        "value": "1282",
+        "unit": "天"
+      },
+      {
+        "label": "期待见面",
+        "value": "∞",
+        "unit": "次"
+      },
+      {
+        "label": "想去的地方",
+        "value": "11",
+        "unit": "座城市"
+      },
+      {
+        "label": "未来的合影",
+        "value": "待定",
+        "unit": ""
+      }
+    ]
+  },
+  "mediaMeta": {
+    "series": [
+      {
+        "name": "FDE 前沿教程",
+        "count": 89,
+        "note": "工具测评与工作流拆解，小红书收藏最多的一栏。",
+        "color": "rgb(var(--c-lime))"
+      },
+      {
+        "name": "项目复盘",
+        "count": 42,
+        "note": "每个项目一篇长文，写决策不写成绩。",
+        "color": "rgb(var(--c-sky))"
+      },
+      {
+        "name": "Agent 评测笔记",
+        "count": 31,
+        "note": "指标、Judge、A/B 盲测，读者多为同行。",
+        "color": "rgb(var(--c-rose))"
+      },
+      {
+        "name": "生活切片",
+        "count": 18,
+        "note": "骑行、咖啡、胶片，用来平衡算法的密度。",
+        "color": "rgb(var(--c-surface-2))"
+      }
+    ]
+  },
   "toolboxGroups": [
     {
       "key": "prompt",
@@ -2427,7 +3050,7 @@
       "note": "AI 教程 / 开源"
     },
     {
-      "value": 7,
+      "value": 17,
       "suffix": "场",
       "label": "2026 黑客松现场",
       "note": "6 场进决赛"
@@ -2543,9 +3166,10 @@
     "email": "wyxcode@qq.com",
     "wechat": "wyx200265",
     "phone": "18323765634",
+    "avatar": "",
     "bio": [
       "信息与通信工程硕士在读，多模态 AI 方向。写代码之前先想清楚「谁会用、用完得到什么」，所以我的项目大多从一句真实需求开始，最后落到一个能付费、能被评测的线上产品。",
-      "上过 7 款 AI 付费产品，打过 7 场线下黑客松，也是一个 2.3w 粉的 AI 内容创作者。白天写 Agent，晚上剪视频，剩下的时间在西安的巷子里找面吃。"
+      "上过 7 款 AI 付费产品，打过 17 场线下黑客松，也是一个 2.3w 粉的 AI 内容创作者。白天写 Agent，晚上剪视频，剩下的时间在西安的巷子里找面吃。"
     ],
     "keywords": [
       "RAG",
@@ -2563,18 +3187,6 @@
         "icon": "mail"
       },
       {
-        "label": "GitHub",
-        "value": "@wyx-code",
-        "href": "https://github.com/wyx-code",
-        "icon": "github"
-      },
-      {
-        "label": "小红书",
-        "value": "2.3w 粉",
-        "href": null,
-        "icon": "book"
-      },
-      {
         "label": "微信",
         "value": "wyx200265",
         "href": null,
@@ -2586,7 +3198,7 @@
     "name": "WYX.SPACE",
     "author": "晓叶",
     "url": "https://wyx.space",
-    "title": "晓叶 · WYX.SPACE",
+    "title": "晓叶·欢迎来到我的宇宙！",
     "description": "晓叶的个人动态主页 — AI 全栈 / 智能体开发。项目、学习笔记、生活碎片与成长时间轴。",
     "defaultTheme": "paper",
     "build": "2026.10.29"

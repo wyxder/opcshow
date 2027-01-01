@@ -127,6 +127,35 @@ export async function getStores() {
 }
 
 /**
+ * 新增内容域 / 新增字段的一次性补种：只补「从未存在」的键与字段，绝不覆盖后台已写入的数据。
+ * 老部署的 content.json 没有 love / media / loveMeta / mediaMeta，也没有文章封面与旅拍照片，
+ * 不补种会让前台水合拿到空数组、后台列表空白无从管理。返回是否发生了写入。
+ */
+export async function migrateContentDomains() {
+  const { content } = await getStores()
+  const seed = JSON.parse(await readFile(resolve(env.seedDir, 'content.json'), 'utf8'))
+  const data = await content.read()
+  const seedField = (domain, id, field) => (seed[domain] ?? []).find((x) => x.id === id)?.[field]
+  const needsMeta = ['love', 'media', 'loveMeta', 'mediaMeta'].some((key) => data[key] === undefined)
+  const needsField = [['articles', 'cover'], ['trips', 'cover'], ['trips', 'photos']].some(([domain, field]) =>
+    (data[domain] ?? []).some((item) => item[field] === undefined && seedField(domain, item.id, field) !== undefined),
+  )
+  if (!needsMeta && !needsField) return false
+  await content.update((draft) => {
+    for (const key of ['love', 'media', 'loveMeta', 'mediaMeta']) {
+      if (draft[key] === undefined) draft[key] = structuredClone(seed[key] ?? (key.endsWith('Meta') ? {} : []))
+    }
+    for (const [domain, field] of [['articles', 'cover'], ['trips', 'cover'], ['trips', 'photos']]) {
+      for (const item of draft[domain] ?? []) {
+        const value = seedField(domain, item.id, field)
+        if (item[field] === undefined && value !== undefined) item[field] = structuredClone(value)
+      }
+    }
+  })
+  return true
+}
+
+/**
  * 备份/恢复（B-10）：默认生成“可外发”的安全快照。
  * 排除登录会话、AI 会话 / 缓存、邮箱与审计前后值；需要完整快照时显式 includeSensitive。
  */
@@ -140,7 +169,15 @@ export async function backupSnapshot({ includeSensitive = false } = {}) {
   if (!includeSensitive) {
     delete snapshot.users
     if (snapshot.settings) {
-      snapshot.settings = { profile: snapshot.settings.profile, site: snapshot.settings.site, updatedAt: snapshot.settings.updatedAt }
+      // 集成密钥以 AES-256-GCM 密文保留（恢复后需同一 MODEL_SECRET 才能解密），
+      // 避免恢复备份把 SMTP / GitHub / OAuth 配置清空。
+      snapshot.settings = {
+        profile: snapshot.settings.profile,
+        site: snapshot.settings.site,
+        updatedAt: snapshot.settings.updatedAt,
+        integrations: snapshot.settings.integrations ?? null,
+        uploadRules: snapshot.settings.uploadRules ?? null,
+      }
     }
     if (snapshot.ai) {
       const pick = (row, fields) => Object.fromEntries(fields.filter((field) => row?.[field] !== undefined).map((field) => [field, row[field]]))

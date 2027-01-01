@@ -2,7 +2,7 @@ const fail = (field, message) => { throw Object.assign(new Error(`${field}: ${me
 const string = (v, field) => { if (typeof v !== 'string' || !v.trim()) fail(field, '不能为空') }
 const list = (v, field) => { if (!Array.isArray(v)) fail(field, '必须是数组') }
 const object = (v, field) => { if (!v || typeof v !== 'object' || Array.isArray(v)) fail(field, '必须是对象') }
-const safeLinks = (value, path = 'payload') => {
+export const safeLinks = (value, path = 'payload') => {
   if (!value || typeof value !== 'object') return
   for (const [key, v] of Object.entries(value)) {
     if (typeof v === 'string' && /^(url|src|href|cover|github|avatar)$/i.test(key) && v && !/^(https?:\/\/|\/(?!\/)|#)/i.test(v)) fail(`${path}.${key}`, '只允许 http(s) 或站内地址')
@@ -35,6 +35,8 @@ export function validateContent(domain, item, publishing = item.status === 'publ
   else if (domain === 'resources') string(item.name ?? item.title, 'name')
   else if (domain === 'trips') string(item.city ?? item.name, 'city')
   else if (domain === 'awards') string(item.title ?? item.name, 'title')
+  else if (domain === 'love') { string(item.title, 'title'); string(item.date, 'date') }
+  else if (domain === 'media') { string(item.name, 'name'); string(item.handle, 'handle') }
   return item
 }
 

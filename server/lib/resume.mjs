@@ -4,8 +4,19 @@
  * 解析任务完成后会把识别出的字段写成一个版本；模块编辑与版本恢复都落 resume.json。
  */
 import { getStores } from './store.mjs'
+import { getIntegrations } from './integrations.mjs'
+import { activePrompt } from '../ai/prompts.mjs'
+import { modelAvailable, streamModel } from '../ai/gateway.mjs'
+import { estimateTokens } from '../ai/rag.mjs'
+import { costOf, reservePaid, settlePaid } from '../ai/usage.mjs'
+import { env } from './env.mjs'
 
 const newId = () => `rv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+
+function modelOf(aiData) {
+  const custom = (aiData.models ?? []).find((m) => m.isDefault && m.enabled && m.source !== 'env')
+  return custom?.model || env.ai.model
+}
 
 export async function getResumeState() {
   const { resume } = await getStores()
@@ -75,10 +86,11 @@ export async function deleteVersion(id) {
 
 /**
  * 按版本生成摘要（需求 5.3.7）：只引用模块已存在的字段，不编造原文外实体。
- * 规则模板兜底，输出 basis 列出引用来源；结果写入 resume.summaries。
+ * 优先使用后台「提示词 → 简历解析」接入模型；模型不可用或失败时降级规则模板，
+ * 并在 generator / reason 字段如实标注，绝不把规则结果伪装成模型生成。
  */
 export async function generateSummary(versionId) {
-  const { resume } = await getStores()
+  const { resume, ai } = await getStores()
   const data = await resume.read()
   const version = data.versions.find((v) => v.id === versionId)
   if (!version) throw Object.assign(new Error('版本不存在'), { status: 404, code: 'NOT_FOUND' })
@@ -91,14 +103,66 @@ export async function generateSummary(versionId) {
     basis.push(m.title)
     parts.push(`${m.title}：${value}`)
   }
-  const summary = parts.length
+  const ruleSummary = parts.length
     ? `本简历版本「${version.name}」共 ${modules.length} 个启用模块，要点如下：${parts.join('；')}。`
     : `本简历版本「${version.name}」暂无可摘要的模块内容。`
-  const record = { versionId, summary, basis, generator: 'rules', createdAt: new Date().toISOString() }
+
+  const integrations = await getIntegrations()
+  let summary = ruleSummary
+  let generator = 'rules'
+  let reason = integrations.ai.resumeSummary ? null : 'AI 摘要已在集成配置中关闭'
+  let model = null
+
+  if (integrations.ai.resumeSummary && modelAvailable()) {
+    let reservation = null
+    try {
+      const aiData = await ai.read()
+      const prompt = activePrompt(aiData.prompts, '简历解析')
+      model = modelOf(aiData)
+      const material = modules
+        .map((m) => `## ${m.title}\n${m.summary ?? ''}\n${(m.items ?? []).map((x) => `- ${x}`).join('\n')}`)
+        .join('\n\n')
+      const messages = [
+        { role: 'system', content: `${prompt.body}\n只输出摘要正文，不要添加任何原文没有的经历或数字。` },
+        { role: 'user', content: `简历版本：${version.name}\n\n${material}` },
+      ]
+      const promptText = messages.map((m) => m.content).join(' ')
+      reservation = await reservePaid('system:resume-summary', 'resume-summary', estimateTokens(promptText) + 400)
+      const run = await streamModel(messages, { model })
+      const generated = String(run.text ?? '').trim()
+      if (generated.length < 10) throw new Error('模型返回内容过短')
+      summary = generated.slice(0, 600)
+      generator = 'model'
+      await settlePaid(reservation, {
+        model,
+        tokens: run.usage.promptTokens + run.usage.completionTokens,
+        cost: costOf(run.usage.promptTokens, run.usage.completionTokens, model),
+        units: { feature: 'resume-summary' },
+        ok: true,
+        estimated: !run.usage.promptTokens,
+      })
+      reservation = null
+    } catch (err) {
+      reason = err?.message ?? '模型调用失败'
+      if (reservation) await settlePaid(reservation, { model, ok: false, estimated: true }).catch(() => {})
+    }
+  } else if (integrations.ai.resumeSummary && !modelAvailable()) {
+    reason = '未配置模型密钥，已降级规则模板'
+  }
+
+  const record = {
+    versionId,
+    summary,
+    basis,
+    generator,
+    model,
+    reason,
+    createdAt: new Date().toISOString(),
+  }
   await resume.update((d) => {
     d.summaries = d.summaries ?? []
     d.summaries.unshift(record)
     d.summaries = d.summaries.slice(0, 50)
   })
-  return { summary, basis }
+  return { summary, basis, generator, model, reason }
 }

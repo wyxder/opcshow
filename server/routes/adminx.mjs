@@ -24,6 +24,8 @@ import { DEFAULT_REVIEW_RULES } from '../lib/review.mjs'
 import { invalidate } from '../ai/indexer.mjs'
 import { saveModules } from '../lib/resume.mjs'
 import { parseCapabilities } from '../lib/resume-parser/index.mjs'
+import { getIntegrations } from '../lib/integrations.mjs'
+import { purgeCdn } from '../lib/cdn.mjs'
 
 const BACKUP_DIR = resolve(env.dataDir, 'backups')
 const UPLOAD_DIR = resolve(env.dataDir, 'uploads')
@@ -207,11 +209,24 @@ route('GET', '/api/admin/capabilities', async ({ res, session }) => {
   admin(session)
   const parse = await parseCapabilities()
   const pdfReady = Boolean(parse.pdf && parse.docx)
+  const integrations = await getIntegrations()
+  const smtpReady = integrations.smtp.ready
+  const oauthReady = integrations.oauth.github.ready
+  const cdnReady = integrations.cdn.ready
   sendJson(res, 200, {
-    email: { available: false, reason: '未配置 SMTP / 邮件服务' },
+    email: {
+      available: smtpReady,
+      reason: smtpReady ? 'SMTP 已配置，可发送周报邮件' : '未配置 SMTP（系统设置 → 集成 → 邮件服务）',
+    },
     totp: { available: true, reason: '支持 TOTP 验证器 App，可启用 6 位动态码两步验证' },
-    oauth: { available: false, reason: '未接入第三方 OAuth 应用' },
-    cdn: { available: false, reason: '静态资源由构建期生成，本站没有 CDN 刷新接口' },
+    oauth: {
+      available: oauthReady,
+      reason: oauthReady ? 'GitHub OAuth 已配置，可绑定或使用 GitHub 登录' : '未配置 GitHub OAuth（系统设置 → 集成 → GitHub OAuth）',
+    },
+    cdn: {
+      available: cdnReady,
+      reason: cdnReady ? 'CDN 已配置，刷新时真实提交 purge 请求' : '未配置 CDN（系统设置 → 集成 → CDN 缓存刷新）',
+    },
     searchConsole: { available: true, reason: '支持 IndexNow 收录推送（Bing / Yandex / Seznam）' },
     pdfParse: {
       available: pdfReady,
@@ -353,6 +368,7 @@ route('POST', '/api/admin/backup/cleanup', async ({ req, res, session }) => {
 route('GET', '/api/admin/assets', async ({ res, session }) => {
   admin(session)
   const data = await (await settingsStore()).read()
+  const { cdn } = await getIntegrations()
   const indexHtml = resolve(env.dataDir, '../../index.html')
   let builtAt = null
   try { builtAt = (await stat(indexHtml)).mtime.toISOString() } catch { /* 生产构建产物不存在时如实返回 null */ }
@@ -360,17 +376,36 @@ route('GET', '/api/admin/assets', async ({ res, session }) => {
     version: builtAt ? `build-${builtAt.slice(0, 10).replace(/-/g, '.')}` : 'dev',
     builtAt,
     refreshedAt: data.assetsRefreshedAt ?? null,
-    cdnAvailable: false,
-    note: '静态资源由构建期生成；本站没有 CDN，缓存标记仅用于记录一次手动刷新',
+    cdnAvailable: cdn.ready,
+    cdnProvider: cdn.provider,
+    note: cdn.ready
+      ? `CDN 已配置（${cdn.provider}），刷新时会提交 purge 请求`
+      : 'CDN 未配置；刷新只记录时间，不会向外部服务提交请求',
   })
 })
 
 route('POST', '/api/admin/assets/refresh', async ({ res, session }) => {
   admin(session)
   const at = iso()
+  const { cdn } = await getIntegrations()
+  let purge = null
+  if (cdn.ready) {
+    const data = await (await settingsStore()).read()
+    const base = String(data.site?.url ?? '').replace(/\/$/, '')
+    const urls = base
+      ? ['/', '/learn', '/work/toolbox', '/work/files', '/life', '/me', '/sitemap.xml', '/rss.xml'].map((p) => `${base}${p}`)
+      : []
+    purge = await purgeCdn(urls)
+  }
   await (await settingsStore()).update((d) => { d.assetsRefreshedAt = at; d.updatedAt = at })
-  await audit(session.user, 'admin.assets.refresh', 'assets', null, { at })
-  ok(res, { refreshedAt: at, note: '已记录刷新时间；本站无 CDN，未向外部服务提交任何请求' })
+  await audit(session.user, 'admin.assets.refresh', 'assets', null, { at, purge })
+  ok(res, {
+    refreshedAt: at,
+    purged: purge?.purged ?? 0,
+    note: purge
+      ? `CDN（${purge.provider}）已刷新 ${purge.purged} 个地址`
+      : '已记录刷新时间；CDN 未配置，未向外部服务提交任何请求',
+  })
 })
 
 /* ========================================================================== *
@@ -496,6 +531,7 @@ async function storageReport() {
     const k = f.category || '未分类'
     byCategory[k] = (byCategory[k] ?? 0) + num(f.sizeBytes)
   }
+  const uploadRules = (await getIntegrations()).uploadRules
   return {
     totalBytes: files.reduce((s, f) => s + num(f.sizeBytes), 0),
     uploadsBytes, orphanBytes, orphans: orphans.length, orphanList: orphans.slice(0, 20),
@@ -507,7 +543,7 @@ async function storageReport() {
     pending: files.filter((f) => f.status === 'pending').length,
     shares: shares.length,
     sharesExpired: expired.length,
-    limits: { maxBytes: env.upload.maxBytes, allowedExt: env.upload.allowedExt, driver: env.upload.driver, dir: UPLOAD_DIR },
+    limits: { maxBytes: uploadRules.maxBytes, allowedExt: uploadRules.allowedExt, driver: env.upload.driver, dir: UPLOAD_DIR, source: uploadRules.source },
   }
 }
 
@@ -801,7 +837,8 @@ route('GET', '/api/admin/analytics/breakdown', async ({ res, url, session }) => 
   }
   const regionMap = new Map()
   for (const h of hits) {
-    const name = regionFromTimezone(String(h.timezone ?? ''))
+    // 代理/CDN 注入的国家或地区优先（如 CF-IPCountry），没有时回落到浏览器时区
+    const name = h.region ? String(h.region) : regionFromTimezone(String(h.timezone ?? ''))
     if (!name) continue
     regionMap.set(name, (regionMap.get(name) ?? 0) + 1)
   }
@@ -811,7 +848,9 @@ route('GET', '/api/admin/analytics/breakdown', async ({ res, url, session }) => 
     .sort((a, b) => b.value - a.value)
 
   const unsupported = []
-  if (!regionSamples) unsupported.push({ key: 'regionShare', reason: '当前窗口内还没有带时区的新样本；新埋点会带上浏览器时区，历史样本不做反推' })
+  if (!regionSamples) {
+    unsupported.push({ key: 'regionShare', reason: '当前窗口内还没有带地域头或时区的新样本；配置反向代理/CDN 地域头或产生新访问后即可统计' })
+  }
   if (!deviceSamples) unsupported.push({ key: 'deviceShare', reason: '当前窗口内还没有带设备信息的新样本；启用 UA 类别采集后产生的访问才会进入统计' })
 
   sendJson(res, 200, {

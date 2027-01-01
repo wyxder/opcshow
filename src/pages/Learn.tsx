@@ -1,6 +1,7 @@
 import { ChevronDown, Clock, CalendarDays, Bot, Database, PenLine, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ArticleCover } from '@/components/ArticleCover'
 import { Plate, Reveal } from '@/components/ui/primitives'
 import { articleCategories, articleMeta } from '@/data/articles.index'
 import { cn } from '@/lib/utils'
@@ -250,10 +251,20 @@ export default function Learn() {
                       to={`/learn/${a.id}`}
                       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-ink/10 bg-cream shadow-[0_1px_2px_rgba(20,20,15,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:border-ink/20 hover:shadow-[0_18px_40px_-26px_rgba(20,20,15,0.4)]"
                     >
-                      <Plate
-                        motif={coverMotifs[artIndex % coverMotifs.length]}
-                        accent={coverAccents[artIndex % coverAccents.length]}
-                        className="relative aspect-[16/6] w-full shrink-0 border-b border-ink/10 [&>svg]:transition-transform [&>svg]:duration-500 group-hover:[&>svg]:scale-[1.04] sm:aspect-[16/7]"
+                      {/* 真实封面：与标题对应；加载中 / 失败回落 Plate 图案，不出现破图 */}
+                      <ArticleCover
+                        src={a.cover}
+                        alt=""
+                        eager={i < 6}
+                        fallback={
+                          <Plate
+                            motif={coverMotifs[artIndex % coverMotifs.length]}
+                            accent={coverAccents[artIndex % coverAccents.length]}
+                            className="absolute inset-0 [&>svg]:transition-transform [&>svg]:duration-500 group-hover:[&>svg]:scale-[1.04]"
+                          />
+                        }
+                        className="relative aspect-[16/7] w-full shrink-0 border-b border-ink/10 sm:aspect-[16/7]"
+                        imgClassName="group-hover:scale-[1.04]"
                       />
 
                       <div className="flex flex-1 flex-col p-2 sm:p-3">

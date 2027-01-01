@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { ArticleCover } from '@/components/ArticleCover'
 import { Modal } from '@/components/ui/Modal'
 import { Pill } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
@@ -202,6 +203,15 @@ export default function Reader() {
           <header className="relative overflow-hidden rounded-[18px] border-1.5 border-ink bg-cream p-4 shadow-hard sm:rounded-[24px] sm:p-8">
             <div className="pointer-events-none absolute inset-0 grid-paper opacity-50" />
             <div className="relative">
+              {/* 真实封面头图：与标题对应；未设置或加载失败时不占位 */}
+              {article.cover && (
+                <ArticleCover
+                  src={article.cover}
+                  alt={`${article.title} 封面`}
+                  eager
+                  className="mb-5 aspect-[16/8] w-full rounded-[14px] border border-ink/15 shadow-soft sm:aspect-[16/7] sm:rounded-[18px]"
+                />
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="tag" style={{ background: `color-mix(in srgb, ${article.accent} 25%, transparent)` }}>
                   {article.category}
