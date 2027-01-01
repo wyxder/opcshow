@@ -8,6 +8,7 @@ import { cn, readableInk, useLocalStorage } from '@/lib/utils'
 import { STORAGE_KEYS, isStringArray } from '@/lib/storage'
 import { useSeo } from '@/lib/seo'
 import { AbuseBlockedError, guestbook, reportMessage, toggleLike, type GuestMessage } from '@/services/guestbook'
+import './Guestbook.css'
 
 const colors = ['rgb(var(--c-lime))', 'rgb(var(--c-rose))', 'rgb(var(--c-sky))', 'rgb(var(--c-coral))', 'rgb(var(--c-grape))', 'rgb(var(--c-blue))']
 

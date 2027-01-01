@@ -137,6 +137,9 @@ export default defineConfig(({ mode }) => {
             if (/node_modules\/(echarts|echarts-for-react|zrender)\//.test(file)) return 'vendor-charts'
             if (/node_modules\/(html2canvas|qrcode)\//.test(file)) return 'vendor-share'
             if (file.includes('/node_modules/@supabase/')) return 'vendor-supabase'
+            // 全站背景音乐播放器（xf-music-player + 其 music-metadata 依赖）单独成 vendor，
+            // 避免第三方播放器实现被计入 MusicPlayerWidget 页面 chunk 的 50 kB 预算。
+            if (file.includes('/node_modules/xf-music-player/') || file.includes('/node_modules/music-metadata/')) return 'vendor-music'
             if (/node_modules\/(@codemirror|markdown-it)\//.test(file)) return 'vendor-editor'
             if (file.includes('/node_modules/katex/')) return 'vendor-katex'
             return undefined

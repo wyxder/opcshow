@@ -44,6 +44,7 @@ import type { Project } from '@/data/projects'
 import { cn, usePrefersReducedMotion } from '@/lib/utils'
 import { personJsonLd, useSeo } from '@/lib/seo'
 import { lookupMedia } from '@/data/media'
+import './Home.css'
 
 const colorMap: Record<string, string> = {
   lime: 'rgb(var(--c-lime))',
