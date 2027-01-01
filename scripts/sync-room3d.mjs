@@ -711,6 +711,15 @@ const CAT_DRAG = [
     ],
 ]
 
+/**
+ * 主角形象：严格参照「人物.png」的 3D 形象，整段函数源码放在 scripts/room3d-avatar.js，
+ * 这里按注释头整体替换 buildAvatar（不依赖几十行精确文本，源目录缺失时对现有副本重复替换也幂等）。
+ * 上面的 AVATAR_UPGRADE / CARTOON_AVATAR 仍需先执行：后续补丁（猫、行走、气泡）以它们的输出为锚点。
+ */
+const AVATAR_SOURCE = readFileSync(join(root, 'scripts', 'room3d-avatar.js'), 'utf8').trimEnd()
+// 锚点用「函数后的下一个分节注释」而不是「睡觉的小猫」：本步执行时小猫尚未注入
+const AVATAR_RE = /\/\* ---------- 主角：[^\n]*\*\/\nfunction buildAvatar\(K, cfg\) \{[\s\S]*?\n\}\n+(?=\/\* ---------- )/
+
 function customizeBuiltPage() {
     if (!existsSync(indexFile)) return
     let html = readFileSync(indexFile, 'utf8')
@@ -722,6 +731,9 @@ function customizeBuiltPage() {
     html = html.replace(/\n[ \t]*(?:let|var) sceneVisible = true;[^\n]*/g, '')
 
     for (const [from, to] of [...SCENE_PATCHES, AVATAR_UPGRADE, ...CARTOON_AVATAR]) html = html.replace(from, to)
+    // 参照「人物.png」的形象：整段替换 buildAvatar；找不到锚点直接报错，宁可不发也不发旧形象
+    if (!AVATAR_RE.test(html)) throw new Error('[sync-room3d] 未找到 buildAvatar 锚点，已中止')
+    html = html.replace(AVATAR_RE, `${AVATAR_SOURCE}\n\n`)
     // 猫的整段函数只注入一次；其余交互补丁每次尝试替换（已存在时 from 不再命中，天然幂等）
     if (!html.includes('function buildSleepingCat(')) html = html.replace(CAT_ADDON[0][0], CAT_ADDON[0][1])
     for (const [from, to] of CAT_ADDON.slice(1)) html = html.replace(from, to)
